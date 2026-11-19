@@ -89,6 +89,16 @@ Permission **« modifier le code »** (`server/launcher.js`) :
 
 Garde-fous : confirmation à chaque lancement, un seul agent lancé depuis la tour par étage, coût plafonné (`AGENT_MAX_BUDGET_USD`, 2 $ par défaut), durée limitée (`AGENT_MAX_MINUTES`, 30 min), consigne de 4 000 caractères au plus, mêmes protections contre les requêtes intersites que les actions. Les agents s'arrêtent avec le service. Pour leur permettre d'écrire dans `/srv/Projects` et `~/.claude`, le service tourne avec `ProtectSystem=full` (le système reste en lecture seule).
 
+## Coûts mensuels
+
+Chaque réponse du modèle enregistre ses jetons dans le journal de la session (entrée, sortie, écriture et lecture du cache). Le serveur (`server/costs.js`) les valorise au **tarif public de l'API** (Opus 5.5 : 4 $ / 20 $ par million de jetons, lecture du cache 0,20 $, écriture du cache 1,25 × ou 2 × l'entrée selon sa durée ; mode rapide ×2) et les cumule par mois et par dossier de travail. Vérifié : on retrouve au centime près le coût que Claude Code enregistre lui-même.
+
+- **Chaque étage** : le tableau mural affiche le coût du mois en cours ; il repart de zéro le 1er de chaque mois. Un clic ouvre le **suivi** : mois en cours, histogramme et tableau des 12 derniers mois, moyenne des mois précédents.
+- **Direction** : l'écran de pilotage affiche le **coût total du mois, tous projets** ; un clic ouvre le même suivi, avec le détail du mois par étage et sa part.
+- Une réponse est rattachée au projet de son dossier de travail, sinon à l'étage où la session a été lancée (le Hall pour la racine `/srv/Projects`).
+
+Limites : c'est une estimation au tarif API (avec un abonnement Claude, ce n'est pas la facture) ; les appels absents du journal (compaction, par exemple) ne sont pas comptés, d'où un léger écart sur les très longues sessions ; l'historique remonte aussi loin que les journaux conservés dans `~/.claude/projects`. Lecture incrémentale : ~1 s au démarrage, quelques millisecondes ensuite.
+
 ## Configuration
 
 | Variable | Défaut |

@@ -1,13 +1,13 @@
 // Dernier étage : la Direction. À droite (+x) l'antichambre de l'assistant, à gauche le bureau
 // du directeur, séparés par une cloison vitrée. Les deux personnages sont décoratifs.
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Center, RoundedBox, Text3D } from '@react-three/drei';
 import * as THREE from 'three';
 import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { IsoRig } from './IsoRig';
 import { Person, Plant, Workstation } from './FloorScene';
 import type { Agent, Tower } from '../types';
-import { HEALTH_COLOR, HEALTH_LABEL } from '../types';
+import { HEALTH_COLOR, HEALTH_LABEL, formatMonth, formatUsd } from '../types';
 import { makeHillsTexture } from '../lib/textures';
 
 const WALL_H = 3;
@@ -32,7 +32,7 @@ const decor = (id: string, name: string, color: string, status: Agent['status'])
 const DIRECTOR = decor('director-0001', 'Directeur', '#1e293b', 'working');
 const ASSISTANT = decor('assistant-0002', 'Assistant', '#0e7490', 'working');
 
-export function DirectionScene({ tower }: { tower: Tower }) {
+export function DirectionScene({ tower, onOpenCost }: { tower: Tower; onOpenCost?: () => void }) {
   const w = X1 - X0;
   const cx = (X0 + X1) / 2;
   return (
@@ -60,7 +60,7 @@ export function DirectionScene({ tower }: { tower: Tower }) {
         shadow-camera-top={14}
         shadow-camera-bottom={-14}
       />
-      <DirectorOffice tower={tower} />
+      <DirectorOffice tower={tower} onOpenCost={onOpenCost} />
       <GlassPartition />
       <Antechamber />
     </>
@@ -71,7 +71,7 @@ export function DirectionScene({ tower }: { tower: Tower }) {
 /* Bureau du directeur                                                 */
 /* ------------------------------------------------------------------ */
 
-function DirectorOffice({ tower }: { tower: Tower }) {
+function DirectorOffice({ tower, onOpenCost }: { tower: Tower; onOpenCost?: () => void }) {
   const w = SPLIT - X0;
   const cx = (X0 + SPLIT) / 2;
   const view = useMemo(() => makeHillsTexture(2027), []);
@@ -117,7 +117,7 @@ function DirectorOffice({ tower }: { tower: Tower }) {
         <meshStandardMaterial color={WALNUT} roughness={0.6} />
       </mesh>
       <Bookshelf position={[X0 + 0.3, 0, -2.8]} />
-      <CompanyScreen position={[X0 + 0.1, 1.75, 1.2]} tower={tower} />
+      <CompanyScreen position={[X0 + 0.1, 1.75, 1.2]} tower={tower} onOpen={onOpenCost} />
 
       {/* Bureau du directeur : grand plateau en noyer, liseré doré. Tourné pour que le directeur
           fasse face à la porte (et à la caméra) ; les visiteurs s'assoient de l'autre côté. */}
@@ -242,7 +242,8 @@ function Bookshelf({ position }: { position: [number, number, number] }) {
 }
 
 /** Écran mural de pilotage : les chiffres de la société, en direct. */
-function CompanyScreen({ position, tower }: { position: [number, number, number]; tower: Tower }) {
+function CompanyScreen({ position, tower, onOpen }: { position: [number, number, number]; tower: Tower; onOpen?: () => void }) {
+  const [hover, setHover] = useState(false);
   const tex = useMemo(() => {
     const all = tower.floors.flatMap((f) => f.agents);
     const working = all.filter((a) => a.status === 'working' || a.status === 'waiting').length;
@@ -261,6 +262,15 @@ function CompanyScreen({ position, tower }: { position: [number, number, number]
     ctx.fillStyle = '#94a3b8';
     ctx.font = '500 26px system-ui, -apple-system, sans-serif';
     ctx.fillText('Tableau de bord de la direction', 50, 120);
+    // Coût total du mois, tous projets (remis à zéro le 1er du mois)
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 24px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`Coût de ${formatMonth(tower.cost.currentMonth)}`, 975, 62);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '700 48px system-ui, -apple-system, sans-serif';
+    ctx.fillText(formatUsd(tower.cost.month), 975, 116);
+    ctx.textAlign = 'left';
     const cards: [string, string, string][] = [
       ['Projets', String(tower.stats.floors), '#93c5fd'],
       ['Agents au travail', String(working), '#22d3ee'],
@@ -289,9 +299,16 @@ function CompanyScreen({ position, tower }: { position: [number, number, number]
   }, [tower]);
   useEffect(() => () => tex.dispose(), [tex]);
   return (
-    <group position={position} rotation-y={Math.PI / 2}>
+    <group
+      position={position}
+      rotation-y={Math.PI / 2}
+      scale={hover ? 1.04 : 1}
+      onPointerOver={(e) => { if (!onOpen) return; e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
+      onClick={(e) => { if (!onOpen) return; e.stopPropagation(); onOpen(); }}
+    >
       <RoundedBox args={[3.3, 1.85, 0.06]} radius={0.03} castShadow>
-        <meshStandardMaterial color="#111827" />
+        <meshStandardMaterial color={hover ? '#c9a24a' : '#111827'} />
       </RoundedBox>
       <mesh position-z={0.035}>
         <planeGeometry args={[3.18, 1.74]} />

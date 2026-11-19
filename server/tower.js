@@ -5,6 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadHomebox, loadServerHealth } from './homebox.js';
+import { loadCosts, monthKey } from './costs.js';
 import { launcherConfig, launchesOf } from './launcher.js';
 
 /** Dossier de l'application elle-même : son étage existe, mais pas d'enseigne en ville (c'est la tour). */
@@ -197,6 +198,18 @@ async function readDescription(dir) {
   } catch { return null; }
 }
 
+/** Coût du mois en cours et historique des 12 derniers mois (du plus récent au plus ancien, mois vides inclus). */
+export function summarizeCost(byMonth, thisMonth) {
+  const [y, m] = thisMonth.split('-').map(Number);
+  const history = [];
+  for (let k = 0; k < 12; k++) {
+    const d = new Date(y, m - 1 - k, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    history.push({ month: key, usd: Math.round((byMonth?.get(key) ?? 0) * 100) / 100 });
+  }
+  return { currentMonth: thisMonth, month: history[0].usd, history };
+}
+
 const STATUS_ORDER = { working: 0, waiting: 1, idle: 2, away: 3 };
 
 /** Projet (nom de dossier) qui contient `cwd`, ou null s'il est à la racine ou ailleurs. */
@@ -208,7 +221,7 @@ export function projectOf(cwd, root, projects) {
   return projects.includes(top) ? top : null;
 }
 
-async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = null }) {
+async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = null, cost = null }) {
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
   return {
     id,
@@ -222,6 +235,8 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = nu
     homebox,
     /** Agents lancés depuis la tour à cet étage (en cours et derniers terminés), et combien peuvent travailler en même temps. */
     launches: isLobby ? [] : launchesOf(name),
+    /** Coût estimé (tarif API) : mois en cours et historique. */
+    cost,
     launchLimit: launcherConfig.maxPerFloor,
     agents: agents.slice(0, config.maxAgentsPerFloor).map(({ cwds: _cwds, ...a }) => a),
     totalAgents: agents.length,
@@ -254,6 +269,12 @@ export async function buildTower() {
       .sort((a, b) => b.enc.length - a.enc.length)[0];
     if (match) byProject.get(match.name).push(path.join(config.claudeDir, cd));
   }
+  /** Étage « maison » d'un dossier de sessions Claude Code (celui où elles ont été lancées). */
+  const homeOfClaudeDir = (cd) => {
+    if (cd === rootEnc) return '__lobby__';
+    const match = encoded.filter((p) => cd === p.enc || cd.startsWith(`${p.enc}-`)).sort((a, b) => b.enc.length - a.enc.length)[0];
+    return match?.name ?? null;
+  };
 
   // Chaque session va à l'étage du dernier projet où elle a travaillé (parmi ses événements récents :
   // le dossier courant alterne souvent entre la racine et le projet). À défaut, à l'étage du dossier
@@ -270,14 +291,27 @@ export async function buildTower() {
     }
   }));
 
-  const [hb, health] = await Promise.all([loadHomebox(), loadServerHealth()]);
+  // Coûts : chaque réponse du modèle est rattachée au projet de son dossier de travail,
+  // sinon à l'étage où la session a été lancée. Le mois en cours repart de zéro chaque mois.
+  const [hb, health, costRows] = await Promise.all([loadHomebox(), loadServerHealth(), loadCosts(config.claudeDir)]);
+  const thisMonth = monthKey(new Date());
+  const costBy = new Map(); // étage -> Map(mois -> dollars)
+  for (const r of costRows) {
+    const floor = projectOf(r.cwd, root, projects) ?? homeOfClaudeDir(r.claudeDirName) ?? LOBBY;
+    const m = costBy.get(floor) ?? new Map();
+    m.set(r.month, (m.get(r.month) ?? 0) + r.usd);
+    costBy.set(floor, m);
+  }
+  const costOf = (floor) => summarizeCost(costBy.get(floor), thisMonth);
   const floors = await Promise.all([
-    buildFloor({ id: LOBBY, name: 'Hall', dir: root, agents: placed.get(LOBBY), isLobby: true }),
+    buildFloor({ id: LOBBY, name: 'Hall', dir: root, agents: placed.get(LOBBY), isLobby: true, cost: costOf(LOBBY) }),
     ...projects.map((p) => {
       const dir = path.join(root, p);
-      return buildFloor({ id: p, name: p, dir, agents: placed.get(p), homebox: hb.byPath.get(dir) ?? null });
+      return buildFloor({ id: p, name: p, dir, agents: placed.get(p), homebox: hb.byPath.get(dir) ?? null, cost: costOf(p) });
     }),
   ]);
+  const allMonths = new Map();
+  for (const m of costBy.values()) for (const [k, v] of m) allMonths.set(k, (allMonths.get(k) ?? 0) + v);
 
   const all = floors.flatMap((f) => f.agents);
   return {
@@ -289,6 +323,11 @@ export async function buildTower() {
       working: all.filter((a) => a.status === 'working' || a.status === 'waiting').length,
     },
     health,
+    /** Coût total de tous les étages : mois en cours, historique et détail du mois par projet. */
+    cost: {
+      ...summarizeCost(allMonths, thisMonth),
+      byFloor: floors.map((f) => ({ name: f.name, usd: f.cost.month })).filter((x) => x.usd > 0).sort((a, b) => b.usd - a.usd),
+    },
     homebox: { connected: hb.connected, error: hb.error, dashboardUrl: process.env.HOMEBOX_DASHBOARD_URL ?? null },
     floors,
   };

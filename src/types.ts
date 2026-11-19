@@ -44,6 +44,13 @@ export interface AgentLaunch {
   error: string | null;
 }
 
+/** Coût estimé au tarif API (dollars) : mois en cours et 12 derniers mois (du plus récent au plus ancien). */
+export interface CostSummary {
+  currentMonth: string; // « AAAA-MM »
+  month: number;
+  history: { month: string; usd: number }[];
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -60,6 +67,7 @@ export interface Floor {
   homebox: HomeboxInfo | null;
   /** Agents lancés depuis la tour à cet étage, du plus récent au plus ancien (en cours et derniers terminés). */
   launches?: AgentLaunch[];
+  cost?: CostSummary | null;
   /** Nombre d'agents lancés depuis la tour qui peuvent travailler en même temps à cet étage. */
   launchLimit?: number;
 }
@@ -83,6 +91,8 @@ export interface Tower {
   generatedAt: string;
   stats: { floors: number; agents: number; working: number };
   health: ServerHealth | null;
+  /** Coût de tous les étages, avec le détail du mois par étage. */
+  cost: CostSummary & { byFloor: { name: string; usd: number }[] };
   homebox: { connected: boolean; error: string | null; dashboardUrl: string | null };
   floors: Floor[]; // floors[0] = Hall (rez-de-chaussée), puis étages 1..N
 }
@@ -141,4 +151,14 @@ export const DIRECTION_FLOOR: Floor = {
   agents: [],
   totalAgents: 0,
   homebox: null,
+};
+
+/** « 12,34 $ » */
+export const formatUsd = (usd: number) =>
+  `${usd.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+
+/** « novembre 2026 » à partir de « 2026-11 » */
+export const formatMonth = (key: string) => {
+  const [y, m] = key.split('-').map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 };

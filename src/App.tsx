@@ -11,6 +11,7 @@ import { AgentPanel } from './ui/AgentPanel';
 import { TopBar } from './ui/TopBar';
 import { HomeboxBadges } from './ui/HomeboxBadges';
 import { HealthPanel } from './ui/HealthPanel';
+import { CostHistory } from './ui/CostHistory';
 import { ProjectActions } from './ui/ProjectActions';
 
 export function App() {
@@ -23,6 +24,7 @@ export function App() {
   const [hoveredFloor, setHoveredFloor] = useState<number | null>(null);
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
+  const [costOpen, setCostOpen] = useState(false);
 
   // Garde l'étage dans l'URL pour pouvoir partager un lien direct ou recharger.
   useEffect(() => {
@@ -32,7 +34,7 @@ export function App() {
     history.replaceState(null, '', url);
   }, [floorIndex]);
 
-  const goTo = (i: number | null) => { setSelectedId(null); setHoveredFloor(null); setDirectoryOpen(false); setHealthOpen(false); setFloorIndex(i); };
+  const goTo = (i: number | null) => { setSelectedId(null); setHoveredFloor(null); setDirectoryOpen(false); setHealthOpen(false); setCostOpen(false); setFloorIndex(i); };
 
   // Lien direct vers un projet par son nom (?projet=Duolingo), utilisé par le dashboard HomeboxServer.
   useEffect(() => {
@@ -49,13 +51,13 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!tower) return;
-      if (e.key === 'Escape') { if (directoryOpen) setDirectoryOpen(false); else if (healthOpen) setHealthOpen(false); else if (selectedId) setSelectedId(null); else goTo(null); }
+      if (e.key === 'Escape') { if (directoryOpen) setDirectoryOpen(false); else if (costOpen) setCostOpen(false); else if (healthOpen) setHealthOpen(false); else if (selectedId) setSelectedId(null); else goTo(null); }
       if (floorIndex !== null && e.key === 'ArrowUp') goTo(Math.min(tower.floors.length - 1, floorIndex + 1));
       if (floorIndex !== null && e.key === 'ArrowDown') goTo(Math.max(0, floorIndex - 1));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tower, floorIndex, selectedId, directoryOpen, healthOpen]);
+  }, [tower, floorIndex, selectedId, directoryOpen, healthOpen, costOpen]);
 
   if (!tower) {
     return (
@@ -101,9 +103,9 @@ export function App() {
             <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} resting={resting} absent={absent} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
           ) : (
             floor.isDirection ? (
-              <DirectionScene key={floor.id} tower={tower} />
+              <DirectionScene key={floor.id} tower={tower} onOpenCost={() => setCostOpen(true)} />
             ) : (
-              <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
+              <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} onOpenCost={() => setCostOpen(true)} />
             )
           )
         ) : (
@@ -139,6 +141,11 @@ export function App() {
       {floor && !floor.isLobby && (
         <Elevator floors={tower.floors} health={tower.health} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
       )}
+      {costOpen && floor && (floor.isDirection ? (
+        <CostHistory title="tous les projets" cost={tower.cost} byFloor={tower.cost.byFloor} onClose={() => setCostOpen(false)} />
+      ) : floor.cost ? (
+        <CostHistory title={floor.name} cost={floor.cost} onClose={() => setCostOpen(false)} />
+      ) : null)}
       {floor?.isLobby && healthOpen && tower.health && (
         <HealthPanel health={tower.health} tower={tower} onClose={() => setHealthOpen(false)} />
       )}

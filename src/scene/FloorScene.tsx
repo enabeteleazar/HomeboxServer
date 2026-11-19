@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
 import type { Agent, AgentStatus, Floor } from '../types';
-import { STATUS_COLOR } from '../types';
+import { STATUS_COLOR, formatMonth, formatUsd } from '../types';
 import { makeCodeTexture, makeHillsTexture } from '../lib/textures';
 
 const DESK_DX = 3;
@@ -24,9 +24,11 @@ interface Props {
   floor: Floor;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** Clic sur le tableau mural : historique des coûts de l'étage. */
+  onOpenCost?: () => void;
 }
 
-export function FloorScene({ floor, selectedId, onSelect }: Props) {
+export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
   const n = floor.agents.length;
   const COLS = n <= 4 ? 2 : n <= 9 ? 3 : 4;
   const desks = Math.max(MIN_DESKS, Math.ceil(n / COLS) * COLS);
@@ -70,7 +72,7 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
         shadow-camera-top={14}
         shadow-camera-bottom={-14}
       />
-      <Room w={roomW} d={roomD} floor={floor} />
+      <Room w={roomW} d={roomD} floor={floor} onOpenCost={onOpenCost} />
       {/* Clic dans le vide : on ferme la fiche de l'agent */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} onClick={() => onSelect(null)} visible={false}>
         <planeGeometry args={[roomW, roomD]} />
@@ -92,7 +94,7 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
 /* La pièce                                                            */
 /* ------------------------------------------------------------------ */
 
-function Room({ w, d, floor }: { w: number; d: number; floor: Floor }) {
+function Room({ w, d, floor, onOpenCost }: { w: number; d: number; floor: Floor; onOpenCost?: () => void }) {
   const hills = useMemo(() => makeHillsTexture(floor.name.length * 13 + 7), [floor.name]);
   useEffect(() => () => hills.dispose(), [hills]);
   const active = floor.agents.filter((a) => a.status !== 'away').length;
@@ -130,7 +132,7 @@ function Room({ w, d, floor }: { w: number; d: number; floor: Floor }) {
         <boxGeometry args={[0.12, WALL_H, d]} />
         <meshStandardMaterial color={WALL} />
       </mesh>
-      <WallScreen position={[-w / 2 + 0.08, 1.6, 0]} floor={floor} active={active} />
+      <WallScreen position={[-w / 2 + 0.08, 1.6, 0]} floor={floor} active={active} onOpen={onOpenCost} />
 
       <Plant position={[-w / 2 + 0.6, 0, -d / 2 + 0.6]} tall />
       <Plant position={[w / 2 - 0.6, 0, -d / 2 + 0.6]} />
@@ -140,7 +142,9 @@ function Room({ w, d, floor }: { w: number; d: number; floor: Floor }) {
 }
 
 /** Écran mural : nom du projet, branche et présence, en typographie sobre. */
-function WallScreen({ position, floor, active }: { position: [number, number, number]; floor: Floor; active: number }) {
+function WallScreen({ position, floor, active, onOpen }: { position: [number, number, number]; floor: Floor; active: number; onOpen?: () => void }) {
+  const [hover, setHover] = useState(false);
+  const monthCost = floor.cost?.month ?? null;
   const tex = useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 1024;
@@ -157,25 +161,46 @@ function WallScreen({ position, floor, active }: { position: [number, number, nu
       size -= 4;
       ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
     }
-    ctx.fillText(floor.name, 64, 230);
+    ctx.fillText(floor.name, 64, 190);
     ctx.font = '500 44px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#64748b';
     const sub = [floor.branch ? `branche ${floor.branch}` : null, `${active} agent${active > 1 ? 's' : ''} présent${active > 1 ? 's' : ''}`]
       .filter(Boolean)
       .join('  ·  ');
-    ctx.fillText(sub, 64, 320);
+    ctx.fillText(sub, 64, 265);
     ctx.fillStyle = '#2563eb';
-    ctx.fillRect(64, 360, 120, 8);
+    ctx.fillRect(64, 295, 120, 8);
+    // Coût du mois en cours (remis à zéro le 1er de chaque mois)
+    if (monthCost !== null) {
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 36px system-ui, -apple-system, sans-serif';
+      ctx.fillText(`Coût de ${formatMonth(floor.cost!.currentMonth)}`, 64, 370);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 64px system-ui, -apple-system, sans-serif';
+      ctx.fillText(formatUsd(monthCost), 64, 440);
+      ctx.fillStyle = '#2563eb';
+      ctx.font = '600 28px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('Historique ›', 960, 440);
+      ctx.textAlign = 'left';
+    }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     return t;
-  }, [floor.name, floor.branch, active]);
+  }, [floor.name, floor.branch, active, monthCost, floor.cost]);
   useEffect(() => () => tex.dispose(), [tex]);
   return (
-    <group position={position} rotation-y={Math.PI / 2}>
+    <group
+      position={position}
+      rotation-y={Math.PI / 2}
+      scale={hover ? 1.04 : 1}
+      onPointerOver={(e) => { if (!onOpen) return; e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
+      onClick={(e) => { if (!onOpen) return; e.stopPropagation(); onOpen(); }}
+    >
       <RoundedBox args={[3.3, 1.6, 0.06]} radius={0.03} castShadow>
-        <meshStandardMaterial color="#1f2937" />
+        <meshStandardMaterial color={hover ? '#2563eb' : '#1f2937'} />
       </RoundedBox>
       <mesh position-z={0.035}>
         <planeGeometry args={[3.18, 1.48]} />

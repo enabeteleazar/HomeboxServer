@@ -31,6 +31,7 @@
 - [x] Pause jusqu'à 24 h ; vestiaire au RDC (4e pièce) pour les agents absents
 - [x] Étage Direction (penthouse) : bureau du directeur et antichambre de l'assistant, écran de pilotage
 - [x] Lancer un agent Claude Code depuis un étage (permission « modifier le code », budget et durée plafonnés, arrêt)
+- [x] Coût mensuel par étage (tableau mural, remise à zéro le 1er du mois, historique au clic) et total à la Direction
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

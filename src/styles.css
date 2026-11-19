@@ -356,6 +356,43 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .directory__dot { width: 9px; height: 9px; border-radius: 50%; }
 
 /* --------------------------------------------------------------------------
+   Suivi des coûts (fenêtre ouverte depuis le tableau mural d'un étage ou de la Direction)
+   -------------------------------------------------------------------------- */
+.costs {
+  width: min(560px, 100%); max-height: min(84vh, 780px); overflow-y: auto; border-radius: var(--r-md);
+  background-color: rgba(255, 255, 255, 0.85); background-image: var(--glass-sheen);
+  border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  animation: rise 0.18s ease-out;
+}
+.costs__head {
+  position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 12px 10px 16px; background: rgba(255, 255, 255, 0.8); border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.costs__head div { display: grid; }
+.costs__head span { font-size: 12px; color: var(--muted); }
+.costs__body { padding: 14px 16px 16px; display: grid; gap: 14px; }
+.costs__now { display: grid; gap: 2px; }
+.costs__now span { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.costs__now b { font-size: 30px; font-weight: 700; }
+.costs__now small { font-size: 12.5px; color: var(--muted); }
+.costs__chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 6px; height: 130px; align-items: end; }
+.costs__bar { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 4px; text-align: center; }
+.costs__bar i { align-self: end; display: block; border-radius: 6px 6px 2px 2px; background: #93c5fd; }
+.costs__bar.is-current i { background: var(--accent); }
+.costs__bar span { font-size: 10.5px; color: var(--muted); }
+.costs h4 { margin: 4px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+.costs__table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.costs__table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; padding: 4px 8px; }
+.costs__table td { padding: 6px 8px; border-top: 1px solid rgba(15, 23, 42, 0.06); }
+.costs__table td:last-child, .costs__table th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.costs__table tr.is-current td { font-weight: 700; }
+.costs__table em { font-style: normal; color: var(--muted); font-size: 12px; margin-left: 6px; }
+.costs__note { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+@media (max-width: 720px) { .costs { width: 100%; max-height: 80vh; } }
+
+/* --------------------------------------------------------------------------
    Fiche agent
    -------------------------------------------------------------------------- */
 .agent-panel {

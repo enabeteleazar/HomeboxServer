@@ -181,3 +181,18 @@ test('lanceur : plusieurs agents par étage, plafond, arrêt d’un agent préci
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('coûts : tarif Opus 5.5 et cumul mensuel', async () => {
+  const { costOfUsage, monthKey } = await import('./costs.js');
+  const { summarizeCost } = await import('./tower.js');
+  // Session réelle : 0,1403466 $ enregistrés par Claude Code
+  const usd = costOfUsage('claude-opus-5-5', { input_tokens: 4, output_tokens: 439, cache_read_input_tokens: 28633, cache_creation_input_tokens: 15728, cache_creation: { ephemeral_1h_input_tokens: 15728, ephemeral_5m_input_tokens: 0 } });
+  assert.ok(Math.abs(usd - 0.1403466) < 1e-6);
+  assert.ok(Math.abs(costOfUsage('claude-opus-5-5', { output_tokens: 1e6, speed: 'fast' }) - 40) < 1e-9);
+  assert.equal(monthKey(new Date(2026, 0, 31)), '2026-01');
+  const s = summarizeCost(new Map([['2026-11', 12.345], ['2026-10', 3]]), '2026-11');
+  assert.equal(s.month, 12.35);
+  assert.equal(s.history.length, 12);
+  assert.deepEqual(s.history[1], { month: '2026-10', usd: 3 });
+  assert.equal(summarizeCost(new Map([['2026-11', 50]]), '2026-12').month, 0); // remise à zéro au 1er du mois
+});
