@@ -1,6 +1,6 @@
 # Service systemd utilisateur : voir deploy/install.sh
 [Unit]
-Description=Nexus Tower (la tour des projets et des agents Claude Code)
+Description=Tour Devstream Solutions (les projets et les agents Claude Code)
 After=network-online.target
 
 [Service]

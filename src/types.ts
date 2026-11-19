@@ -34,7 +34,7 @@ export interface Floor {
   name: string;
   path: string;
   isLobby: boolean;
-  /** L'étage de Nexus Tower lui-même : pas d'enseigne en ville. */
+  /** L'étage de l'application elle-même : pas d'enseigne en ville. */
   isSelf: boolean;
   branch: string | null;
   description: string | null;

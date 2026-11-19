@@ -1,4 +1,4 @@
-// Serveur HTTP de Nexus Tower : expose /api/tower et, en production, sert le front compilé.
+// Serveur HTTP de la tour Devstream Solutions : expose /api/tower et, en production, sert le front compilé.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -46,5 +46,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`Nexus Tower API sur http://${HOST}:${PORT}`);
+  console.log(`Tour Devstream Solutions : API sur http://${HOST}:${PORT}`);
 });

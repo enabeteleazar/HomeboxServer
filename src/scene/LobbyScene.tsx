@@ -386,19 +386,25 @@ function Reception({ x0, x1, floor, seats, selectedId, onSelect }: ReceptionProp
         <meshStandardMaterial color="#475569" roughness={1} />
       </mesh>
 
-      {/* Mur du fond (-z) : logo NEXUS et ascenseurs */}
+      {/* Mur du fond (-z) : logo Devstream Solutions et ascenseurs */}
       <mesh position={[cx, WALL_H / 2, -D / 2]} receiveShadow>
         <boxGeometry args={[w, WALL_H, 0.12]} />
         <meshStandardMaterial color={WHITE} />
       </mesh>
       <mesh position={[counterX, 1.75, -D / 2 + 0.07]}>
-        <planeGeometry args={[Math.min(6, counterLen + 1), 1.3]} />
+        <planeGeometry args={[5, 1.45]} />
         <meshStandardMaterial color={OAK} roughness={0.6} />
       </mesh>
-      <Center position={[counterX, 1.75, -D / 2 + 0.2]}>
-        <Text3D font={fontBold as never} size={0.62} height={0.08} letterSpacing={0.1} curveSegments={3}>
-          NEXUS
+      <Center position={[counterX, 1.92, -D / 2 + 0.17]}>
+        <Text3D font={fontBold as never} size={0.38} height={0.06} letterSpacing={0.05} curveSegments={3}>
+          DEVSTREAM
           <meshStandardMaterial color="#1d4ed8" metalness={0.3} roughness={0.3} />
+        </Text3D>
+      </Center>
+      <Center position={[counterX, 1.45, -D / 2 + 0.16]}>
+        <Text3D font={fontBold as never} size={0.24} height={0.05} letterSpacing={0.14} curveSegments={3}>
+          SOLUTIONS
+          <meshStandardMaterial color="#1e293b" metalness={0.3} roughness={0.3} />
         </Text3D>
       </Center>
       <ElevatorDoors position={[x1 - 2.2, 0, -D / 2 + 0.07]} />
@@ -430,7 +436,7 @@ function Reception({ x0, x1, floor, seats, selectedId, onSelect }: ReceptionProp
       <Plant position={[x0 + 0.7, 0, -D / 2 + 0.7]} tall />
       <Plant position={[x1 - 0.7, 0, -D / 2 + 0.7]} />
       <Plant position={[x1 - 0.7, 0, D / 2 - 0.8]} tall />
-      <RoomLabel position={[cx, WALL_H + 0.35, -D / 2 + 0.3]} text="Accueil" />
+      <RoomLabel position={[x0 + 1, WALL_H + 0.35, -D / 2 + 0.3]} text="Accueil" />
     </group>
   );
 }

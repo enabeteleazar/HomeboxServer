@@ -75,7 +75,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
           />
         ))}
         <Roof y={height} />
-        <NexusSign y={height} />
+        <FacadeSign top={height} />
         <GlassElevator height={height} target={hovered !== null && hovered < shown.length ? hovered : null} />
         <Signage name={tower.name} />
       </group>
@@ -370,32 +370,24 @@ function Signage({ name }: { name: string }) {
   );
 }
 
-/** Enseigne « NEXUS » en lettres pleines sur le toit, tournée vers la caméra. */
-function NexusSign({ y }: { y: number }) {
+/**
+ * Enseigne « DEVSTREAM SOLUTIONS » fixée sur la façade avant (+z), en haut de la tour :
+ * lettres pleines sur deux lignes, légèrement décollées du verre.
+ */
+function FacadeSign({ top }: { top: number }) {
+  const z = D / 2 + 0.2; // devant les nez de dalle
   return (
-    // À l'arrière du toit (côté opposé à la caméra), surélevée au-dessus des panneaux solaires
-    <group position={[-1.3, y + 0.16, -1.3]} rotation-y={Math.PI / 4}>
-      {/* Poutre et pieds */}
-      <mesh position={[0, 0.62, 0.05]} castShadow>
-        <boxGeometry args={[5.6, 0.08, 0.14]} />
-        <meshStandardMaterial color="#cbd5e1" metalness={0.6} roughness={0.3} />
-      </mesh>
-      {[-2.3, -0.8, 0.8, 2.3].map((x) => (
-        <mesh key={x} position={[x, 0.31, 0.05]} castShadow>
-          <boxGeometry args={[0.06, 0.62, 0.06]} />
-          <meshStandardMaterial color="#94a3b8" />
-        </mesh>
-      ))}
-      <Center position={[0, 1.3, 0]}>
-        <Text3D
-          font={fontBold as never}
-          size={1.15}
-          height={0.22}
-          letterSpacing={0.12}
-          curveSegments={3}
-        >
-          NEXUS
-          <meshStandardMaterial color="#1d4ed8" metalness={0.35} roughness={0.25} />
+    <group position={[0, 0, z]}>
+      <Center position={[0, top - 0.95, 0]}>
+        <Text3D font={fontBold as never} size={0.62} height={0.08} letterSpacing={0.06} curveSegments={3}>
+          DEVSTREAM
+          <meshStandardMaterial color="#1e3a8a" metalness={0.3} roughness={0.3} />
+        </Text3D>
+      </Center>
+      <Center position={[0, top - 1.75, 0]}>
+        <Text3D font={fontBold as never} size={0.42} height={0.06} letterSpacing={0.14} curveSegments={3}>
+          SOLUTIONS
+          <meshStandardMaterial color="#2563eb" metalness={0.3} roughness={0.3} />
         </Text3D>
       </Center>
     </group>

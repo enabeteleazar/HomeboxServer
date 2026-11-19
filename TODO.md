@@ -1,4 +1,4 @@
-# TODO — Nexus Tower
+# TODO — Tour Devstream Solutions
 
 ## Fait (v0.1)
 - [x] Serveur : scan des projets + lecture des sessions Claude Code (fin de fichier, cache)
@@ -14,8 +14,8 @@
 - [x] Enseignes des projets sur les immeubles les plus proches de la tour à l'écran, cadrage d'ouverture calculé pour les montrer toutes (desktop) : nom, activité, survol synchronisé avec l'ascenseur, clic → étage du projet
 - [x] Tour dessinée sur 10 étages ; les projets suivants restent accessibles par l'ascenseur et leur enseigne
 - [x] Connexion à HomeboxServer : statut, priorité, service en ligne et lien vers la fiche sur chaque étage ; inscription de la tour dans le registre et liens depuis le dashboard
-- [x] Enseigne « NEXUS » en relief sur le toit de la tour
-- [x] Pas d'enseigne en ville pour Nexus Tower lui-même
+- [x] Enseigne « DEVSTREAM SOLUTIONS » en relief sur la façade de la tour (et logo à l'accueil)
+- [x] Pas d'enseigne en ville pour l'application elle-même
 - [x] Santé du serveur au Hall (RDC) : panneau, écran mural, baie de serveurs, voyant dans l'ascenseur
 - [x] Hall redessiné en deux pièces : salle serveur et accueil du bâtiment
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installe (ou met à jour) Nexus Tower en service permanent, accessible via Tailscale.
+# Installe (ou met à jour) la tour Devstream Solutions en service permanent, accessible via Tailscale.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,7 +19,7 @@ loginctl enable-linger "$USER" || echo "⚠️  linger non activé : le service 
 # Sans droits, lance une fois : sudo tailscale set --operator=$USER
 if tailscale serve --bg --https=8444 http://127.0.0.1:8791; then
   host=$(tailscale status --self --json | node -pe 'JSON.parse(require("fs").readFileSync(0)).Self.DNSName.replace(/\.$/, "")')
-  echo "Nexus Tower : https://$host:8444"
+  echo "Tour Devstream Solutions : https://$host:8444"
 else
   echo "⚠️  tailscale serve refusé : lance « sudo tailscale set --operator=$USER » puis relance ce script."
 fi

@@ -6,7 +6,7 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadHomebox, loadServerHealth } from './homebox.js';
 
-/** Dossier de Nexus Tower lui-même : son étage existe, mais pas d'enseigne en ville (c'est la tour). */
+/** Dossier de l'application elle-même : son étage existe, mais pas d'enseigne en ville (c'est la tour). */
 const SELF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const config = {
@@ -251,7 +251,7 @@ export async function buildTower() {
 
   const all = floors.flatMap((f) => f.agents);
   return {
-    name: process.env.TOWER_NAME ?? 'Nexus Tower',
+    name: process.env.TOWER_NAME ?? 'Devstream Solutions',
     generatedAt: new Date().toISOString(),
     stats: {
       floors: floors.length - 1,
