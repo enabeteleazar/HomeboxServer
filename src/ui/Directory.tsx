@@ -12,7 +12,7 @@ interface Props {
 export function Directory({ floors, onGo, onClose }: Props) {
   const rows = floors.map((f, i) => ({ f, i })).filter(({ f }) => !f.isLobby).reverse();
   return (
-    <div className="directory-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={onClose}>
     <nav className="directory" aria-label="Plan des étages" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
       <header className="directory__head">
         <strong>Plan des étages</strong>

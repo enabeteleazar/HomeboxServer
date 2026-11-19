@@ -67,7 +67,7 @@ Dans l'autre sens, la tour est inscrite dans le registre (sous le nom `NexusTowe
 
 ### Santé du serveur au Hall
 
-Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en deux pièces séparées par une cloison vitrée : la **salle serveur** (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci) et l'**accueil** (logo Devstream Solutions, banque d'accueil où s'installent les agents du Hall face aux visiteurs, coin salon, ascenseurs). Les voyants sont aussi dans un panneau repliable en haut de l'écran, lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
+Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en deux pièces séparées par une cloison vitrée : la **salle serveur** (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci) et l'**accueil** (logo Devstream Solutions, banque d'accueil où s'installent les agents du Hall face aux visiteurs, coin salon, ascenseurs). Un clic sur l'écran mural de la salle serveur ouvre la fenêtre « état des serveurs » (problèmes en cours, voyants Machine / Services et projets / Protection, lien vers la vue d'ensemble du dashboard), lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
 
 ## Configuration
 

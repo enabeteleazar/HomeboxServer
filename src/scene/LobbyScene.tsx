@@ -26,11 +26,13 @@ interface Props {
   onSelect: (id: string | null) => void;
   /** Clic sur le tableau d'orientation : ouvre le plan des étages. */
   onOpenDirectory: () => void;
+  /** Clic sur l'écran mural de la salle serveur : ouvre l'état des serveurs. */
+  onOpenHealth: () => void;
   /** Tous les étages, pour le tableau d'orientation. */
   floors: Floor[];
 }
 
-export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpenDirectory }: Props) {
+export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpenDirectory, onOpenHealth }: Props) {
   // La banque d'accueil s'allonge avec le nombre d'agents du Hall (2 postes minimum, 5 maximum).
   const seats = Math.min(5, Math.max(2, floor.agents.length));
   const lobbyW = Math.max(10, seats * 2.2 + 5);
@@ -46,7 +48,7 @@ export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpen
         offset={ROOM_CAM}
         // Pas d'ascenseur au Hall (le plan des étages s'ouvre depuis le tableau) ; en-tête au-dessus
         sidePanel={false}
-        topInset={{ desktop: 80, mobile: 140 }}
+        topInset={{ desktop: 80, mobile: 90 }}
         fit={(w, h) => Math.min(w / ((totalW + D) * 0.74), h / ((totalW + D) * 0.48 + 3.5))}
         minZoom={12}
         maxZoom={200}
@@ -71,7 +73,7 @@ export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpen
         <planeGeometry args={[totalW, D]} />
       </mesh>
 
-      <ServerRoom x0={left} x1={SPLIT} health={health} />
+      <ServerRoom x0={left} x1={SPLIT} health={health} onOpenHealth={onOpenHealth} />
       <Partition x={SPLIT} />
       <Reception x0={SPLIT} x1={right} floor={floor} floors={floors} seats={seats} selectedId={selectedId} onSelect={onSelect} onOpenDirectory={onOpenDirectory} />
     </>
@@ -82,7 +84,7 @@ export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpen
 /* Salle serveur                                                       */
 /* ------------------------------------------------------------------ */
 
-function ServerRoom({ x0, x1, health }: { x0: number; x1: number; health: ServerHealth | null }) {
+function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; health: ServerHealth | null; onOpenHealth: () => void }) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const level = health?.level ?? 'off';
@@ -132,10 +134,10 @@ function ServerRoom({ x0, x1, health }: { x0: number; x1: number; health: Server
         </mesh>
       ))}
 
-      {health && <HealthWall position={[cx, 1.65, -D / 2 + 0.08]} health={health} />}
+      {health && <HealthWall position={[cx, 1.65, -D / 2 + 0.08]} health={health} onOpen={onOpenHealth} />}
       <StatusBeacon position={[x0 + 0.1, 2.3, -D / 2 + 1.2]} level={level} />
       <RackRows x0={x0} x1={x1} level={level} />
-      <RoomLabel position={[cx, WALL_H + 0.35, -D / 2 + 0.3]} text="Salle serveur" />
+      <RoomLabel position={[x0 + 1.6, WALL_H + 0.35, -D / 2 + 0.3]} text="Salle serveur" />
       {/* Climatiseur de salle */}
       <RoundedBox args={[0.9, 1.9, 0.7]} radius={0.04} position={[x0 + 0.6, 0.95 + 0.06, D / 2 - 1.2]} castShadow>
         <meshStandardMaterial color="#f1f5f9" />
@@ -254,7 +256,8 @@ function StatusBeacon({ position, level }: { position: [number, number, number];
 }
 
 /** Écran mural : les voyants du serveur, dessinés comme la vue d'ensemble du dashboard. */
-function HealthWall({ position, health }: { position: [number, number, number]; health: ServerHealth }) {
+function HealthWall({ position, health, onOpen }: { position: [number, number, number]; health: ServerHealth; onOpen: () => void }) {
+  const [hover, setHover] = useState(false);
   const tex = useMemo(() => {
     const c = document.createElement('canvas');
     c.width = 1024;
@@ -275,7 +278,7 @@ function HealthWall({ position, health }: { position: [number, number, number]; 
     ctx.textAlign = 'right';
     ctx.fillText(health.problems ? `${health.problems} problème${health.problems > 1 ? 's' : ''}` : 'aucun problème', 980, 86);
     ctx.textAlign = 'left';
-    const cols = 3, cw = 310, ch = 64, x0 = 44, y0 = 130;
+    const cols = 3, cw = 310, ch = 64, x0 = 44, y0 = 122;
     health.tiles.slice(0, 15).forEach((t, k) => {
       const x = x0 + (k % cols) * cw, y = y0 + Math.floor(k / cols) * (ch + 10);
       ctx.fillStyle = t.level === 'crit' ? '#fef2f2' : t.level === 'warn' ? '#fffbeb' : '#f1f5f9';
@@ -291,6 +294,11 @@ function HealthWall({ position, health }: { position: [number, number, number]; 
       ctx.font = '700 24px system-ui, -apple-system, sans-serif';
       ctx.fillText(t.value, x + 40, y + 52, cw - 60);
     });
+    ctx.fillStyle = '#2563eb';
+    ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('Touchez pour le détail ›', 980, 486);
+    ctx.textAlign = 'left';
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -298,9 +306,15 @@ function HealthWall({ position, health }: { position: [number, number, number]; 
   }, [health]);
   useEffect(() => () => tex.dispose(), [tex]);
   return (
-    <group position={position}>
+    <group
+      position={position}
+      scale={hover ? 1.04 : 1}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
+      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+    >
       <RoundedBox args={[3.6, 1.8, 0.06]} radius={0.03} castShadow>
-        <meshStandardMaterial color="#1f2937" />
+        <meshStandardMaterial color={hover ? '#2563eb' : '#1f2937'} />
       </RoundedBox>
       <mesh position-z={0.035}>
         <planeGeometry args={[3.48, 1.68]} />
