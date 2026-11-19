@@ -7,6 +7,9 @@ export function TopBar({ tower, error }: { tower: Tower; error: string | null })
       <div className="topbar__stats">
         <span>{tower.stats.floors} projets</span>
         <span>{tower.stats.agents} agents</span>
+        <span className={`topbar__hb${tower.homebox.connected ? '' : ' is-down'}`} title={tower.homebox.error ?? 'Registre HomeboxServer connecté'}>
+          HomeboxServer {tower.homebox.connected ? '✓' : 'injoignable'}
+        </span>
         <span className="topbar__live">
           <i className={error ? 'is-down' : ''} />
           {error ? 'Hors ligne' : `${tower.stats.working} au travail`}

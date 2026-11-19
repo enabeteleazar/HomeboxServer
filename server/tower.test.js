@@ -54,3 +54,16 @@ test('describeTool', () => {
   assert.equal(describeTool('Bash', { description: 'Lance les tests' }), 'Lance les tests');
   assert.equal(describeTool('mcp__notion__search'), 'Outil search');
 });
+
+test('toHomeboxInfo ne garde que les champs affichés', async () => {
+  const { toHomeboxInfo } = await import('./homebox.js');
+  const info = toHomeboxInfo({
+    name: 'Duolingo', status: 'paused', status_label: 'En pause', priority: 'high', priority_label: 'Haute',
+    description: '', up: true, port: 5180, type: 'web', github_url: 'https://github.com/x/y',
+    start: 'npx serve', path: '/srv/Projects/Duolingo',
+  });
+  assert.equal(info.status, 'paused');
+  assert.equal(info.description, null);
+  assert.equal(info.up, true);
+  assert.equal('start' in info, false);
+});

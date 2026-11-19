@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { loadHomebox } from './homebox.js';
 
 export const config = {
   projectsRoot: process.env.PROJECTS_ROOT ?? '/srv/Projects',
@@ -189,7 +190,7 @@ async function readDescription(dir) {
 
 const STATUS_ORDER = { working: 0, waiting: 1, idle: 2, away: 3 };
 
-async function buildFloor({ id, name, dir, claudeDirs, isLobby = false }) {
+async function buildFloor({ id, name, dir, claudeDirs, isLobby = false, homebox = null }) {
   const files = (await Promise.all(claudeDirs.map(listSessions))).flat();
   const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
@@ -199,7 +200,9 @@ async function buildFloor({ id, name, dir, claudeDirs, isLobby = false }) {
     path: dir,
     isLobby,
     branch: isLobby ? null : await readBranch(dir),
-    description: isLobby ? 'Le hall : les sessions lancées à la racine des projets.' : await readDescription(dir),
+    // La description du registre HomeboxServer prime sur celle du package.json.
+    description: isLobby ? 'Le hall : les sessions lancées à la racine des projets.' : homebox?.description ?? await readDescription(dir),
+    homebox,
     agents: agents.slice(0, config.maxAgentsPerFloor),
     totalAgents: agents.length,
   };
@@ -232,9 +235,13 @@ export async function buildTower() {
     if (match) byProject.get(match.name).push(path.join(config.claudeDir, cd));
   }
 
+  const hb = await loadHomebox();
   const floors = await Promise.all([
     buildFloor({ id: '__lobby__', name: 'Hall', dir: root, claudeDirs: lobbyDirs, isLobby: true }),
-    ...projects.map((p) => buildFloor({ id: p, name: p, dir: path.join(root, p), claudeDirs: byProject.get(p) })),
+    ...projects.map((p) => {
+      const dir = path.join(root, p);
+      return buildFloor({ id: p, name: p, dir, claudeDirs: byProject.get(p), homebox: hb.byPath.get(dir) ?? null });
+    }),
   ]);
 
   const all = floors.flatMap((f) => f.agents);
@@ -246,6 +253,7 @@ export async function buildTower() {
       agents: all.length,
       working: all.filter((a) => a.status === 'working' || a.status === 'waiting').length,
     },
+    homebox: { connected: hb.connected, error: hb.error, dashboardUrl: process.env.HOMEBOX_DASHBOARD_URL ?? null },
     floors,
   };
 }

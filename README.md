@@ -35,6 +35,18 @@ Statut d'un agent :
 | En pause | tour terminé, activité il y a moins de 3 h |
 | Absent | plus de 3 h sans activité |
 
+## Connexion à HomeboxServer
+
+La tour lit le registre du dashboard HomeboxServer (`GET /api/v1/projects`, port 5199) :
+- sur chaque étage : statut (actif, en pause, terminé, idée), priorité, service en ligne et son port, et un lien vers la fiche du projet dans le dashboard ;
+- la description du registre remplace celle du `package.json` ;
+- l'ascenseur et les enseignes signalent les projets en pause, terminés ou à l'état d'idée, et les services en ligne ;
+- la barre du haut indique si le registre est joignable.
+
+Le jeton de l'API (`DASHBOARD_API_TOKEN`) est relu dans `/srv/.env` à chaque appel, côté serveur uniquement : il n'est jamais envoyé au navigateur. Résultat mis en cache 15 s. Si le dashboard est injoignable, la tour s'affiche sans ces infos.
+
+Dans l'autre sens, Nexus Tower est inscrit dans le registre (type `custom`, port 8791) et le dashboard affiche un lien « Nexus Tower » dans son menu et « Voir l'étage » sur chaque fiche projet (`NEXUS_TOWER_URL` dans `/srv/.env`). Le lien direct vers un projet est `?projet=<nom>`.
+
 ## Configuration
 
 | Variable | Défaut |
@@ -46,6 +58,9 @@ Statut d'un agent :
 | `MAX_AGE_DAYS` | `30` (sessions plus anciennes masquées) |
 | `MAX_AGENTS_PER_FLOOR` | `12` |
 | `TOWER_NAME` | `Nexus Tower` |
+| `HOMEBOX_API` | `http://127.0.0.1:5199/api/v1` |
+| `HOMEBOX_ENV_FILE` | `/srv/.env` (pour lire `DASHBOARD_API_TOKEN`) |
+| `HOMEBOX_DASHBOARD_URL` | `http://<hôte de la page>:5199` (liens vers les fiches) |
 
 ## Accès depuis l'extérieur (Tailscale)
 

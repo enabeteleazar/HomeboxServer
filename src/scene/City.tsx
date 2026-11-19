@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Floor } from '../types';
-import { STATUS_COLOR } from '../types';
+import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
 
 /** Demi-côté du campus central (pelouse carrée autour de la tour) : les avenues s'y arrêtent. */
 export const CAMPUS_HALF = 10;
@@ -422,13 +422,22 @@ function RoofSign({ lot, floor, hovered, onHover, onEnter }: SignProps) {
     ctx.arc(96, 292, 24, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#64748b';
-    const label = working ? `${working} au travail` : present ? `${present} en pause` : 'calme';
+    const hb = floor.homebox;
+    const parts = [working ? `${working} au travail` : present ? `${present} en pause` : 'calme'];
+    if (hb && hb.status !== 'active') parts.unshift(PROJECT_STATUS_LABEL[hb.status].toLowerCase());
+    if (hb?.up) parts.push('en ligne');
+    const label = parts.join(' · ');
+    let small = 76;
+    while (ctx.measureText(label).width > 860 && small > 36) {
+      small -= 4;
+      ctx.font = `600 ${small}px system-ui, -apple-system, sans-serif`;
+    }
     ctx.fillText(label, 140, 318);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
     return t;
-  }, [floor.name, accent, working, present]);
+  }, [floor.name, floor.homebox, accent, working, present]);
   useEffect(() => () => tex.dispose(), [tex]);
 
   const y = roofHeight(lot);

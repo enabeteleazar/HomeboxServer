@@ -13,8 +13,10 @@
 - [x] Ville tech autour de la tour : avenues, îlots de bureaux, dômes, parcs, parkings, voitures qui circulent (sans logos de marques réelles)
 - [x] Enseignes des projets sur les immeubles les plus proches de la tour à l'écran, cadrage d'ouverture calculé pour les montrer toutes (desktop) : nom, activité, survol synchronisé avec l'ascenseur, clic → étage du projet
 - [x] Tour dessinée sur 10 étages ; les projets suivants restent accessibles par l'ascenseur et leur enseigne
+- [x] Connexion à HomeboxServer : statut, priorité, service en ligne et lien vers la fiche sur chaque étage ; inscription de la tour dans le registre et liens depuis le dashboard
 
 ## Idées pour la suite
+- [ ] HomeboxServer : santé du serveur (voyants, alertes) dans la tour ; actions (démarrer, déployer) depuis un étage
 - [ ] Enseignes illisibles sur mobile à l'ouverture (trop petites) : étiquettes HTML ou cadrage dédié
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s
 - [ ] Animation d'ascenseur entre la tour et l'étage

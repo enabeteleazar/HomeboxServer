@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Floor } from '../types';
-import { STATUS_COLOR } from '../types';
+import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
 import { floorLabel } from '../lib/useTower';
 
 interface Props {
@@ -36,13 +36,18 @@ export function Elevator({ floors, current, hovered, onHover, onGo }: Props) {
               <li key={f.id}>
                 <button
                   ref={i === current ? activeRef : undefined}
-                  className={`elevator__btn${i === current ? ' is-current' : ''}${i === hovered ? ' is-hovered' : ''}`}
+                  className={`elevator__btn${i === current ? ' is-current' : ''}${i === hovered ? ' is-hovered' : ''}${f.homebox && f.homebox.status !== 'active' ? ' is-inactive' : ''}`}
                   onMouseEnter={() => onHover(i)}
                   onMouseLeave={() => onHover(null)}
                   onClick={() => { onGo(i); setOpen(false); }}
                 >
                   <span className="elevator__num">{floorLabel(i)}</span>
-                  <span className="elevator__name">{f.name}</span>
+                  <span className="elevator__name">
+                    {f.name}
+                    {f.homebox && f.homebox.status !== 'active' && (
+                      <small className={`elevator__status elevator__status--${f.homebox.status}`}>{PROJECT_STATUS_LABEL[f.homebox.status]}</small>
+                    )}
+                  </span>
                   <span className="elevator__dots">
                     {f.agents.slice(0, 6).map((a) => (
                       <i key={a.id} style={{ background: STATUS_COLOR[a.status] }} title={a.name} />

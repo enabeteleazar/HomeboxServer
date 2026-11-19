@@ -15,6 +15,20 @@ export interface Agent {
   lastActivity: string;
 }
 
+export type ProjectStatus = 'active' | 'paused' | 'done' | 'idea';
+
+/** Infos du registre HomeboxServer pour ce projet. */
+export interface HomeboxInfo {
+  name: string;
+  status: ProjectStatus;
+  priority: 'low' | 'normal' | 'high';
+  description: string | null;
+  up: boolean;
+  port: number | null;
+  type: string | null;
+  githubUrl: string | null;
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -24,12 +38,14 @@ export interface Floor {
   description: string | null;
   agents: Agent[];
   totalAgents: number;
+  homebox: HomeboxInfo | null;
 }
 
 export interface Tower {
   name: string;
   generatedAt: string;
   stats: { floors: number; agents: number; working: number };
+  homebox: { connected: boolean; error: string | null; dashboardUrl: string | null };
   floors: Floor[]; // floors[0] = Hall (rez-de-chaussée), puis étages 1..N
 }
 
@@ -46,3 +62,17 @@ export const STATUS_COLOR: Record<AgentStatus, string> = {
   idle: '#a78bfa',
   away: '#475569',
 };
+
+export const PROJECT_STATUS_LABEL: Record<ProjectStatus, string> = {
+  active: 'Actif',
+  paused: 'En pause',
+  done: 'Terminé',
+  idea: 'Idée',
+};
+
+export const PRIORITY_LABEL = { low: 'Priorité basse', normal: 'Priorité normale', high: 'Priorité haute' } as const;
+
+/** Adresse du dashboard HomeboxServer (même machine, port 5199, sauf configuration explicite). */
+export function homeboxDashboardUrl(tower: Tower) {
+  return (tower.homebox.dashboardUrl ?? `http://${window.location.hostname}:5199`).replace(/\/$/, '');
+}

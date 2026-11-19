@@ -92,6 +92,30 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; color: var(--muted);
 }
 
+/* Infos HomeboxServer */
+.hb-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.hb-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+  background: var(--chip); border: 1px solid var(--line); color: var(--muted);
+}
+.hb-chip--active { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+.hb-chip--paused { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+.hb-chip--done { background: #e0e7ff; color: #3730a3; border-color: #c7d2fe; }
+.hb-chip--idea { background: #fae8ff; color: #86198f; border-color: #f5d0fe; }
+.hb-chip--prio-high { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+.hb-chip i { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+.hb-chip--up i { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.15); }
+.hb-link { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; margin-left: 4px; }
+.hb-link:hover { text-decoration: underline; }
+.topbar__hb { color: var(--muted); }
+.topbar__hb.is-down { color: #b45309; }
+.elevator__btn.is-inactive .elevator__name { color: var(--muted); }
+.elevator__status { display: block; font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.elevator__status--paused { color: #b45309; }
+.elevator__status--done { color: #4338ca; }
+.elevator__status--idea { color: #a21caf; }
+
 /* Bulles au-dessus des agents */
 .bubble {
   display: flex; flex-direction: column; align-items: center; gap: 1px;

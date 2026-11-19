@@ -6,6 +6,7 @@ import { FloorScene } from './scene/FloorScene';
 import { Elevator } from './ui/Elevator';
 import { AgentPanel } from './ui/AgentPanel';
 import { TopBar } from './ui/TopBar';
+import { HomeboxBadges } from './ui/HomeboxBadges';
 
 export function App() {
   const { tower, error } = useTower();
@@ -25,6 +26,18 @@ export function App() {
   }, [floorIndex]);
 
   const goTo = (i: number | null) => { setSelectedId(null); setHoveredFloor(null); setFloorIndex(i); };
+
+  // Lien direct vers un projet par son nom (?projet=Duolingo), utilisé par le dashboard HomeboxServer.
+  useEffect(() => {
+    if (!tower) return;
+    const url = new URL(location.href);
+    const name = url.searchParams.get('projet');
+    if (!name) return;
+    const i = tower.floors.findIndex((f) => f.name.toLowerCase() === name.toLowerCase());
+    url.searchParams.delete('projet');
+    history.replaceState(null, '', url);
+    if (i >= 0) goTo(i);
+  }, [tower]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -72,6 +85,7 @@ export function App() {
               {floor.branch && <code>{floor.branch}</code>}
               {floor.description && <span>{floor.description}</span>}
             </p>
+            <HomeboxBadges floor={floor} tower={tower} />
           </div>
           {floor.agents.length === 0 && (
             <p className="floor-head__empty">Personne à cet étage. Lance une session Claude Code dans <code>{floor.path}</code> pour y installer un agent.</p>
