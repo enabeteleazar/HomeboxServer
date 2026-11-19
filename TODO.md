@@ -6,6 +6,7 @@
 - [x] Vue étage : bureaux, agents animés selon leur statut, bulles d'activité
 - [x] Fiche agent, ascenseur (desktop + mobile), navigation clavier, étage dans l'URL
 - [x] Tests du parseur de sessions
+- [x] Service systemd utilisateur + accès extérieur via Tailscale (`deploy/`)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

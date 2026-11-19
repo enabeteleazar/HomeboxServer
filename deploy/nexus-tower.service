@@ -1,0 +1,20 @@
+# Service systemd utilisateur : voir deploy/install.sh
+[Unit]
+Description=Nexus Tower (la tour des projets et des agents Claude Code)
+After=network-online.target
+
+[Service]
+WorkingDirectory=/srv/Projects/NexusTower
+Environment=NODE_ENV=production
+Environment=PORT=8791
+# Local uniquement : l'accès extérieur passe par « tailscale serve » (HTTPS, réservé à ton tailnet).
+Environment=HOST=127.0.0.1
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+
+[Install]
+WantedBy=default.target

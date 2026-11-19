@@ -47,7 +47,20 @@ Statut d'un agent :
 | `MAX_AGENTS_PER_FLOOR` | `12` |
 | `TOWER_NAME` | `Nexus Tower` |
 
-⚠️ L'API expose le texte de tes prompts : elle n'écoute qu'en local par défaut. Pour y accéder depuis un autre appareil, préfère ton réseau Tailscale (`HOST=<ip tailscale>`) plutôt que `0.0.0.0`.
+## Accès depuis l'extérieur (Tailscale)
+
+Nexus Tower tourne en **service systemd utilisateur** (démarre au boot, redémarre en cas de plantage) et n'écoute qu'en local. L'accès extérieur passe par `tailscale serve`, en HTTPS, **réservé aux appareils de ton tailnet** : rien n'est publié sur Internet.
+
+```bash
+sudo tailscale set --operator=$USER   # une seule fois, pour gérer « tailscale serve » sans sudo
+./deploy/install.sh                   # build + service + tailscale serve
+```
+
+→ https://homebox-3.tail7f8e60.ts.net:8444 depuis ton téléphone ou ton PC, avec l'app Tailscale connectée.
+
+Commandes utiles : `systemctl --user status nexus-tower`, `journalctl --user -u nexus-tower -f`. Après une modification du code : `./deploy/install.sh`.
+
+⚠️ L'API expose le texte de tes prompts : ne la publie pas avec `tailscale funnel` ou `HOST=0.0.0.0` sans ajouter d'authentification.
 
 ## Stack
 
