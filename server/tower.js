@@ -5,7 +5,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadHomebox, loadServerHealth } from './homebox.js';
-import { launchOf } from './launcher.js';
+import { launcherConfig, launchesOf } from './launcher.js';
 
 /** Dossier de l'application elle-même : son étage existe, mais pas d'enseigne en ville (c'est la tour). */
 const SELF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -220,8 +220,9 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = nu
     // La description du registre HomeboxServer prime sur celle du package.json.
     description: isLobby ? 'Le hall : les sessions qui ne travaillent sur aucun projet en particulier.' : homebox?.description ?? await readDescription(dir),
     homebox,
-    /** Dernier agent lancé depuis la tour à cet étage (en cours ou terminé). */
-    launch: isLobby ? null : launchOf(name),
+    /** Agents lancés depuis la tour à cet étage (en cours et derniers terminés), et combien peuvent travailler en même temps. */
+    launches: isLobby ? [] : launchesOf(name),
+    launchLimit: launcherConfig.maxPerFloor,
     agents: agents.slice(0, config.maxAgentsPerFloor).map(({ cwds: _cwds, ...a }) => a),
     totalAgents: agents.length,
   };

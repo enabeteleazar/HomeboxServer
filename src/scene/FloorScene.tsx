@@ -295,11 +295,12 @@ export function Workstation({ position, agent, selected, onSelect, decor = false
       {present && agent && <Person agent={agent} />}
 
       {selected && <SelectionRing color={agent?.color ?? '#2563eb'} />}
-      {agent && !decor && (
+      {/* Pas de bulle pour un agent en pause : il est en salle de repos, son écran reste allumé. */}
+      {agent && !decor && status !== 'idle' && (
         <Html position={[0, 2.25, 0.7]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div className={`bubble bubble--${status}${selected ? ' is-selected' : ''}`}>
             <span className="bubble__dot" style={{ background: STATUS_COLOR[status] }} />
-            <span className="bubble__activity">{status === 'idle' ? 'En salle de repos' : agent.activity}</span>
+            <span className="bubble__activity">{agent.activity}</span>
           </div>
         </Html>
       )}
@@ -307,12 +308,13 @@ export function Workstation({ position, agent, selected, onSelect, decor = false
   );
 }
 
-/** Écran fin sur pied alu. Code qui défile au travail, fond d'écran en pause, noir si absent. */
+/** Écran fin sur pied alu. Code qui défile au travail, allumé (code figé) en pause, noir si absent. */
 function Monitor({ status }: { status: AgentStatus }) {
   const tex = useMemo(() => makeCodeTexture(), []);
   useEffect(() => () => tex.dispose(), [tex]);
   useFrame((_, dt) => { if (status === 'working') tex.offset.y -= dt * 0.12; });
-  const on = status === 'working' || status === 'waiting';
+  // En pause, l'agent est en salle de repos mais son poste reste allumé (le code ne défile plus).
+  const on = status !== 'away';
   return (
     <group position={[0, 0, -0.22]}>
       {/* Pied */}
@@ -332,8 +334,6 @@ function Monitor({ status }: { status: AgentStatus }) {
         <planeGeometry args={[0.94, 0.54]} />
         {on ? (
           <meshBasicMaterial map={tex} />
-        ) : status === 'idle' ? (
-          <meshBasicMaterial color="#bfdbfe" />
         ) : (
           <meshStandardMaterial color="#111827" roughness={0.2} />
         )}

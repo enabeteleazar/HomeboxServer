@@ -129,3 +129,55 @@ test('lanceur : permission « modifier le code » uniquement', async () => {
   assert.equal((await launchAgent('../etc', 'x')).status, 404);
   assert.equal((await launchAgent('Inexistant', 'x')).status, 404);
 });
+
+test('lanceur : plusieurs agents par étage, plafond, arrêt d’un agent précis', async () => {
+  const { launcherConfig, launchAgent, launchesOf, stopAgent, stopAll } = await import('./launcher.js');
+  const { mkdtemp, writeFile, chmod, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  // Faux binaire Claude : patiente puis répond comme `claude -p --output-format json`.
+  const dir = await mkdtemp(join(tmpdir(), 'tour-'));
+  const fake = join(dir, 'claude');
+  await writeFile(fake, '#!/bin/sh\nsleep "${FAKE_SLEEP:-2}"\necho \'{"result":"Fait.","total_cost_usd":0.01,"is_error":false}\'\n');
+  await chmod(fake, 0o755);
+  const saved = { ...launcherConfig };
+  Object.assign(launcherConfig, { claudeBin: fake, maxPerFloor: 2 });
+  try {
+    const project = 'NexusTower';
+    const a = await launchAgent(project, 'tâche A');
+    const b = await launchAgent(project, 'tâche B');
+    assert.deepEqual([a.status, b.status], [202, 202], 'deux agents en même temps');
+    const c = await launchAgent(project, 'tâche C');
+    assert.equal(c.status, 409, 'plafond atteint');
+    assert.match(c.body.error, /maximum 2/);
+    assert.deepEqual(launchesOf(project).map((l) => [l.prompt, l.status]), [['tâche B', 'running'], ['tâche A', 'running']]);
+
+    const stopped = stopAgent(project, a.body.sessionId);
+    assert.equal(stopped.status, 200);
+    assert.equal(stopped.body.status, 'stopped');
+    assert.equal(launchesOf(project).find((l) => l.sessionId === b.body.sessionId).status, 'running', 'B continue');
+    assert.equal(stopAgent(project, a.body.sessionId).status, 404, 'A ne travaille plus');
+
+    const d = await launchAgent(project, 'tâche D');
+    assert.equal(d.status, 202, 'une place s’est libérée');
+
+    // B et D terminent normalement.
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const done = launchesOf(project);
+    assert.deepEqual(done.map((l) => l.status), ['ok', 'ok', 'stopped']);
+    assert.equal(done[0].result, 'Fait.');
+    assert.equal(done[0].costUSD, 0.01);
+
+    // Arrêter tout l'étage.
+    await launchAgent(project, 'tâche E');
+    await launchAgent(project, 'tâche F');
+    const all = stopAgent(project);
+    assert.equal(all.status, 200);
+    assert.equal(all.body.launches.filter((l) => l.status === 'running').length, 0);
+    assert.equal(stopAgent(project).status, 404);
+  } finally {
+    stopAll();
+    Object.assign(launcherConfig, saved);
+    await rm(dir, { recursive: true, force: true });
+  }
+});

@@ -83,8 +83,9 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
-  // Lancer / arrêter un agent Claude Code sur un projet (mêmes protections que les actions).
-  const agentMatch = req.url?.match(/^\/api\/projects\/([^/?]+)\/agents(\/stop)?$/);
+  // Lancer / arrêter un agent Claude Code sur un projet (mêmes protections que les actions) :
+  // POST …/agents (lancer), …/agents/<session>/stop (arrêter cet agent), …/agents/stop (arrêter tous ceux de l'étage).
+  const agentMatch = req.url?.match(/^\/api\/projects\/([^/?]+)\/agents(?:\/([0-9a-f-]{36}))?(\/stop)?$/i);
   if (agentMatch && req.method === 'POST') {
     if (req.headers['x-tower-action'] !== '1' || !String(req.headers['content-type']).startsWith('application/json')) {
       sendJson(res, 403, { error: 'Requête refusée' });
@@ -93,7 +94,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const name = decodeURIComponent(agentMatch[1]);
       const body = JSON.parse((await readBody(req, 16_384)) || '{}');
-      const out = agentMatch[2] ? stopAgent(name) : await launchAgent(name, body.prompt);
+      const out = agentMatch[3] ? stopAgent(name, agentMatch[2]) : agentMatch[2] ? { status: 404, body: { error: 'Route inconnue' } } : await launchAgent(name, body.prompt);
       sendJson(res, out.status, out.body);
     } catch (err) {
       sendJson(res, 400, { error: String(err.message ?? err) });

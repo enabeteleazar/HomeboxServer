@@ -58,8 +58,10 @@ export interface Floor {
   agents: Agent[];
   totalAgents: number;
   homebox: HomeboxInfo | null;
-  /** Dernier agent lancé depuis la tour à cet étage. */
-  launch?: AgentLaunch | null;
+  /** Agents lancés depuis la tour à cet étage, du plus récent au plus ancien (en cours et derniers terminés). */
+  launches?: AgentLaunch[];
+  /** Nombre d'agents lancés depuis la tour qui peuvent travailler en même temps à cet étage. */
+  launchLimit?: number;
 }
 
 export type HealthLevel = 'ok' | 'warn' | 'crit' | 'off';
