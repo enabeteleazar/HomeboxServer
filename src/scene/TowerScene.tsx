@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
-import { City } from './City';
+import { City, RING_IN } from './City';
 import type { Floor, Tower } from '../types';
 import { STATUS_COLOR } from '../types';
 import { makeLabelTexture } from '../lib/textures';
@@ -13,6 +13,8 @@ const W = 6;
 const D = 6;
 const MULLIONS = 8; // montants verticaux par façade
 const TOWER_CAM: [number, number, number] = [30, 24, 30];
+/** La tour est dessinée sur 10 étages ; les projets suivants restent accessibles par l'ascenseur et leur enseigne. */
+export const VISIBLE_FLOORS = 10;
 
 // Palette claire, façon campus tech
 const SLAB = '#f8fafc';
@@ -30,14 +32,14 @@ interface Props {
 }
 
 export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
-  const n = tower.floors.length;
-  const height = n * FLOOR_H;
+  const shown = tower.floors.slice(0, VISIBLE_FLOORS);
+  const height = shown.length * FLOOR_H;
   return (
     <>
       <IsoRig
-        center={[0, height / 2, 0]}
+        center={[0, 2, 0]}
         offset={TOWER_CAM}
-        fit={(w, h) => Math.min(h / (height * 0.95 + 12), w / 24)}
+        fit={(w, h) => Math.min(h / (height * 0.87 + 13), w / 38)}
         minZoom={8}
         maxZoom={120}
         minPolar={Math.PI / 4}
@@ -53,7 +55,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
       />
       <Campus />
       <group position-y={0.12}>
-        {tower.floors.map((floor, i) => (
+        {shown.map((floor, i) => (
           <FloorBlock
             key={floor.id}
             floor={floor}
@@ -64,7 +66,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
           />
         ))}
         <Roof y={height} />
-        <GlassElevator height={height} target={hovered} />
+        <GlassElevator height={height} target={hovered !== null && hovered < shown.length ? hovered : null} />
         <Signage name={tower.name} />
       </group>
     </>
@@ -100,31 +102,30 @@ function Lights({ height }: { height: number }) {
 
 function Campus() {
   const trees = useMemo(
-    () => [[-8.5, -4], [-9, 1.5], [-7.5, 6.5], [7, -8.5], [2, -9], [-3.5, -9], [9.5, -3], [9.2, 2.5]] as const,
+    () => [[-7.8, -2.5], [-7.6, 3.2], [-2.8, -7.8], [3.2, -7.6], [7.9, -2.2], [-6.2, -6.2], [6, -5.8]] as const,
     [],
   );
   return (
     <group>
+      {/* Pelouse ronde à l'intérieur du rond-point */}
+      <mesh rotation-x={-Math.PI / 2} position-y={0.02} receiveShadow>
+        <circleGeometry args={[RING_IN - 0.1, 64]} />
+        <meshStandardMaterial color={LAWN} />
+      </mesh>
       {/* Esplanade */}
-      <RoundedBox args={[W + 6, 0.1, D + 6]} radius={0.05} position-y={0.03} receiveShadow>
+      <RoundedBox args={[W + 5, 0.1, D + 5]} radius={0.05} position-y={0.04} receiveShadow>
         <meshStandardMaterial color={PLAZA} />
       </RoundedBox>
-      {/* Pelouses */}
-      {([[-7.2, 0, 4.2, 13], [0, -7.2, 13, 4.2]] as const).map(([x, z, w, d], i) => (
-        <RoundedBox key={i} args={[w, 0.12, d]} radius={0.06} position={[x, 0.04, z]} receiveShadow>
-          <meshStandardMaterial color={LAWN} />
-        </RoundedBox>
-      ))}
       {/* Bassin devant l'entrée */}
-      <RoundedBox args={[6, 0.06, 2.2]} radius={0.03} position={[0, 0.09, D / 2 + 1.9]} receiveShadow>
+      <RoundedBox args={[5, 0.06, 1.6]} radius={0.03} position={[0, 0.1, D / 2 + 1.5]} receiveShadow>
         <meshStandardMaterial color="#7cc3e6" metalness={0.2} roughness={0.05} />
       </RoundedBox>
-      {/* Allée vers l'entrée */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.085, D / 2 + 6]} receiveShadow>
-        <planeGeometry args={[1.6, 6]} />
+      {/* Allée vers le rond-point */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.095, (D / 2 + 2.5 + RING_IN) / 2]} receiveShadow>
+        <planeGeometry args={[1.4, RING_IN - D / 2 - 2.5]} />
         <meshStandardMaterial color="#e2e8f0" />
       </mesh>
-      {trees.map(([x, z], i) => <Tree key={i} position={[x, 0.1, z]} scale={0.85 + (i % 3) * 0.15} />)}
+      {trees.map(([x, z], i) => <Tree key={i} position={[x, 0.02, z]} scale={0.75 + (i % 3) * 0.12} />)}
     </group>
   );
 }
@@ -344,13 +345,13 @@ function Signage({ name }: { name: string }) {
     [name],
   );
   return (
-    <group position={[-3.3, 0, D / 2 + 3.6]}>
+    <group position={[-3.6, 0.09, D / 2 + 2.6]}>
       <mesh position-y={0.45} castShadow>
-        <boxGeometry args={[2.6, 0.9, 0.18]} />
+        <boxGeometry args={[2.2, 0.8, 0.16]} />
         <meshStandardMaterial color="#ffffff" roughness={0.5} />
       </mesh>
       <mesh position={[0, 0.45, 0.091]}>
-        <planeGeometry args={[2.4, 0.6]} />
+        <planeGeometry args={[2.05, 0.52]} />
         <meshStandardMaterial map={tex} roughness={0.6} />
       </mesh>
     </group>

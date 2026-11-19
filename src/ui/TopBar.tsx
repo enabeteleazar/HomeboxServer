@@ -5,7 +5,7 @@ export function TopBar({ tower, error }: { tower: Tower; error: string | null })
     <div className="topbar">
       <h1>{tower.name}</h1>
       <div className="topbar__stats">
-        <span>{tower.stats.floors} étages</span>
+        <span>{tower.stats.floors} projets</span>
         <span>{tower.stats.agents} agents</span>
         <span className="topbar__live">
           <i className={error ? 'is-down' : ''} />
