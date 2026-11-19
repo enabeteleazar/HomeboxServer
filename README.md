@@ -2,8 +2,8 @@
 
 La tour de la société en 3D isométrique : **chaque étage est un projet** de `/srv/Projects`, et à chaque étage on voit **les agents Claude Code travailler à leur bureau**.
 
-- **Vue tour** : un étage par dossier de projet, le Hall (RDC) pour les sessions lancées à la racine. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'ascenseur vitré extérieur rejoint l'étage survolé.
-- **Vue étage** : un open space futuriste (baie sur la ville la nuit, tableau holographique avec le projet et sa branche, baie de serveurs qui clignote plus vite quand ça travaille) avec un bureau par session Claude Code. Le liseré du bureau et la visière de l'agent prennent la couleur de son état. L'agent tape quand il travaille (le code défile sur son écran), lève la main quand il attend ta réponse, s'adosse avec un café en pause. La bulle dit ce qu'il fait (« Modifie App.tsx », « Lance les tests »…).
+- **Vue tour** : un étage par dossier de projet, le Hall (RDC) pour les sessions lancées à la racine. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'ascenseur vitré extérieur rejoint l'étage survolé. Autour, une ville tech isométrique : rond-point, avenues, bureaux, dômes, parcs, parkings et voitures qui circulent.
+- **Vue étage** : un open space clair (parquet, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural avec le projet et sa branche, coin café) avec un bureau par session Claude Code. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût.
 - **Ascenseur** : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).
 
@@ -64,4 +64,4 @@ Commandes utiles : `systemctl --user status nexus-tower`, `journalctl --user -u 
 
 ## Stack
 
-React 18 + Vite + TypeScript, Three.js via `@react-three/fiber`, `drei` et `postprocessing` (bloom), serveur Node sans dépendance. pnpm uniquement.
+React 18 + Vite + TypeScript, Three.js via `@react-three/fiber` et `drei`, serveur Node sans dépendance. pnpm uniquement.

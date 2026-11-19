@@ -9,7 +9,8 @@
 - [x] Service systemd utilisateur + accès extérieur via Tailscale (`deploy/`)
 
 - [x] Tour au style campus tech épuré : verre clair, dalles blanches, ombres douces, pelouses, bassin, panneaux solaires, ascenseur vitré qui rejoint l'étage survolé ; interface claire sur la vue tour
-- [x] Intérieur futuriste : baie sur la ville la nuit, tableau holographique, écrans holographiques, colonnes hydroponiques, baie de serveurs, agents en combinaison à visière
+- [x] Intérieur épuré : parquet clair, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural du projet, plantes, coin café
+- [x] Ville tech autour de la tour : rond-point, avenues, îlots de bureaux, dômes, parcs, parkings, voitures qui circulent (sans logos de marques réelles)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s
@@ -20,3 +21,4 @@
 - [ ] Afficher les worktrees comme des bureaux annexes
 - [ ] Authentification si exposé hors du réseau local
 - [ ] Découper le bundle (three.js ≈ 1 Mo)
+- [ ] Mode allégé sur mobile si la ville + ombres saccadent (moins d'îlots, ombres plus petites)

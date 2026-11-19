@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
+import { City } from './City';
 import type { Floor, Tower } from '../types';
 import { STATUS_COLOR } from '../types';
 import { makeLabelTexture } from '../lib/textures';
@@ -36,14 +37,15 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
       <IsoRig
         center={[0, height / 2, 0]}
         offset={TOWER_CAM}
-        fit={(w, h) => Math.min(h / (height * 0.95 + 8), w / 15)}
+        fit={(w, h) => Math.min(h / (height * 0.95 + 12), w / 24)}
         minZoom={8}
         maxZoom={120}
         minPolar={Math.PI / 4}
         maxPolar={Math.PI / 2.6}
       />
-      <fog attach="fog" args={['#eaf2f8', 60, 120]} />
+      <fog attach="fog" args={['#e3edf5', 70, 140]} />
       <Lights height={height} />
+      <City />
       <Campus />
       <group position-y={0.12}>
         {tower.floors.map((floor, i) => (
@@ -73,12 +75,12 @@ function Lights({ height }: { height: number }) {
         intensity={2.2}
         color="#fffaf0"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[4096, 4096]}
         shadow-bias={-0.0004}
-        shadow-camera-left={-22}
-        shadow-camera-right={22}
-        shadow-camera-top={22}
-        shadow-camera-bottom={-22}
+        shadow-camera-left={-46}
+        shadow-camera-right={46}
+        shadow-camera-top={46}
+        shadow-camera-bottom={-46}
         shadow-camera-near={1}
         shadow-camera-far={120}
       />
@@ -98,17 +100,12 @@ function Campus() {
   );
   return (
     <group>
-      {/* Grand disque de terrain, fondu dans le brouillard */}
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.02} receiveShadow>
-        <circleGeometry args={[60, 64]} />
-        <meshStandardMaterial color="#dfe9e1" />
-      </mesh>
       {/* Esplanade */}
       <RoundedBox args={[W + 6, 0.1, D + 6]} radius={0.05} position-y={0.03} receiveShadow>
         <meshStandardMaterial color={PLAZA} />
       </RoundedBox>
       {/* Pelouses */}
-      {([[-7.2, 0, 4.2, 15], [0, -7.2, 15, 4.2]] as const).map(([x, z, w, d], i) => (
+      {([[-7.2, 0, 4.2, 13], [0, -7.2, 13, 4.2]] as const).map(([x, z, w, d], i) => (
         <RoundedBox key={i} args={[w, 0.12, d]} radius={0.06} position={[x, 0.04, z]} receiveShadow>
           <meshStandardMaterial color={LAWN} />
         </RoundedBox>
@@ -118,8 +115,8 @@ function Campus() {
         <meshStandardMaterial color="#7cc3e6" metalness={0.2} roughness={0.05} />
       </RoundedBox>
       {/* Allée vers l'entrée */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.085, D / 2 + 5]} receiveShadow>
-        <planeGeometry args={[1.6, 4]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.085, D / 2 + 6]} receiveShadow>
+        <planeGeometry args={[1.6, 6]} />
         <meshStandardMaterial color="#e2e8f0" />
       </mesh>
       {trees.map(([x, z], i) => <Tree key={i} position={[x, 0.1, z]} scale={0.85 + (i % 3) * 0.15} />)}

@@ -66,47 +66,56 @@ export function makeLabelTexture(text: string, opts: { bg?: string; fg?: string;
   return tex;
 }
 
-/** Vue nocturne sur la ville, pour la baie vitrée des étages. */
-export function makeSkylineTexture(seed = 7) {
+/** Vue de jour sur des collines ensoleillées, pour la baie vitrée des étages. */
+export function makeHillsTexture(seed = 7) {
   const W = 1024, H = 320;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const ctx = c.getContext('2d')!;
   const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#030616');
-  sky.addColorStop(0.6, '#1e1b4b');
-  sky.addColorStop(1, '#4c1d95');
+  sky.addColorStop(0, '#9cc9ec');
+  sky.addColorStop(0.65, '#dcecf7');
+  sky.addColorStop(1, '#f4f1e6');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
   const r = rand(seed);
-  for (let i = 0; i < 70; i++) {
-    ctx.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.6})`;
-    ctx.fillRect(r() * W, r() * H * 0.45, 1.5, 1.5);
-  }
-  const lights = ['#22d3ee', '#e879f9', '#fbbf24', '#a78bfa', '#e2e8f0'];
-  // Deux plans d'immeubles : lointains (sombres) puis proches (fenêtres allumées)
-  for (const [shade, minH, maxH, lit] of [['#0b1030', 60, 170, 0.08], ['#05081a', 90, 260, 0.22]] as const) {
-    let x = -10;
-    while (x < W) {
-      const bw = 30 + r() * 70;
-      const bh = minH + r() * (maxH - minH);
-      ctx.fillStyle = shade;
-      ctx.fillRect(x, H - bh, bw, bh);
-      for (let wy = H - bh + 8; wy < H - 6; wy += 9) {
-        for (let wx = x + 5; wx < x + bw - 5; wx += 8) {
-          if (r() < lit) {
-            ctx.fillStyle = lights[Math.floor(r() * lights.length)];
-            ctx.fillRect(wx, wy, 4, 3);
-          }
-        }
-      }
-      if (r() < 0.3) { // antenne lumineuse
-        ctx.fillStyle = '#f43f5e';
-        ctx.fillRect(x + bw / 2, H - bh - 12, 2, 12);
-      }
-      x += bw + r() * 6;
+  // Soleil voilé
+  const sx = 150 + r() * 700;
+  const sun = ctx.createRadialGradient(sx, 70, 4, sx, 70, 90);
+  sun.addColorStop(0, 'rgba(255,250,230,1)');
+  sun.addColorStop(0.25, 'rgba(255,244,214,0.8)');
+  sun.addColorStop(1, 'rgba(255,244,214,0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, W, H);
+  // Nuages
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (let i = 0; i < 6; i++) {
+    const cx = r() * W, cy = 30 + r() * 70;
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.ellipse(cx + k * 18, cy + (k % 2) * 4, 26, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
+  }
+  // Trois rangées de collines, de la plus lointaine à la plus proche
+  const rows: [string, number, number][] = [['#b7cfc0', 175, 28], ['#9cc39a', 215, 34], ['#7fb07a', 260, 26]];
+  for (const [color, base, amp] of rows) {
+    const f1 = 0.004 + r() * 0.004, f2 = 0.011 + r() * 0.006, p1 = r() * 10, p2 = r() * 10;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W; x += 8) ctx.lineTo(x, base - Math.sin(x * f1 + p1) * amp - Math.sin(x * f2 + p2) * amp * 0.4);
+    ctx.lineTo(W, H);
+    ctx.fill();
+  }
+  // Quelques arbres au premier plan
+  for (let i = 0; i < 14; i++) {
+    const x = r() * W, y = 250 + r() * 50, s = 6 + r() * 8;
+    ctx.fillStyle = '#5e9a5c';
+    ctx.beginPath();
+    ctx.ellipse(x, y - s, s * 0.8, s, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

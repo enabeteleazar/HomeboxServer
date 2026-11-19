@@ -19,11 +19,12 @@ button { font: inherit; color: inherit; }
 code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.app { position: fixed; inset: 0; color: var(--text); --chip: #1e293b; --on-accent: #0b1020; }
-.app--floor { background: radial-gradient(ellipse at 50% 110%, #1e1b4b 0%, #0b1020 45%, #03050c 100%); }
-
-/* Vue tour : thème clair et épuré, façon campus tech */
-.app:not(.app--floor) {
+/* Thème clair et épuré, façon campus tech */
+.app {
+  position: fixed;
+  inset: 0;
+  color: var(--text);
+  color-scheme: light;
   --panel: rgba(255, 255, 255, 0.82);
   --panel-solid: #ffffff;
   --line: rgba(15, 23, 42, 0.09);
@@ -34,11 +35,11 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   --chip: #f1f5f9;
   --on-accent: #ffffff;
   background: linear-gradient(180deg, #d6e6f5 0%, #eef3f8 55%, #e6ede8 100%);
-  color-scheme: light;
 }
-.app:not(.app--floor) .topbar h1 { background: none; color: #0f172a; text-shadow: none; letter-spacing: 0.2em; font-weight: 700; }
-.app:not(.app--floor) .elevator { box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08); }
-.app:not(.app--floor) .btn:hover:not(:disabled) { background: #f1f5f9; }
+.app--floor { background: linear-gradient(180deg, #e8eef4 0%, #f5f7fa 60%, #eceff3 100%); }
+.app .topbar h1 { background: none; color: #0f172a; text-shadow: none; letter-spacing: 0.2em; font-weight: 700; }
+.app .elevator { box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08); }
+.app .btn:hover:not(:disabled) { background: #f1f5f9; }
 .app canvas { touch-action: none; }
 
 .btn {
@@ -58,6 +59,9 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .topbar {
   position: absolute; top: 16px; left: 16px;
   display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+  padding: 10px 16px; border-radius: var(--radius);
+  background: var(--panel); border: 1px solid var(--line); backdrop-filter: blur(10px);
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
   pointer-events: none;
 }
 .topbar h1 {
@@ -92,22 +96,23 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .bubble {
   display: flex; flex-direction: column; align-items: center; gap: 1px;
   padding: 5px 10px; min-width: 90px; max-width: 190px;
-  background: rgba(15, 23, 42, 0.9); border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(255, 255, 255, 0.95); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
   font-size: 11px; text-align: center; white-space: nowrap;
   position: relative;
 }
 .bubble::after {
   content: ''; position: absolute; bottom: -6px; left: 50%; translate: -50% 0;
-  border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(15, 23, 42, 0.9);
+  border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(255, 255, 255, 0.95);
 }
 .bubble strong { font-size: 12px; display: flex; align-items: center; gap: 5px; }
 .bubble__dot { position: absolute; top: 7px; left: 7px; width: 7px; height: 7px; border-radius: 50%; }
 .bubble__activity { color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-.bubble--working .bubble__activity { color: #a5f3fc; }
+.bubble--working .bubble__activity { color: #0e7490; }
 .bubble--waiting { border-color: #fbbf24; animation: bob 1.2s ease-in-out infinite; }
-.bubble--waiting .bubble__activity { color: #fde68a; }
+.bubble--waiting .bubble__activity { color: #b45309; }
 .bubble--away { opacity: 0.55; }
-.bubble.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+.bubble.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 
 /* Ascenseur */
@@ -171,7 +176,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 
 /* Mobile : l'ascenseur devient un tiroir en bas */
 @media (max-width: 720px) {
-  .topbar { top: 12px; left: 16px; right: 16px; gap: 6px 14px; }
+  .topbar { top: 12px; left: 16px; right: 16px; gap: 6px 14px; padding: 10px 14px; }
   .topbar h1 { font-size: 18px; }
   .floor-head { top: 12px; left: 16px; right: 16px; }
   .floor-head__info h2 { font-size: 20px; }
