@@ -171,6 +171,21 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .health__tile--warn { background: #fffbeb; border-color: #fde68a; }
 .elevator__health { display: block; font-size: 10px; font-weight: 600; }
 
+/* Étiquettes des enseignes (mobile) */
+.sign-chip {
+  position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 6px 2px 5px; border-radius: 6px;
+  font: 600 10px/1.3 system-ui, -apple-system, sans-serif; color: #0f172a; white-space: nowrap;
+  background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(15, 23, 42, 0.12); border-left: 3px solid;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.sign-chip i { width: 6px; height: 6px; border-radius: 50%; flex: none; }
+.sign-chip span { max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
+.sign-chip b { font-size: 9px; color: #0e7490; }
+.sign-chip.is-inactive { color: #64748b; }
+
 /* Nom des pièces (Hall) */
 .room-label {
   white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
