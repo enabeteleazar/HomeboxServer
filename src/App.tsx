@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { useTower, floorLabel } from './lib/useTower';
 import { TowerScene } from './scene/TowerScene';
 import { FloorScene } from './scene/FloorScene';
+import { LobbyScene } from './scene/LobbyScene';
 import { Elevator } from './ui/Elevator';
 import { AgentPanel } from './ui/AgentPanel';
 import { TopBar } from './ui/TopBar';
@@ -68,7 +69,11 @@ export function App() {
       <Canvas orthographic shadows camera={{ position: [30, 30, 30], zoom: 30, near: -200, far: 400 }} dpr={[1, 2]} gl={{ alpha: true }}>
         
         {floor ? (
-          <FloorScene key={floor.id} floor={floor} health={floor.isLobby ? tower.health : null} selectedId={selectedId} onSelect={setSelectedId} />
+          floor.isLobby ? (
+            <LobbyScene key={floor.id} floor={floor} health={tower.health} selectedId={selectedId} onSelect={setSelectedId} />
+          ) : (
+            <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
+          )
         ) : (
           <TowerScene tower={tower} onEnter={goTo} hovered={hoveredFloor} onHover={setHoveredFloor} />
         )}
@@ -89,7 +94,7 @@ export function App() {
             <HomeboxBadges floor={floor} tower={tower} />
           </div>
           {floor.isLobby && tower.health && <HealthPanel health={tower.health} tower={tower} />}
-          {floor.agents.length === 0 && (
+          {floor.agents.length === 0 && !floor.isLobby && (
             <p className="floor-head__empty">Personne à cet étage. Lance une session Claude Code dans <code>{floor.path}</code> pour y installer un agent.</p>
           )}
           {floor.totalAgents > floor.agents.length && (

@@ -6,7 +6,7 @@ const GROUPS: [string, string][] = [['machine', 'Machine'], ['services', 'Servic
 
 /** Santé du serveur au Hall : niveau global, problèmes et voyants par groupe (vue d'ensemble HomeboxServer). */
 export function HealthPanel({ health, tower }: { health: ServerHealth; tower: Tower }) {
-  const [open, setOpen] = useState(() => window.innerWidth > 720);
+  const [open, setOpen] = useState(false);
   const color = HEALTH_COLOR[health.level];
   return (
     <section className="health" style={{ borderLeftColor: color }}>

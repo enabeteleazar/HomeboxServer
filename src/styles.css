@@ -145,6 +145,13 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .health__tile--warn { background: #fffbeb; border-color: #fde68a; }
 .elevator__health { display: block; font-size: 10px; font-weight: 600; }
 
+/* Nom des pièces (Hall) */
+.room-label {
+  white-space: nowrap; font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #0f172a; background: rgba(255, 255, 255, 0.92); border: 1px solid var(--line);
+  padding: 4px 10px; border-radius: 999px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
 /* Bulles au-dessus des agents */
 .bubble {
   display: flex; flex-direction: column; align-items: center; gap: 1px;

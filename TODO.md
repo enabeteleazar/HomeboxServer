@@ -17,6 +17,7 @@
 - [x] Enseigne « NEXUS » en relief sur le toit de la tour
 - [x] Pas d'enseigne en ville pour Nexus Tower lui-même
 - [x] Santé du serveur au Hall (RDC) : panneau, écran mural, baie de serveurs, voyant dans l'ascenseur
+- [x] Hall redessiné en deux pièces : salle serveur et accueil du bâtiment
 
 ## Idées pour la suite
 - [ ] HomeboxServer : actions (démarrer, déployer) depuis un étage

@@ -49,7 +49,7 @@ Dans l'autre sens, Nexus Tower est inscrit dans le registre (type `custom`, port
 
 ### Santé du serveur au Hall
 
-Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Ils sont visibles dans un panneau repliable (lisible sur mobile), sur l'écran mural du Hall et par une baie de serveurs dont les diodes prennent la couleur de l'état. L'ascenseur indique l'état du serveur à côté du RDC.
+Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en deux pièces séparées par une cloison vitrée : la **salle serveur** (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci) et l'**accueil** (logo NEXUS, banque d'accueil où s'installent les agents du Hall face aux visiteurs, coin salon, ascenseurs). Les voyants sont aussi dans un panneau repliable en haut de l'écran, lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
 
 ## Configuration
 
