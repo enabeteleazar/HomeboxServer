@@ -9,9 +9,9 @@
 - [x] Service systemd utilisateur + accès extérieur via Tailscale (`deploy/`)
 
 - [x] Design futuriste de la tour : vrille, verre sombre, néons + bloom, anneau de scan, couronne holographique, esplanade en grille
+- [x] Intérieur futuriste : baie sur la ville la nuit, tableau holographique, écrans holographiques, colonnes hydroponiques, baie de serveurs, agents en combinaison à visière
 
 ## Idées pour la suite
-- [ ] Intérieur des étages dans le même style futuriste (actuellement bureau classique)
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s
 - [ ] Animation d'ascenseur entre la tour et l'étage
 - [ ] Sous-agents : petits stagiaires à côté du bureau de l'agent principal

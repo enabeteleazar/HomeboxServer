@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
-import { IsoRig } from './IsoRig';
+import { Grid, Html } from '@react-three/drei';
 import * as THREE from 'three';
-import type { Agent, Floor } from '../types';
+import { IsoRig } from './IsoRig';
+import { NEON, NEON_PINK, NeonEffects, NeonRect } from './neon';
+import type { Agent, AgentStatus, Floor } from '../types';
 import { STATUS_COLOR } from '../types';
-import { makeCodeTexture, makeLabelTexture } from '../lib/textures';
+import { makeCodeTexture, makeLabelTexture, makeSkylineTexture } from '../lib/textures';
 
 const DESK_DX = 3;
 const DESK_DZ = 3.2;
 const MIN_DESKS = 4;
+const WALL_H = 2.8;
 const ROOM_CAM: [number, number, number] = [14, 14, 14];
 
 interface Props {
@@ -47,9 +49,12 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
         minPolar={Math.PI / 5}
         maxPolar={Math.PI / 2.4}
       />
-      <hemisphereLight args={['#e0e7ff', '#1e293b', 0.8]} />
-      <directionalLight position={[8, 14, 10]} intensity={1.4} color="#fff7ed" />
-      <pointLight position={[0, 3, 0]} intensity={6} distance={14} color="#fde68a" />
+      <ambientLight intensity={0.7} color="#818cf8" />
+      <hemisphereLight args={['#cffafe', '#1e1b4b', 1.1]} />
+      <directionalLight position={[8, 14, 10]} intensity={2} color="#e0f2fe" />
+      <directionalLight position={[-6, 8, 12]} intensity={0.6} color="#f0abfc" />
+      <pointLight position={[-roomW / 4, 2.4, 0]} intensity={8} distance={10} color={NEON} />
+      <pointLight position={[roomW / 4, 2.4, -roomD / 4]} intensity={6} distance={10} color={NEON_PINK} />
       <Room w={roomW} d={roomD} floor={floor} />
       {/* Clic dans le vide : on ferme la fiche de l'agent */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} onClick={() => onSelect(null)} visible={false}>
@@ -64,84 +69,223 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
           onSelect={onSelect}
         />
       ))}
+      <NeonEffects intensity={0.9} />
     </>
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* La pièce                                                            */
+/* ------------------------------------------------------------------ */
+
 function Room({ w, d, floor }: { w: number; d: number; floor: Floor }) {
-  const board = useMemo(
-    () => makeLabelTexture(floor.name, { bg: '#f8fafc', fg: '#1e3a8a', font: '700 72px system-ui, sans-serif' }),
-    [floor.name],
-  );
-  useEffect(() => () => board.dispose(), [board]);
-  const wallH = 2.6;
+  const skyline = useMemo(() => makeSkylineTexture(floor.name.length * 13 + 7), [floor.name]);
+  useEffect(() => () => skyline.dispose(), [skyline]);
+  const active = floor.agents.filter((a) => a.status !== 'away').length;
+
   return (
     <group>
-      {/* Sol */}
+      {/* Sol sombre et brillant, grille et liseré */}
       <mesh rotation-x={-Math.PI / 2}>
         <planeGeometry args={[w, d]} />
-        <meshStandardMaterial color="#a16207" roughness={0.8} />
+        <meshStandardMaterial color="#0c1426" metalness={0.3} roughness={0.45} />
       </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.005}>
-        <planeGeometry args={[w - 1.2, d - 1.2]} />
-        <meshStandardMaterial color="#475569" roughness={1} />
+      <Grid
+        position-y={0.004}
+        args={[w, d]}
+        cellSize={0.5}
+        cellThickness={0.4}
+        cellColor="#13284a"
+        sectionSize={DESK_DX}
+        sectionThickness={0.8}
+        sectionColor="#155e75"
+        fadeDistance={60}
+      />
+      <NeonRect w={w - 0.1} d={d - 0.1} y={0.012} color={NEON} thickness={0.04} opacity={0.85} />
+
+      {/* Mur du fond (-z) : grande baie sur la ville */}
+      <mesh position={[0, WALL_H / 2, -d / 2]}>
+        <boxGeometry args={[w, WALL_H, 0.12]} />
+        <meshStandardMaterial color="#0b1222" metalness={0.6} roughness={0.4} />
       </mesh>
-      {/* Mur du fond (-z) avec baies vitrées sur la ville */}
-      <mesh position={[0, wallH / 2, -d / 2]}>
-        <boxGeometry args={[w, wallH, 0.15]} />
-        <meshStandardMaterial color="#cbd5e1" />
+      <mesh position={[0, 1.5, -d / 2 + 0.07]}>
+        <planeGeometry args={[w - 0.8, 2]} />
+        <meshBasicMaterial map={skyline} toneMapped={false} />
       </mesh>
-      {Array.from({ length: Math.floor(w / 2.2) }, (_, i) => (
-        <mesh key={i} position={[(i - (Math.floor(w / 2.2) - 1) / 2) * 2.2, 1.45, -d / 2 + 0.08]}>
-          <planeGeometry args={[1.7, 1.3]} />
-          <meshStandardMaterial color="#1e3a8a" emissive="#1d4ed8" emissiveIntensity={0.35} />
+      {/* Montants de la baie */}
+      {Array.from({ length: 5 }, (_, i) => (
+        <mesh key={i} position={[(-0.5 + i / 4) * (w - 0.8), 1.5, -d / 2 + 0.09]}>
+          <boxGeometry args={[0.05, 2, 0.03]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.9} roughness={0.3} />
         </mesh>
       ))}
-      {/* Mur de gauche (-x) avec le tableau blanc du projet */}
-      <mesh position={[-w / 2, wallH / 2, 0]}>
-        <boxGeometry args={[0.15, wallH, d]} />
-        <meshStandardMaterial color="#e2e8f0" />
+      <mesh position={[0, 0.48, -d / 2 + 0.09]}>
+        <boxGeometry args={[w - 0.8, 0.03, 0.03]} />
+        <meshBasicMaterial color={NEON} toneMapped={false} />
       </mesh>
-      <mesh position={[-w / 2 + 0.09, 1.5, 0]} rotation-y={Math.PI / 2}>
-        <planeGeometry args={[3.2, 1.6]} />
-        <meshStandardMaterial map={board} />
+      <mesh position={[0, 2.52, -d / 2 + 0.09]}>
+        <boxGeometry args={[w - 0.8, 0.03, 0.03]} />
+        <meshBasicMaterial color={NEON_PINK} toneMapped={false} />
       </mesh>
-      <Plant position={[-w / 2 + 0.6, 0, -d / 2 + 0.6]} />
-      <Plant position={[w / 2 - 0.6, 0, -d / 2 + 0.6]} />
-      <WaterCooler position={[-w / 2 + 0.5, 0, d / 2 - 0.8]} />
+
+      {/* Mur de gauche (-x) : panneaux et bandes lumineuses verticales */}
+      <mesh position={[-w / 2, WALL_H / 2, 0]}>
+        <boxGeometry args={[0.12, WALL_H, d]} />
+        <meshStandardMaterial color="#16213a" metalness={0.2} roughness={0.6} />
+      </mesh>
+      {[-d / 2 + 0.6, d / 2 - 0.6].map((z) => (
+        <mesh key={z} position={[-w / 2 + 0.07, WALL_H / 2, z]}>
+          <boxGeometry args={[0.02, WALL_H - 0.4, 0.04]} />
+          <meshBasicMaterial color={NEON} toneMapped={false} />
+        </mesh>
+      ))}
+      <HoloBoard position={[-w / 2 + 0.35, 1.65, 0]} floor={floor} active={active} />
+
+      {/* Plinthes lumineuses en haut des murs */}
+      <mesh position={[0, WALL_H, -d / 2]}>
+        <boxGeometry args={[w, 0.03, 0.14]} />
+        <meshBasicMaterial color={NEON_PINK} toneMapped={false} />
+      </mesh>
+      <mesh position={[-w / 2, WALL_H, 0]}>
+        <boxGeometry args={[0.14, 0.03, d]} />
+        <meshBasicMaterial color={NEON} toneMapped={false} />
+      </mesh>
+
+      <HydroPillar position={[-w / 2 + 0.6, 0, -d / 2 + 0.6]} />
+      <HydroPillar position={[w / 2 - 0.6, 0, -d / 2 + 0.6]} />
+      <ServerRack position={[-w / 2 + 0.55, 0, d / 2 - 0.9]} busy={floor.agents.some((a) => a.status === 'working')} />
     </group>
   );
 }
 
-function Plant({ position }: { position: [number, number, number] }) {
+/** Tableau holographique : nom du projet, branche, présence. */
+function HoloBoard({ position, floor, active }: { position: [number, number, number]; floor: Floor; active: number }) {
+  const title = useMemo(
+    () => makeLabelTexture(floor.name, { bg: 'transparent', fg: '#67e8f9', width: 1024, height: 200, font: '800 120px system-ui, sans-serif' }),
+    [floor.name],
+  );
+  const sub = useMemo(() => {
+    const parts = [floor.branch ? `⎇ ${floor.branch}` : null, `${active} agent${active > 1 ? 's' : ''} présent${active > 1 ? 's' : ''}`].filter(Boolean);
+    return makeLabelTexture(parts.join('   ·   '), { bg: 'transparent', fg: '#f0abfc', width: 1024, height: 120, font: '600 56px system-ui, sans-serif' });
+  }, [floor.branch, active]);
+  useEffect(() => () => { title.dispose(); sub.dispose(); }, [title, sub]);
+  const group = useRef<THREE.Group>(null);
+  const panel = useRef<THREE.MeshBasicMaterial>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (group.current) group.current.position.y = position[1] + Math.sin(t * 1.1) * 0.04;
+    // léger scintillement d'hologramme
+    if (panel.current) panel.current.opacity = 0.1 + (Math.sin(t * 9) > 0.97 ? 0.08 : 0) + Math.sin(t * 2) * 0.02;
+  });
   return (
-    <group position={position}>
-      <mesh position-y={0.25}>
-        <cylinderGeometry args={[0.25, 0.2, 0.5, 12]} />
-        <meshStandardMaterial color="#b45309" />
+    <group ref={group} position={position} rotation-y={Math.PI / 2}>
+      <mesh>
+        <planeGeometry args={[3.4, 1.5]} />
+        <meshBasicMaterial ref={panel} color={NEON} transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh position-y={0.85}>
-        <icosahedronGeometry args={[0.45, 0]} />
-        <meshStandardMaterial color="#15803d" flatShading />
+      <NeonRectVertical w={3.4} h={1.5} color={NEON} />
+      <mesh position-y={0.2}>
+        <planeGeometry args={[3.1, 0.6]} />
+        <meshBasicMaterial map={title} transparent toneMapped={false} depthWrite={false} />
+      </mesh>
+      <mesh position-y={-0.38}>
+        <planeGeometry args={[3.1, 0.36]} />
+        <meshBasicMaterial map={sub} transparent toneMapped={false} depthWrite={false} />
+      </mesh>
+      {/* Projecteur au sol */}
+      <mesh position={[0, -1.55 + 0.05, 0]} rotation-x={-Math.PI / 2}>
+        <circleGeometry args={[0.15, 6]} />
+        <meshBasicMaterial color={NEON} toneMapped={false} />
       </mesh>
     </group>
   );
 }
 
-function WaterCooler({ position }: { position: [number, number, number] }) {
+/** Cadre lumineux dans un plan vertical (pour les hologrammes). */
+function NeonRectVertical({ w, h, color }: { w: number; h: number; color: string }) {
+  const t = 0.025;
   return (
-    <group position={position}>
-      <mesh position-y={0.5}>
-        <boxGeometry args={[0.45, 1, 0.45]} />
-        <meshStandardMaterial color="#f1f5f9" />
-      </mesh>
-      <mesh position-y={1.25}>
-        <cylinderGeometry args={[0.18, 0.18, 0.5, 12]} />
-        <meshStandardMaterial color="#7dd3fc" transparent opacity={0.7} />
-      </mesh>
+    <group>
+      {([[0, h / 2, w, t], [0, -h / 2, w, t], [w / 2, 0, t, h], [-w / 2, 0, t, h]] as const).map(([x, y, sx, sy], i) => (
+        <mesh key={i} position={[x, y, 0]}>
+          <boxGeometry args={[sx, sy, t]} />
+          <meshBasicMaterial color={color} toneMapped={false} />
+        </mesh>
+      ))}
     </group>
   );
 }
+
+/** Colonne hydroponique : un tube de verre avec des plantes éclairées. */
+function HydroPillar({ position }: { position: [number, number, number] }) {
+  const core = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => { if (core.current) core.current.rotation.y = clock.elapsedTime * 0.3; });
+  return (
+    <group position={position}>
+      <mesh position-y={0.1}>
+        <cylinderGeometry args={[0.32, 0.36, 0.2, 6]} />
+        <meshStandardMaterial color="#111827" metalness={0.8} roughness={0.3} />
+      </mesh>
+      <mesh ref={core} position-y={1.1}>
+        <icosahedronGeometry args={[0.24, 1]} />
+        <meshStandardMaterial color="#22c55e" emissive="#16a34a" emissiveIntensity={0.9} flatShading />
+      </mesh>
+      <mesh position-y={1.1}>
+        <cylinderGeometry args={[0.3, 0.3, 1.8, 16, 1, true]} />
+        <meshStandardMaterial color="#67e8f9" transparent opacity={0.16} metalness={0.2} roughness={0} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      {[0.2, 2].map((y) => (
+        <mesh key={y} position-y={y} rotation-x={Math.PI / 2}>
+          <torusGeometry args={[0.31, 0.015, 6, 24]} />
+          <meshBasicMaterial color="#4ade80" toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Baie de serveurs : ses diodes clignotent plus vite quand un agent travaille. */
+function ServerRack({ position, busy }: { position: [number, number, number]; busy: boolean }) {
+  const leds = useRef<THREE.InstancedMesh>(null);
+  const COUNT = 24;
+  const colors = useMemo(() => [new THREE.Color('#22d3ee'), new THREE.Color('#4ade80'), new THREE.Color('#0b1222')], []);
+  useEffect(() => {
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < COUNT; i++) {
+      m.setPosition(0.235, 0.25 + Math.floor(i / 3) * 0.2, -0.12 + (i % 3) * 0.12);
+      leds.current?.setMatrixAt(i, m);
+      leds.current?.setColorAt(i, colors[0]);
+    }
+    if (leds.current) leds.current.instanceMatrix.needsUpdate = true;
+  }, [colors]);
+  const acc = useRef(0);
+  useFrame((_, dt) => {
+    acc.current += dt;
+    if (!leds.current || acc.current < (busy ? 0.08 : 0.5)) return;
+    acc.current = 0;
+    for (let i = 0; i < COUNT; i++) {
+      const r = Math.random();
+      leds.current.setColorAt(i, r < 0.35 ? colors[2] : r < 0.8 ? colors[0] : colors[1]);
+    }
+    if (leds.current.instanceColor) leds.current.instanceColor.needsUpdate = true;
+  });
+  return (
+    <group position={position}>
+      <mesh position-y={0.9}>
+        <boxGeometry args={[0.45, 1.8, 0.5]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.3} roughness={0.45} />
+      </mesh>
+      <instancedMesh ref={leds} args={[undefined, undefined, COUNT]}>
+        <boxGeometry args={[0.01, 0.03, 0.06]} />
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Les postes de travail                                               */
+/* ------------------------------------------------------------------ */
 
 interface WorkstationProps {
   position: [number, number, number];
@@ -150,18 +294,14 @@ interface WorkstationProps {
   onSelect: (id: string | null) => void;
 }
 
-/** Un poste de travail : bureau, écran, chaise et, s'il est là, l'agent. */
+const DIM = '#334155';
+
+/** Un poste : bureau en verre sombre, écrans holographiques, siège, et l'agent s'il est là. */
 function Workstation({ position, agent, selected, onSelect }: WorkstationProps) {
-  const status = agent?.status ?? 'away';
-  const present = agent && status !== 'away';
-  const screenTex = useMemo(() => makeCodeTexture(), []);
-  useEffect(() => () => screenTex.dispose(), [screenTex]);
+  const status: AgentStatus = agent?.status ?? 'away';
+  const present = Boolean(agent) && status !== 'away';
+  const accent = agent && status !== 'away' ? STATUS_COLOR[status] : DIM;
 
-  useFrame((_, dt) => {
-    if (status === 'working') screenTex.offset.y -= dt * 0.12;
-  });
-
-  const screenOn = status === 'working' || status === 'waiting';
   return (
     <group
       position={position}
@@ -169,50 +309,40 @@ function Workstation({ position, agent, selected, onSelect }: WorkstationProps) 
       onPointerOver={() => { if (agent) document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
-      {/* Bureau : l'agent est assis côté +z et regarde vers le fond (-z) */}
-      <mesh position-y={0.72}>
-        <boxGeometry args={[1.8, 0.06, 0.9]} />
-        <meshStandardMaterial color="#e7e5e4" />
+      {/* Plateau (l'agent est assis côté +z et regarde vers le fond -z) */}
+      <mesh position-y={0.74}>
+        <boxGeometry args={[1.8, 0.05, 0.85]} />
+        <meshStandardMaterial color="#334155" metalness={0.3} roughness={0.25} />
       </mesh>
-      {[-0.82, 0.82].map((x) => (
-        <mesh key={x} position={[x, 0.36, 0]}>
-          <boxGeometry args={[0.06, 0.72, 0.8]} />
-          <meshStandardMaterial color="#57534e" />
-        </mesh>
-      ))}
-      {/* Écran, tourné vers l'agent (et donc vers la caméra) */}
-      <mesh position={[0, 1.12, -0.25]}>
-        <boxGeometry args={[0.95, 0.6, 0.05]} />
-        <meshStandardMaterial color="#1c1917" />
+      {/* Bord lumineux côté agent, à la couleur de son état */}
+      <mesh position={[0, 0.74, 0.43]}>
+        <boxGeometry args={[1.8, 0.035, 0.02]} />
+        <meshBasicMaterial color={accent} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 1.12, -0.22]}>
-        <planeGeometry args={[0.87, 0.52]} />
-        {screenOn ? (
-          <meshStandardMaterial map={screenTex} emissive="#ffffff" emissiveMap={screenTex} emissiveIntensity={0.9} />
-        ) : (
-          <meshStandardMaterial color={status === 'idle' ? '#1e3a8a' : '#0c0a09'} emissive={status === 'idle' ? '#1d4ed8' : '#000'} emissiveIntensity={0.4} />
-        )}
+      {/* Pied central */}
+      <mesh position-y={0.37}>
+        <boxGeometry args={[0.5, 0.72, 0.25]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.3} roughness={0.4} />
       </mesh>
-      <mesh position={[0, 0.82, -0.25]}>
-        <boxGeometry args={[0.08, 0.2, 0.08]} />
-        <meshStandardMaterial color="#1c1917" />
+      <mesh position={[0, 0.37, 0.13]}>
+        <boxGeometry args={[0.03, 0.6, 0.01]} />
+        <meshBasicMaterial color={accent} toneMapped={false} />
       </mesh>
-      {/* Clavier */}
-      <mesh position={[0, 0.765, 0.12]}>
-        <boxGeometry args={[0.6, 0.03, 0.2]} />
-        <meshStandardMaterial color="#44403c" />
+
+      <HoloScreens status={status} />
+
+      {/* Clavier holographique */}
+      <mesh position={[0, 0.77, 0.12]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[0.62, 0.2]} />
+        <meshBasicMaterial color={present ? NEON : '#1e293b'} transparent opacity={present ? 0.45 : 0.3} toneMapped={false} />
       </mesh>
       {status === 'idle' && <Mug />}
       <Chair pushedOut={!present} color={agent?.color ?? '#475569'} />
       {present && agent && <Person agent={agent} />}
-      {selected && (
-        <mesh rotation-x={-Math.PI / 2} position={[0, 0.01, 0.5]}>
-          <ringGeometry args={[1.05, 1.2, 40]} />
-          <meshBasicMaterial color={agent?.color ?? '#fff'} />
-        </mesh>
-      )}
+
+      {selected && <SelectionRing color={agent?.color ?? NEON} />}
       {agent && (
-        <Html position={[0, 2.3, 0.7]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+        <Html position={[0, 2.35, 0.7]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div className={`bubble bubble--${status}${selected ? ' is-selected' : ''}`}>
             <span className="bubble__dot" style={{ background: STATUS_COLOR[status] }} />
             <strong>{agent.name}</strong>
@@ -224,12 +354,95 @@ function Workstation({ position, agent, selected, onSelect }: WorkstationProps) 
   );
 }
 
+/** Écran principal + écran latéral, flottants. Code qui défile au travail, veille violette en pause. */
+function HoloScreens({ status }: { status: AgentStatus }) {
+  const tex = useMemo(() => makeCodeTexture(), []);
+  const side = useMemo(() => { const t = makeCodeTexture(); t.offset.y = 0.5; return t; }, []);
+  useEffect(() => () => { tex.dispose(); side.dispose(); }, [tex, side]);
+  const idleMat = useRef<THREE.MeshBasicMaterial>(null);
+
+  useFrame(({ clock }, dt) => {
+    if (status === 'working') { tex.offset.y -= dt * 0.12; side.offset.y -= dt * 0.05; }
+    if (idleMat.current) idleMat.current.opacity = 0.25 + Math.sin(clock.elapsedTime * 1.5) * 0.1;
+  });
+
+  if (status === 'away') {
+    // Écrans éteints : seul le projecteur reste en veille.
+    return (
+      <mesh position={[0, 0.78, -0.25]}>
+        <boxGeometry args={[0.5, 0.03, 0.06]} />
+        <meshBasicMaterial color="#1e293b" />
+      </mesh>
+    );
+  }
+
+  const on = status === 'working' || status === 'waiting';
+  return (
+    <group>
+      {/* Projecteur */}
+      <mesh position={[0, 0.78, -0.25]}>
+        <boxGeometry args={[0.5, 0.03, 0.06]} />
+        <meshBasicMaterial color={on ? NEON : '#a78bfa'} toneMapped={false} />
+      </mesh>
+      {/* Faisceau */}
+      <mesh position={[0, 0.94, -0.25]}>
+        <planeGeometry args={[0.5, 0.3]} />
+        <meshBasicMaterial color={on ? NEON : '#a78bfa'} transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+      {/* Écran principal */}
+      <mesh position={[0, 1.25, -0.25]}>
+        <planeGeometry args={[1, 0.58]} />
+        {on ? (
+          <meshBasicMaterial map={tex} transparent opacity={0.9} toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
+        ) : (
+          <meshBasicMaterial ref={idleMat} color="#a78bfa" transparent opacity={0.25} toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
+        )}
+      </mesh>
+      <group position={[0, 1.25, -0.25]}>
+        <NeonRectVertical w={1} h={0.58} color={status === 'waiting' ? '#fbbf24' : on ? NEON : '#a78bfa'} />
+      </group>
+      {/* Écran latéral, légèrement tourné vers l'agent */}
+      {on && (
+        <group position={[0.75, 1.2, -0.1]} rotation-y={-0.5}>
+          <mesh>
+            <planeGeometry args={[0.45, 0.4]} />
+            <meshBasicMaterial map={side} transparent opacity={0.75} toneMapped={false} depthWrite={false} side={THREE.DoubleSide} />
+          </mesh>
+          <NeonRectVertical w={0.45} h={0.4} color={NEON_PINK} />
+        </group>
+      )}
+    </group>
+  );
+}
+
+function SelectionRing({ color }: { color: string }) {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (!ref.current) return;
+    ref.current.rotation.z = clock.elapsedTime * 0.6;
+    const s = 1 + Math.sin(clock.elapsedTime * 3) * 0.03;
+    ref.current.scale.set(s, s, 1);
+  });
+  return (
+    <mesh ref={ref} rotation-x={-Math.PI / 2} position={[0, 0.015, 0.5]}>
+      <ringGeometry args={[1.1, 1.18, 6]} />
+      <meshBasicMaterial color={color} toneMapped={false} />
+    </mesh>
+  );
+}
+
 function Mug() {
   return (
-    <mesh position={[0.6, 0.82, 0.15]}>
-      <cylinderGeometry args={[0.06, 0.05, 0.14, 12]} />
-      <meshStandardMaterial color="#dc2626" />
-    </mesh>
+    <group position={[0.62, 0.84, 0.18]}>
+      <mesh>
+        <cylinderGeometry args={[0.06, 0.05, 0.14, 12]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
+      </mesh>
+      <mesh position-y={0.04}>
+        <cylinderGeometry args={[0.062, 0.062, 0.015, 12]} />
+        <meshBasicMaterial color="#e879f9" toneMapped={false} />
+      </mesh>
+    </group>
   );
 }
 
@@ -237,20 +450,25 @@ function Chair({ pushedOut, color }: { pushedOut: boolean; color: string }) {
   return (
     <group position={[pushedOut ? 0.5 : 0, 0, pushedOut ? 1.2 : 0.85]} rotation-y={pushedOut ? 0.6 : 0}>
       <mesh position-y={0.25}>
-        <cylinderGeometry args={[0.04, 0.04, 0.4]} />
-        <meshStandardMaterial color="#334155" />
+        <cylinderGeometry args={[0.04, 0.06, 0.4, 8]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.9} roughness={0.3} />
       </mesh>
-      <mesh position-y={0.05}>
-        <cylinderGeometry args={[0.3, 0.3, 0.04, 5]} />
-        <meshStandardMaterial color="#334155" />
+      <mesh position-y={0.04}>
+        <cylinderGeometry args={[0.3, 0.32, 0.04, 6]} />
+        <meshStandardMaterial color="#111827" metalness={0.8} roughness={0.3} />
       </mesh>
       <mesh position-y={0.47}>
         <boxGeometry args={[0.55, 0.08, 0.5]} />
-        <meshStandardMaterial color={color} />
+        <meshStandardMaterial color="#334155" metalness={0.2} roughness={0.5} />
       </mesh>
-      <mesh position={[0, 0.85, 0.24]}>
-        <boxGeometry args={[0.55, 0.7, 0.07]} />
-        <meshStandardMaterial color={color} />
+      <mesh position={[0, 0.87, 0.24]}>
+        <boxGeometry args={[0.55, 0.75, 0.07]} />
+        <meshStandardMaterial color="#334155" metalness={0.2} roughness={0.5} />
+      </mesh>
+      {/* Bande lumineuse à la couleur de l'agent */}
+      <mesh position={[0, 0.87, 0.28]}>
+        <boxGeometry args={[0.05, 0.6, 0.01]} />
+        <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -258,14 +476,15 @@ function Chair({ pushedOut, color }: { pushedOut: boolean; color: string }) {
 
 const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
 
-/** L'agent assis : il tape quand il travaille, lève la main quand il t'attend, s'étire en pause. */
+/** L'agent assis : il tape quand il travaille, lève la main quand il t'attend, s'adosse en pause. */
 function Person({ agent }: { agent: Agent }) {
   const body = useRef<THREE.Group>(null);
-  const head = useRef<THREE.Mesh>(null);
+  const head = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
   const skin = SKIN[parseInt(agent.id.replace(/[^0-9a-f]/gi, '').slice(0, 6) || '0', 16) % SKIN.length];
   const phase = useMemo(() => Math.random() * 10, []);
+  const visor = STATUS_COLOR[agent.status];
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime + phase;
@@ -296,22 +515,40 @@ function Person({ agent }: { agent: Agent }) {
   return (
     <group position={[0, 0, 0.85]}>
       <group ref={body}>
-        {/* Torse */}
+        {/* Combinaison sombre, liseré à la couleur de l'agent */}
         <mesh position-y={0.9}>
           <capsuleGeometry args={[0.2, 0.35, 4, 12]} />
-          <meshStandardMaterial color={agent.color} />
+          <meshStandardMaterial color="#475569" metalness={0.2} roughness={0.5} />
         </mesh>
-        {/* Tête */}
-        <mesh ref={head} position-y={1.42}>
-          <sphereGeometry args={[0.17, 16, 16]} />
-          <meshStandardMaterial color={skin} />
+        <mesh position={[0, 0.95, 0.19]}>
+          <boxGeometry args={[0.04, 0.4, 0.02]} />
+          <meshBasicMaterial color={agent.color} toneMapped={false} />
         </mesh>
+        <mesh position-y={1.17} rotation-x={Math.PI / 2}>
+          <torusGeometry args={[0.13, 0.025, 6, 20]} />
+          <meshBasicMaterial color={agent.color} toneMapped={false} />
+        </mesh>
+        {/* Tête + visière lumineuse à la couleur de son état */}
+        <group ref={head} position-y={1.42}>
+          <mesh>
+            <sphereGeometry args={[0.17, 16, 16]} />
+            <meshStandardMaterial color={skin} />
+          </mesh>
+          <mesh position={[0, 0.03, -0.12]} rotation-y={Math.PI}>
+            <torusGeometry args={[0.14, 0.03, 6, 20, Math.PI]} />
+            <meshBasicMaterial color={visor} toneMapped={false} />
+          </mesh>
+        </group>
         {/* Bras : pivot à l'épaule */}
         {([['L', -0.25, armL], ['R', 0.25, armR]] as const).map(([k, x, ref]) => (
           <group key={k} ref={ref} position={[x, 1.1, 0]}>
             <mesh position-y={-0.2}>
               <capsuleGeometry args={[0.06, 0.3, 4, 8]} />
-              <meshStandardMaterial color={agent.color} />
+              <meshStandardMaterial color="#475569" metalness={0.2} roughness={0.5} />
+            </mesh>
+            <mesh position-y={-0.4}>
+              <sphereGeometry args={[0.05, 8, 8]} />
+              <meshBasicMaterial color={agent.color} toneMapped={false} />
             </mesh>
           </group>
         ))}
@@ -320,7 +557,7 @@ function Person({ agent }: { agent: Agent }) {
       {[-0.1, 0.1].map((x) => (
         <mesh key={x} position={[x, 0.55, -0.2]} rotation-x={Math.PI / 2}>
           <capsuleGeometry args={[0.07, 0.3, 4, 8]} />
-          <meshStandardMaterial color="#1e293b" />
+          <meshStandardMaterial color="#1e293b" metalness={0.2} roughness={0.5} />
         </mesh>
       ))}
     </group>

@@ -52,7 +52,7 @@ export function App() {
   return (
     <div className={`app${floor ? ' app--floor' : ''}`}>
       <Canvas orthographic camera={{ position: [30, 30, 30], zoom: 30, near: -200, far: 400 }} dpr={[1, 2]} gl={{ alpha: true }}>
-        {floor && <color attach="background" args={['#0f172a']} />}
+        
         {floor ? (
           <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
         ) : (

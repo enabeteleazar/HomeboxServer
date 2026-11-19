@@ -65,3 +65,50 @@ export function makeLabelTexture(text: string, opts: { bg?: string; fg?: string;
   tex.anisotropy = 4;
   return tex;
 }
+
+/** Vue nocturne sur la ville, pour la baie vitrée des étages. */
+export function makeSkylineTexture(seed = 7) {
+  const W = 1024, H = 320;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d')!;
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#030616');
+  sky.addColorStop(0.6, '#1e1b4b');
+  sky.addColorStop(1, '#4c1d95');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, W, H);
+  const r = rand(seed);
+  for (let i = 0; i < 70; i++) {
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + r() * 0.6})`;
+    ctx.fillRect(r() * W, r() * H * 0.45, 1.5, 1.5);
+  }
+  const lights = ['#22d3ee', '#e879f9', '#fbbf24', '#a78bfa', '#e2e8f0'];
+  // Deux plans d'immeubles : lointains (sombres) puis proches (fenêtres allumées)
+  for (const [shade, minH, maxH, lit] of [['#0b1030', 60, 170, 0.08], ['#05081a', 90, 260, 0.22]] as const) {
+    let x = -10;
+    while (x < W) {
+      const bw = 30 + r() * 70;
+      const bh = minH + r() * (maxH - minH);
+      ctx.fillStyle = shade;
+      ctx.fillRect(x, H - bh, bw, bh);
+      for (let wy = H - bh + 8; wy < H - 6; wy += 9) {
+        for (let wx = x + 5; wx < x + bw - 5; wx += 8) {
+          if (r() < lit) {
+            ctx.fillStyle = lights[Math.floor(r() * lights.length)];
+            ctx.fillRect(wx, wy, 4, 3);
+          }
+        }
+      }
+      if (r() < 0.3) { // antenne lumineuse
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(x + bw / 2, H - bh - 12, 2, 12);
+      }
+      x += bw + r() * 6;
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}

@@ -1,12 +1,12 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Grid, Stars } from '@react-three/drei';
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
 import type { Floor, Tower } from '../types';
 import { STATUS_COLOR } from '../types';
 import { makeLabelTexture } from '../lib/textures';
+import { NEON, NeonEffects, NeonRect } from './neon';
 
 export const FLOOR_H = 1.25;
 const BASE = 6; // largeur au pied de la tour
@@ -15,7 +15,6 @@ const TWIST = 0.045; // rotation par étage (rad) : la tour vrille en montant
 const WINDOWS_PER_FACE = 6;
 const TOWER_CAM: [number, number, number] = [30, 24, 30];
 
-const NEON = '#22d3ee';
 const NEON_HOVER = '#f0abfc';
 const GLASS = '#0a1830';
 
@@ -60,10 +59,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
       ))}
       <ScanRing height={height} count={n} fast={busy} />
       <Crown y={height} topWidth={widthAt(n - 1, n)} twist={(n - 1) * TWIST} name={tower.name} />
-      <EffectComposer multisampling={0}>
-        <Bloom mipmapBlur intensity={1.1} luminanceThreshold={0.55} luminanceSmoothing={0.2} radius={0.7} />
-        <Vignette eskil={false} offset={0.25} darkness={0.7} />
-      </EffectComposer>
+      <NeonEffects />
     </>
   );
 }
@@ -144,25 +140,6 @@ function Pylon({ position, phase }: { position: [number, number, number]; phase:
   );
 }
 
-/** Cadre lumineux carré (4 barres) : un liseré sans face pleine. */
-function NeonFrame({ size, y, color, thickness = 0.03, opacity = 1 }: { size: number; y: number; color: string; thickness?: number; opacity?: number }) {
-  const h = size / 2;
-  const bars: [number, number, number, number][] = [
-    [0, h, size + thickness, thickness], [0, -h, size + thickness, thickness],
-    [h, 0, thickness, size], [-h, 0, thickness, size],
-  ];
-  return (
-    <group position-y={y}>
-      {bars.map(([x, z, sx, sz], i) => (
-        <mesh key={i} position={[x, 0, z]}>
-          <boxGeometry args={[sx, thickness, sz]} />
-          <meshBasicMaterial color={color} toneMapped={false} transparent={opacity < 1} opacity={opacity} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 interface FloorProps {
   floor: Floor;
   index: number;
@@ -214,7 +191,7 @@ function FloorBlock({ floor, index, count, hovered, onHover, onEnter }: FloorPro
         <boxGeometry args={[w + 0.3, 0.06, w + 0.3]} />
         <meshStandardMaterial color="#0f172a" metalness={0.9} roughness={0.25} />
       </mesh>
-      <NeonFrame size={w + 0.3} y={0.065} color={edge} opacity={hovered ? 1 : 0.8} />
+      <NeonRect w={w + 0.3} d={w + 0.3} y={0.065} color={edge} opacity={hovered ? 1 : 0.8} />
       {/* Verre teinté */}
       <mesh position-y={0.05 + glassH / 2}>
         <boxGeometry args={[w, glassH, w]} />
@@ -311,7 +288,7 @@ function Crown({ y, topWidth, twist, name }: { y: number; topWidth: number; twis
         <boxGeometry args={[topWidth + 0.3, 0.16, topWidth + 0.3]} />
         <meshStandardMaterial color="#0b1222" metalness={0.3} roughness={0.7} />
       </mesh>
-      <NeonFrame size={topWidth + 0.3} y={0.17} color="#e879f9" />
+      <NeonRect w={topWidth + 0.3} d={topWidth + 0.3} y={0.17} color="#e879f9" />
       {/* Plateforme hexagonale */}
       <mesh position-y={0.3}>
         <cylinderGeometry args={[1.5, 1.7, 0.25, 6]} />
