@@ -72,7 +72,13 @@ export function App() {
   }
 
   const floor = floorIndex !== null ? tower.floors[floorIndex] : null;
-  const selected = floor?.agents.find((a) => a.id === selectedId) ?? null;
+  // Agents en pause, tous étages confondus : ils sont en salle de repos (au Hall).
+  const resting = tower.floors.flatMap((f) =>
+    f.agents.filter((a) => a.status === 'idle').map((agent) => ({ agent, floorName: f.isLobby ? 'Hall' : f.name })),
+  );
+  // Au Hall, on peut cliquer sur un agent de la salle de repos, quel que soit son étage.
+  const selected = (floor?.isLobby ? [...floor.agents, ...resting.map((r) => r.agent)] : floor?.agents ?? [])
+    .find((a) => a.id === selectedId) ?? null;
 
   return (
     <div className={`app${floor ? ' app--floor' : ''}`}>
@@ -80,7 +86,7 @@ export function App() {
         
         {floor ? (
           floor.isLobby ? (
-            <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
+            <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} resting={resting} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
           ) : (
             <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
           )
@@ -123,7 +129,13 @@ export function App() {
       {floor?.isLobby && directoryOpen && (
         <Directory floors={tower.floors} onGo={goTo} onClose={() => setDirectoryOpen(false)} />
       )}
-      {selected && <AgentPanel agent={selected} onClose={() => setSelectedId(null)} />}
+      {selected && (
+        <AgentPanel
+          agent={selected}
+          floorName={resting.find((r) => r.agent.id === selected.id)?.floorName ?? null}
+          onClose={() => setSelectedId(null)}
+        />
+      )}
     </div>
   );
 }

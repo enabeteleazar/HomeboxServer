@@ -242,18 +242,21 @@ interface WorkstationProps {
   agent: Agent | null;
   selected: boolean;
   onSelect: (id: string | null) => void;
+  /** Personnage décoratif (réceptionniste) : ni bulle ni clic. */
+  decor?: boolean;
 }
 
 /** Un poste : bureau blanc au plateau en chêne, écran fin, siège, et l'agent s'il est là. */
-export function Workstation({ position, agent, selected, onSelect }: WorkstationProps) {
+export function Workstation({ position, agent, selected, onSelect, decor = false }: WorkstationProps) {
   const status: AgentStatus = agent?.status ?? 'away';
-  const present = Boolean(agent) && status !== 'away';
+  // À son bureau seulement quand il travaille (ou attend une réponse) : en pause, il est en salle de repos.
+  const present = Boolean(agent) && (status === 'working' || status === 'waiting');
 
   return (
     <group
       position={position}
-      onClick={(e) => { if (agent) { e.stopPropagation(); onSelect(agent.id); } }}
-      onPointerOver={() => { if (agent) document.body.style.cursor = 'pointer'; }}
+      onClick={(e) => { if (agent && !decor) { e.stopPropagation(); onSelect(agent.id); } }}
+      onPointerOver={() => { if (agent && !decor) document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { document.body.style.cursor = ''; }}
     >
       {/* Plateau en chêne (l'agent est assis côté +z et regarde vers le fond -z) */}
@@ -292,12 +295,12 @@ export function Workstation({ position, agent, selected, onSelect }: Workstation
       {present && agent && <Person agent={agent} />}
 
       {selected && <SelectionRing color={agent?.color ?? '#2563eb'} />}
-      {agent && (
+      {agent && !decor && (
         <Html position={[0, 2.25, 0.7]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div className={`bubble bubble--${status}${selected ? ' is-selected' : ''}`}>
             <span className="bubble__dot" style={{ background: STATUS_COLOR[status] }} />
             <strong>{agent.name}</strong>
-            <span className="bubble__activity">{agent.activity}</span>
+            <span className="bubble__activity">{status === 'idle' ? 'En salle de repos' : agent.activity}</span>
           </div>
         </Html>
       )}
@@ -404,7 +407,7 @@ const SKIN = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
 const HAIR = ['#1f2937', '#78350f', '#a16207', '#111827', '#9ca3af'];
 
 /** L'agent assis : il tape quand il travaille, lève la main quand il t'attend, s'adosse en pause. */
-function Person({ agent }: { agent: Agent }) {
+export function Person({ agent }: { agent: Agent }) {
   const body = useRef<THREE.Group>(null);
   const head = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);

@@ -237,6 +237,9 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .bubble--waiting { border-color: rgba(251, 191, 36, 0.9); animation: bob 1.2s ease-in-out infinite; }
 .bubble--waiting .bubble__activity { color: #b45309; }
 .bubble--away { opacity: 0.6; }
+.bubble--mini { min-width: 0; padding: 3px 9px 3px 18px; }
+.bubble--mini .bubble__dot { top: 50%; left: 7px; translate: 0 -50%; }
+.bubble--mini strong { font-size: 11px; }
 .bubble.is-selected { box-shadow: var(--glass-shadow-sm), 0 0 0 2px rgba(37, 99, 235, 0.35); }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 
@@ -352,6 +355,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .agent-panel__status { margin: 2px 0 0; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 .agent-panel__status i { width: 8px; height: 8px; border-radius: 50%; }
 .agent-panel__title { margin: 12px 0 0; font-weight: 600; }
+.agent-panel__where { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
 .agent-panel dl { margin: 12px 0; display: grid; gap: 4px; }
 .agent-panel dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 6px; }
 .agent-panel dd { margin: 0; font-size: 14px; line-height: 1.45; }

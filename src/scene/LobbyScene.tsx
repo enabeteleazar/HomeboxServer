@@ -1,14 +1,14 @@
-// Le rez-de-chaussée : deux pièces séparées par une cloison vitrée.
-// À gauche (-x) la salle serveur, à droite (+x) l'accueil du bâtiment.
+// Le rez-de-chaussée : trois pièces séparées par des cloisons vitrées.
+// À gauche, la salle serveur (au fond) et la salle de repos (devant) ; à droite, l'accueil.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Center, Html, RoundedBox, Text3D } from '@react-three/drei';
 import * as THREE from 'three';
 import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { IsoRig } from './IsoRig';
-import { Plant, Workstation } from './FloorScene';
-import type { Floor, ServerHealth } from '../types';
-import { HEALTH_COLOR, HEALTH_LABEL } from '../types';
+import { Person, Plant, Workstation } from './FloorScene';
+import type { Agent, Floor, ServerHealth } from '../types';
+import { HEALTH_COLOR, HEALTH_LABEL, STATUS_COLOR } from '../types';
 import { floorLabel } from '../lib/useTower';
 
 const WALL_H = 2.8;
@@ -17,6 +17,9 @@ const D = 11; // profondeur commune
 const SERVER_W = 8; // largeur de la salle serveur
 const SPLIT = -1; // x de la cloison vitrée
 const WHITE = '#f8fafc';
+/** Salle serveur : deux rangées de baies dans la moitié du fond, allée froide entre les deux. */
+const RACK_ROWS = [-3.6, -1.1];
+const AISLE_Z = (RACK_ROWS[0] + RACK_ROWS[1]) / 2;
 const OAK = '#d9b98f';
 
 interface Props {
@@ -30,11 +33,14 @@ interface Props {
   onOpenHealth: () => void;
   /** Tous les étages, pour le tableau d'orientation. */
   floors: Floor[];
+  /** Agents en pause, tous étages confondus : ils sont en salle de repos. */
+  resting: { agent: Agent; floorName: string }[];
 }
 
-export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpenDirectory, onOpenHealth }: Props) {
-  // La banque d'accueil s'allonge avec le nombre d'agents du Hall (2 postes minimum, 5 maximum).
-  const seats = Math.min(5, Math.max(2, floor.agents.length));
+export function LobbyScene({ floor, floors, health, resting, selectedId, onSelect, onOpenDirectory, onOpenHealth }: Props) {
+  // Banque d'accueil : le réceptionniste, plus les sessions du Hall qui travaillent (2 au plus).
+  const hallWorkers = floor.agents.filter((a) => a.status === 'working' || a.status === 'waiting').slice(0, 2);
+  const seats = 1 + hallWorkers.length;
   const lobbyW = Math.max(10, seats * 2.2 + 5);
   const left = SPLIT - SERVER_W;
   const right = SPLIT + lobbyW;
@@ -74,8 +80,10 @@ export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpen
       </mesh>
 
       <ServerRoom x0={left} x1={SPLIT} health={health} onOpenHealth={onOpenHealth} />
+      <InnerPartition x0={left} x1={SPLIT} />
+      <BreakRoom x0={left} x1={SPLIT} resting={resting} selectedId={selectedId} onSelect={onSelect} />
       <Partition x={SPLIT} />
-      <Reception x0={SPLIT} x1={right} floor={floor} floors={floors} seats={seats} selectedId={selectedId} onSelect={onSelect} onOpenDirectory={onOpenDirectory} />
+      <Reception x0={SPLIT} x1={right} workers={hallWorkers} floors={floors} seats={seats} selectedId={selectedId} onSelect={onSelect} onOpenDirectory={onOpenDirectory} />
     </>
   );
 }
@@ -100,7 +108,7 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
     ctx.strokeRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(w / 0.8, D / 0.8);
+    t.repeat.set(w / 0.8, D / 2 / 0.8);
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }, [w]);
@@ -108,12 +116,12 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
 
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.06, 0]} receiveShadow>
-        <planeGeometry args={[w, D]} />
+      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.06, -D / 4]} receiveShadow>
+        <planeGeometry args={[w, D / 2]} />
         <meshStandardMaterial map={tiles} roughness={0.6} />
       </mesh>
       {/* Plinthe du faux plancher */}
-      <mesh position={[cx, 0.03, D / 2]}>
+      <mesh position={[cx, 0.03, 0]}>
         <boxGeometry args={[w, 0.06, 0.02]} />
         <meshStandardMaterial color="#94a3b8" />
       </mesh>
@@ -122,13 +130,13 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
         <boxGeometry args={[w, WALL_H, 0.12]} />
         <meshStandardMaterial color="#e5e9ef" />
       </mesh>
-      <mesh position={[x0, WALL_H / 2, 0]} receiveShadow>
-        <boxGeometry args={[0.12, WALL_H, D]} />
+      <mesh position={[x0, WALL_H / 2, -D / 4]} receiveShadow>
+        <boxGeometry args={[0.12, WALL_H, D / 2]} />
         <meshStandardMaterial color="#e5e9ef" />
       </mesh>
       {/* Chemin de câbles au plafond, au-dessus des baies */}
-      {[-1.6, 1.6].map((z) => (
-        <mesh key={z} position={[cx, WALL_H - 0.15, z - 0.6]}>
+      {RACK_ROWS.map((z) => (
+        <mesh key={z} position={[cx, WALL_H - 0.15, z]}>
           <boxGeometry args={[w - 0.6, 0.06, 0.4]} />
           <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.4} />
         </mesh>
@@ -138,11 +146,11 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
       <StatusBeacon position={[x0 + 0.1, 2.3, -D / 2 + 1.2]} level={level} />
       <RackRows x0={x0} x1={x1} level={level} />
       <RoomLabel position={[x0 + 1.6, WALL_H + 0.35, -D / 2 + 0.3]} text="Salle serveur" />
-      {/* Climatiseur de salle */}
-      <RoundedBox args={[0.9, 1.9, 0.7]} radius={0.04} position={[x0 + 0.6, 0.95 + 0.06, D / 2 - 1.2]} castShadow>
+      {/* Climatiseur de salle, au bout de l'allée */}
+      <RoundedBox args={[0.7, 1.9, 0.9]} radius={0.04} position={[x0 + 0.5, 0.95 + 0.06, AISLE_Z]} castShadow>
         <meshStandardMaterial color="#f1f5f9" />
       </RoundedBox>
-      <mesh position={[x0 + 1.06, 1.4, D / 2 - 1.2]} rotation-y={Math.PI / 2}>
+      <mesh position={[x0 + 0.86, 1.4, AISLE_Z]} rotation-y={Math.PI / 2}>
         <planeGeometry args={[0.5, 0.9]} />
         <meshStandardMaterial color="#cbd5e1" />
       </mesh>
@@ -153,7 +161,7 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
 /** Deux rangées de baies face à face (allée froide au milieu), diodes en un seul InstancedMesh. */
 function RackRows({ x0, x1, level }: { x0: number; x1: number; level: ServerHealth['level'] }) {
   const RACK_W = 0.62;
-  const rows = [-1.9, 1.3]; // z des deux rangées
+  const rows = RACK_ROWS;
   const racks = useMemo(() => {
     const out: { x: number; z: number; face: 1 | -1 }[] = [];
     const n = Math.floor((x1 - x0 - 2.4) / (RACK_W + 0.04));
@@ -372,13 +380,239 @@ function Partition({ x }: { x: number }) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Cloison entre la salle serveur et la salle de repos                 */
+/* ------------------------------------------------------------------ */
+
+function InnerPartition({ x0, x1 }: { x0: number; x1: number }) {
+  const DOOR_W = 1.2;
+  const doorX = x1 - 1.4; // porte près de l'accueil
+  const segs: [number, number][] = [[x0, doorX - DOOR_W / 2], [doorX + DOOR_W / 2, x1]];
+  return (
+    <group>
+      {segs.map(([a, b], i) => (
+        <group key={i}>
+          <mesh position={[(a + b) / 2, WALL_H / 2, 0]}>
+            <boxGeometry args={[b - a, WALL_H, 0.04]} />
+            <meshStandardMaterial color="#cfe3f2" transparent opacity={0.28} roughness={0.05} metalness={0.2} depthWrite={false} />
+          </mesh>
+          {[a, b].map((x) => (
+            <mesh key={x} position={[x, WALL_H / 2, 0]}>
+              <boxGeometry args={[0.08, WALL_H, 0.08]} />
+              <meshStandardMaterial color="#e2e8f0" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <mesh position={[(x0 + x1) / 2, WALL_H, 0]}>
+        <boxGeometry args={[x1 - x0, 0.08, 0.1]} />
+        <meshStandardMaterial color="#e2e8f0" />
+      </mesh>
+      <mesh position={[doorX, 2.2, 0]}>
+        <boxGeometry args={[DOOR_W, 0.08, 0.1]} />
+        <meshStandardMaterial color="#e2e8f0" />
+      </mesh>
+      {/* Lecteur de badge côté salle de repos */}
+      <mesh position={[doorX + DOOR_W / 2 + 0.2, 1.2, 0.06]}>
+        <boxGeometry args={[0.1, 0.18, 0.03]} />
+        <meshStandardMaterial color="#1f2937" />
+      </mesh>
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Salle de repos : les agents en pause, tous étages confondus         */
+/* ------------------------------------------------------------------ */
+
+interface BreakRoomProps {
+  x0: number;
+  x1: number;
+  resting: { agent: Agent; floorName: string }[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+}
+
+function BreakRoom({ x0, x1, resting, selectedId, onSelect }: BreakRoomProps) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const tableX = x0 + 3.2;
+  const tableZ = 3.1;
+  // Places assises : table (4), canapé (2), tabourets du comptoir (2). [x, z, orientation]
+  const seats: [number, number, number][] = useMemo(() => [
+    // Person regarde vers -z à rotation nulle : chaque place est tournée vers la table, la salle ou le comptoir.
+    [tableX, tableZ - 0.85, Math.PI], [tableX + 0.85, tableZ, Math.PI / 2], [tableX, tableZ + 0.85, 0], [tableX - 0.85, tableZ, -Math.PI / 2],
+    [x1 - 2.6, 0.75, Math.PI], [x1 - 1.6, 0.75, Math.PI],
+    [x0 + 1.25, 1.4, Math.PI / 2], [x0 + 1.25, 2.3, Math.PI / 2],
+  ], [x0, x1, tableX]);
+
+  return (
+    <group>
+      {/* Parquet chaleureux */}
+      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.002, D / 4]} receiveShadow>
+        <planeGeometry args={[w, D / 2]} />
+        <meshStandardMaterial color="#e3c9a0" roughness={0.7} />
+      </mesh>
+      {/* Mur de gauche, teinte chaude */}
+      <mesh position={[x0, WALL_H / 2, D / 4]} receiveShadow>
+        <boxGeometry args={[0.12, WALL_H, D / 2]} />
+        <meshStandardMaterial color="#f5ede1" />
+      </mesh>
+
+      {/* Coin cuisine contre le mur : comptoir, machine à café, frigo */}
+      <RoundedBox args={[0.7, 0.95, 2.6]} radius={0.03} position={[x0 + 0.45, 0.48, 1.85]} castShadow receiveShadow>
+        <meshStandardMaterial color={WHITE} />
+      </RoundedBox>
+      <RoundedBox args={[0.76, 0.05, 2.66]} radius={0.02} position={[x0 + 0.45, 0.98, 1.85]} castShadow>
+        <meshStandardMaterial color={OAK} roughness={0.5} />
+      </RoundedBox>
+      <mesh position={[x0 + 0.4, 1.2, 0.85]} castShadow>
+        <boxGeometry args={[0.38, 0.42, 0.34]} />
+        <meshStandardMaterial color="#9ca3af" metalness={0.6} roughness={0.3} />
+      </mesh>
+      <RoundedBox args={[0.75, 1.9, 0.75]} radius={0.04} position={[x0 + 0.45, 0.95, 3.7]} castShadow>
+        <meshStandardMaterial color="#e5e7eb" metalness={0.3} roughness={0.35} />
+      </RoundedBox>
+      {/* Tabourets du comptoir */}
+      {[1.4, 2.3].map((z) => (
+        <group key={z} position={[x0 + 1.25, 0, z]}>
+          <mesh position-y={0.32}>
+            <cylinderGeometry args={[0.03, 0.04, 0.6, 8]} />
+            <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.3} />
+          </mesh>
+          <mesh position-y={0.64}>
+            <cylinderGeometry args={[0.2, 0.2, 0.06, 16]} />
+            <meshStandardMaterial color="#334155" />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Table ronde et quatre chaises */}
+      <mesh position={[tableX, 0.74, tableZ]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.6, 0.6, 0.05, 32]} />
+        <meshStandardMaterial color={OAK} roughness={0.5} />
+      </mesh>
+      <mesh position={[tableX, 0.37, tableZ]}>
+        <cylinderGeometry args={[0.05, 0.25, 0.72, 12]} />
+        <meshStandardMaterial color={WHITE} />
+      </mesh>
+      {seats.slice(0, 4).map(([x, z, rot], i) => (
+        <group key={i} position={[x, 0, z]} rotation-y={rot}>
+          <RoundedBox args={[0.45, 0.06, 0.45]} radius={0.02} position-y={0.47} castShadow>
+            <meshStandardMaterial color="#f1f5f9" />
+          </RoundedBox>
+          <RoundedBox args={[0.45, 0.45, 0.05]} radius={0.02} position={[0, 0.72, 0.2]} castShadow>
+            <meshStandardMaterial color="#f1f5f9" />
+          </RoundedBox>
+          {[[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].map(([lx, lz], k) => (
+            <mesh key={k} position={[lx, 0.22, lz]}>
+              <cylinderGeometry args={[0.015, 0.015, 0.44, 6]} />
+              <meshStandardMaterial color="#94a3b8" />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Canapé contre la cloison, tourné vers la salle */}
+      <group position={[x1 - 2.1, 0, 0.55]} rotation-y={Math.PI}>
+        <RoundedBox args={[2.2, 0.35, 0.8]} radius={0.08} position-y={0.3} castShadow receiveShadow>
+          <meshStandardMaterial color="#7c9cbf" roughness={0.9} />
+        </RoundedBox>
+        <RoundedBox args={[2.2, 0.5, 0.2]} radius={0.08} position={[0, 0.65, 0.32]} castShadow>
+          <meshStandardMaterial color="#7c9cbf" roughness={0.9} />
+        </RoundedBox>
+      </group>
+      {/* Baby-foot */}
+      <group position={[x1 - 2, 0, 3.6]}>
+        <RoundedBox args={[1.3, 0.25, 0.75]} radius={0.04} position-y={0.85} castShadow>
+          <meshStandardMaterial color="#1e3a8a" />
+        </RoundedBox>
+        <mesh position-y={0.98} rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[1.15, 0.6]} />
+          <meshStandardMaterial color="#22c55e" />
+        </mesh>
+        {[-0.45, -0.15, 0.15, 0.45].map((x) => (
+          <mesh key={x} position={[x, 1.02, 0]} rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[0.012, 0.012, 1.1, 6]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.2} />
+          </mesh>
+        ))}
+        {[[-0.55, -0.3], [0.55, -0.3], [-0.55, 0.3], [0.55, 0.3]].map(([x, z], k) => (
+          <mesh key={k} position={[x, 0.37, z]}>
+            <boxGeometry args={[0.06, 0.74, 0.06]} />
+            <meshStandardMaterial color="#1e293b" />
+          </mesh>
+        ))}
+      </group>
+      <Plant position={[x1 - 0.6, 0, D / 2 - 0.7]} tall />
+
+      {/* Les agents en pause */}
+      {resting.slice(0, seats.length).map(({ agent, floorName }, i) => {
+        const [x, z, rot] = seats[i];
+        const selected = agent.id === selectedId;
+        return (
+          <group
+            key={agent.id}
+            position={[x, 0, z]}
+            rotation-y={rot}
+            onClick={(e) => { e.stopPropagation(); onSelect(agent.id); }}
+            onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+            onPointerOut={() => { document.body.style.cursor = ''; }}
+          >
+            {/* Person s'assoit à 0,85 m derrière son origine : on recentre sur la place */}
+            <group position-z={-0.85}>
+              <Person agent={agent} />
+            </group>
+            {selected && (
+              <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
+                <ringGeometry args={[0.45, 0.52, 40]} />
+                <meshBasicMaterial color={agent.color} />
+              </mesh>
+            )}
+            {/* Bulle compacte (prénom seul, hauteurs alternées) : le détail s'ouvre au clic */}
+            <Html position={[0, 1.75 + (i % 2) * 0.45, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+              <div className={`bubble bubble--mini${selected ? ' is-selected' : ''}`} title={`Pause · ${floorName}`}>
+                <span className="bubble__dot" style={{ background: STATUS_COLOR.idle }} />
+                <strong>{agent.name}</strong>
+              </div>
+            </Html>
+          </group>
+        );
+      })}
+      {resting.length > seats.length && (
+        <Html position={[cx, 2.6, D / 2 - 0.5]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="room-label">+{resting.length - seats.length} en pause</div>
+        </Html>
+      )}
+      <RoomLabel position={[x0 + 1.6, WALL_H + 0.35, 0.2]} text="Salle de repos" />
+    </group>
+  );
+}
+
+/** Réceptionniste décoratif : aucun lien avec une session, il tape à son poste. */
+const RECEPTIONIST: Agent = {
+  id: 'receptionist-0003',
+  name: 'Accueil',
+  color: '#2563eb',
+  title: null,
+  status: 'working',
+  activity: '',
+  lastPrompt: null,
+  lastMessage: null,
+  model: null,
+  branch: null,
+  costUSD: null,
+  lastActivity: new Date(0).toISOString(),
+};
+
+/* ------------------------------------------------------------------ */
 /* Accueil du bâtiment                                                 */
 /* ------------------------------------------------------------------ */
 
 interface ReceptionProps {
   x0: number;
   x1: number;
-  floor: Floor;
+  /** Sessions du Hall au travail, assises à côté du réceptionniste. */
+  workers: Agent[];
   seats: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
@@ -386,12 +620,13 @@ interface ReceptionProps {
   onOpenDirectory: () => void;
 }
 
-function Reception({ x0, x1, floor, floors, seats, selectedId, onSelect, onOpenDirectory }: ReceptionProps) {
+function Reception({ x0, x1, workers, floors, seats, selectedId, onSelect, onOpenDirectory }: ReceptionProps) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
-  const counterX = x0 + 1.6 + (seats * 2.2) / 2; // banque d'accueil, côté cloison
-  const counterZ = -1.2;
   const counterLen = seats * 2.2 + 0.4;
+  const logoX = x0 + 3.2; // logo et banque centrés entre la cloison et les ascenseurs
+  const counterX = Math.max(logoX, x0 + 0.6 + counterLen / 2);
+  const counterZ = -1.2;
 
   return (
     <group>
@@ -415,17 +650,17 @@ function Reception({ x0, x1, floor, floors, seats, selectedId, onSelect, onOpenD
         <boxGeometry args={[w, WALL_H, 0.12]} />
         <meshStandardMaterial color={WHITE} />
       </mesh>
-      <mesh position={[counterX, 1.75, -D / 2 + 0.07]}>
+      <mesh position={[logoX, 1.75, -D / 2 + 0.07]}>
         <planeGeometry args={[5, 1.45]} />
         <meshStandardMaterial color={OAK} roughness={0.6} />
       </mesh>
-      <Center position={[counterX, 1.92, -D / 2 + 0.17]}>
+      <Center position={[logoX, 1.92, -D / 2 + 0.17]}>
         <Text3D font={fontBold as never} size={0.38} height={0.06} letterSpacing={0.05} curveSegments={3}>
           DEVSTREAM
           <meshStandardMaterial color="#1d4ed8" metalness={0.3} roughness={0.3} />
         </Text3D>
       </Center>
-      <Center position={[counterX, 1.45, -D / 2 + 0.16]}>
+      <Center position={[logoX, 1.45, -D / 2 + 0.16]}>
         <Text3D font={fontBold as never} size={0.24} height={0.05} letterSpacing={0.14} curveSegments={3}>
           SOLUTIONS
           <meshStandardMaterial color="#1e293b" metalness={0.3} roughness={0.3} />
@@ -434,16 +669,19 @@ function Reception({ x0, x1, floor, floors, seats, selectedId, onSelect, onOpenD
       <ElevatorDoors position={[x1 - 2.2, 0, -D / 2 + 0.07]} />
       <DirectoryStand position={[x1 - 0.55, 0, -D / 2 + 1.7]} floors={floors} onOpen={onOpenDirectory} />
 
-      {/* Banque d'accueil : les agents du Hall y sont assis face aux visiteurs */}
+      {/* Banque d'accueil : le réceptionniste (décoratif) face aux visiteurs, et les sessions du Hall au travail */}
       <group position={[counterX, 0, counterZ]}>
-        {Array.from({ length: seats }, (_, k) => {
-          const agent = floor.agents[k] ?? null;
-          return (
-            <group key={agent?.id ?? `seat-${k}`} position={[(k - (seats - 1) / 2) * 2.2, 0, 0]} rotation-y={Math.PI}>
-              <Workstation position={[0, 0, 0]} agent={agent} selected={agent?.id === selectedId} onSelect={onSelect} />
-            </group>
-          );
-        })}
+        {[RECEPTIONIST, ...workers].map((agent, k) => (
+          <group key={agent.id} position={[(k - (seats - 1) / 2) * 2.2, 0, 0]} rotation-y={Math.PI}>
+            <Workstation
+              position={[0, 0, 0]}
+              agent={agent}
+              decor={agent === RECEPTIONIST}
+              selected={agent.id === selectedId}
+              onSelect={onSelect}
+            />
+          </group>
+        ))}
         {/* Façade du comptoir, côté visiteurs */}
         <RoundedBox args={[counterLen, 1.12, 0.12]} radius={0.04} position={[0, 0.56, 0.55]} castShadow receiveShadow>
           <meshStandardMaterial color={WHITE} />

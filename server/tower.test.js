@@ -93,3 +93,22 @@ test('actions : liste blanche et format des activités', async () => {
   assert.ok(a.output.length < 6100);
   assert.equal(a.durationMs, 1200);
 });
+
+test('projectOf : étage d’après le dossier de travail', async () => {
+  const { projectOf } = await import('./tower.js');
+  const projects = ['NexusTower', 'Duolingo'];
+  assert.equal(projectOf('/srv/Projects/NexusTower', '/srv/Projects', projects), 'NexusTower');
+  assert.equal(projectOf('/srv/Projects/NexusTower/src/scene', '/srv/Projects', projects), 'NexusTower');
+  assert.equal(projectOf('/srv/Projects', '/srv/Projects', projects), null);
+  assert.equal(projectOf('/srv/HomeboxServer', '/srv/Projects', projects), null);
+  assert.equal(projectOf('/srv/Projects/Inconnu', '/srv/Projects', projects), null);
+  assert.equal(projectOf(null, '/srv/Projects', projects), null);
+});
+
+test('summarizeSession retient les dossiers de travail récents', () => {
+  const a = summarizeSession([
+    { type: 'user', cwd: '/srv/Projects', timestamp: ts(5), message: { content: 'go' } },
+    { type: 'assistant', cwd: '/srv/Projects/NexusTower', timestamp: ts(1), message: { content: [] } },
+  ], base);
+  assert.deepEqual(a.cwds, ['/srv/Projects/NexusTower', '/srv/Projects']);
+});

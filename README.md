@@ -43,6 +43,8 @@ Le serveur (`server/tower.js`) lit :
 - les dossiers de `PROJECTS_ROOT` → les étages (branche git, description du `package.json`) ;
 - `~/.claude/projects/<chemin-encodé>/*.jsonl` → les agents. Seule la fin de chaque fichier est lue (512 Ko), car les sessions dépassent souvent 30 Mo.
 
+Étage d'un agent : celui du dernier projet où sa session a travaillé (dossier de travail de ses événements récents), à défaut celui du dossier où elle a été lancée, sinon le Hall.
+
 Statut d'un agent :
 | Statut | Règle |
 |---|---|
@@ -67,7 +69,14 @@ Dans l'autre sens, la tour est inscrite dans le registre (sous le nom `NexusTowe
 
 ### Santé du serveur au Hall
 
-Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en deux pièces séparées par une cloison vitrée : la **salle serveur** (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci) et l'**accueil** (logo Devstream Solutions, banque d'accueil où s'installent les agents du Hall face aux visiteurs, coin salon, ascenseurs). Un clic sur l'écran mural de la salle serveur ouvre la fenêtre « état des serveurs » (problèmes en cours, voyants Machine / Services et projets / Protection, lien vers la vue d'ensemble du dashboard), lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
+Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en trois pièces séparées par des cloisons vitrées :
+- la **salle serveur**, au fond à gauche (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci, climatiseur) ;
+- la **salle de repos**, devant elle : tous les agents **en pause**, quel que soit leur étage, s'y retrouvent autour de la table, sur le canapé ou au comptoir de la cuisine (baby-foot, machine à café, frigo). Leur bureau reste vide à leur étage, avec la mention « En salle de repos ». Un clic sur un agent ouvre sa fiche, qui rappelle son étage ;
+- l'**accueil**, à droite : logo Devstream Solutions, banque d'accueil tenue par un **réceptionniste décoratif** (aucune session), coin salon, ascenseurs et tableau du plan des étages. Les rares sessions du Hall qui travaillent s'assoient à côté du réceptionniste.
+
+Les agents **absents** (plus de 3 h sans activité) sont partis de l'immeuble : ils n'apparaissent nulle part.
+
+Un clic sur l'écran mural de la salle serveur ouvre la fenêtre « état des serveurs » (problèmes en cours, voyants Machine / Services et projets / Protection, lien vers la vue d'ensemble du dashboard), lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
 
 ## Configuration
 

@@ -88,6 +88,7 @@ function textOf(content) {
 export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() }) {
   let title = null, lastPrompt = null, model = null, branch = null, cost = null, lastTs = 0;
   let lastAssistant = null, lastConversational = null, lastTool = null;
+  const cwds = []; // dossiers de travail, du plus ancien au plus récent
 
   for (const e of events) {
     if (e.type === 'custom-title' && e.customTitle) title = e.customTitle;
@@ -97,6 +98,7 @@ export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() 
     if (e.gitBranch) branch = e.gitBranch;
     if (e.timestamp) lastTs = Math.max(lastTs, Date.parse(e.timestamp) || 0);
     if (e.isSidechain) continue; // activité des sous-agents : on garde l'agent principal
+    if (e.cwd && cwds.at(-1) !== e.cwd) cwds.push(e.cwd); // dossier de travail au moment de l'événement
     if (e.type === 'assistant' && e.message) {
       lastAssistant = e;
       lastConversational = e;
@@ -146,6 +148,8 @@ export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() 
     branch,
     costUSD: cost,
     lastActivity: new Date(lastActivity).toISOString(),
+    /** Dossiers de travail récents, du plus récent au plus ancien : décident de son étage. */
+    cwds: cwds.slice(-12).reverse(),
   };
 }
 
@@ -194,9 +198,16 @@ async function readDescription(dir) {
 
 const STATUS_ORDER = { working: 0, waiting: 1, idle: 2, away: 3 };
 
-async function buildFloor({ id, name, dir, claudeDirs, isLobby = false, homebox = null }) {
-  const files = (await Promise.all(claudeDirs.map(listSessions))).flat();
-  const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
+/** Projet (nom de dossier) qui contient `cwd`, ou null s'il est à la racine ou ailleurs. */
+export function projectOf(cwd, root, projects) {
+  if (!cwd) return null;
+  const rel = path.relative(root, cwd);
+  if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  const top = rel.split(path.sep)[0];
+  return projects.includes(top) ? top : null;
+}
+
+async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = null }) {
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
   return {
     id,
@@ -206,9 +217,9 @@ async function buildFloor({ id, name, dir, claudeDirs, isLobby = false, homebox 
     isSelf: !isLobby && path.resolve(dir) === SELF_DIR,
     branch: isLobby ? null : await readBranch(dir),
     // La description du registre HomeboxServer prime sur celle du package.json.
-    description: isLobby ? 'Le hall : les sessions lancées à la racine des projets.' : homebox?.description ?? await readDescription(dir),
+    description: isLobby ? 'Le hall : les sessions qui ne travaillent sur aucun projet en particulier.' : homebox?.description ?? await readDescription(dir),
     homebox,
-    agents: agents.slice(0, config.maxAgentsPerFloor),
+    agents: agents.slice(0, config.maxAgentsPerFloor).map(({ cwds: _cwds, ...a }) => a),
     totalAgents: agents.length,
   };
 }
@@ -240,12 +251,27 @@ export async function buildTower() {
     if (match) byProject.get(match.name).push(path.join(config.claudeDir, cd));
   }
 
+  // Chaque session va à l'étage du dernier projet où elle a travaillé (parmi ses événements récents :
+  // le dossier courant alterne souvent entre la racine et le projet). À défaut, à l'étage du dossier
+  // où elle a été lancée ; sinon au Hall.
+  const LOBBY = '__lobby__';
+  const sources = [[LOBBY, lobbyDirs], ...projects.map((p) => [p, byProject.get(p)])];
+  const placed = new Map([[LOBBY, []], ...projects.map((p) => [p, []])]);
+  await Promise.all(sources.map(async ([home, dirs]) => {
+    const files = (await Promise.all(dirs.map(listSessions))).flat();
+    const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
+    for (const a of agents) {
+      const project = a.cwds.map((c) => projectOf(c, root, projects)).find(Boolean);
+      placed.get(project ?? home).push(a);
+    }
+  }));
+
   const [hb, health] = await Promise.all([loadHomebox(), loadServerHealth()]);
   const floors = await Promise.all([
-    buildFloor({ id: '__lobby__', name: 'Hall', dir: root, claudeDirs: lobbyDirs, isLobby: true }),
+    buildFloor({ id: LOBBY, name: 'Hall', dir: root, agents: placed.get(LOBBY), isLobby: true }),
     ...projects.map((p) => {
       const dir = path.join(root, p);
-      return buildFloor({ id: p, name: p, dir, claudeDirs: byProject.get(p), homebox: hb.byPath.get(dir) ?? null });
+      return buildFloor({ id: p, name: p, dir, agents: placed.get(p), homebox: hb.byPath.get(dir) ?? null });
     }),
   ]);
 
