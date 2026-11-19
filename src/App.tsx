@@ -9,6 +9,7 @@ import { AgentPanel } from './ui/AgentPanel';
 import { TopBar } from './ui/TopBar';
 import { HomeboxBadges } from './ui/HomeboxBadges';
 import { HealthPanel } from './ui/HealthPanel';
+import { ProjectActions } from './ui/ProjectActions';
 
 export function App() {
   const { tower, error } = useTower();
@@ -92,6 +93,7 @@ export function App() {
               {floor.description && <span>{floor.description}</span>}
             </p>
             <HomeboxBadges floor={floor} tower={tower} />
+            <ProjectActions key={floor.id} floor={floor} tower={tower} />
           </div>
           {floor.isLobby && tower.health && <HealthPanel health={tower.health} tower={tower} />}
           {floor.agents.length === 0 && !floor.isLobby && (

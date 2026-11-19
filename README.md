@@ -47,6 +47,8 @@ La tour lit le registre du dashboard HomeboxServer (`GET /api/v1/projects`, port
 
 Le jeton de l'API (`DASHBOARD_API_TOKEN`) est relu dans `/srv/.env` à chaque appel, côté serveur uniquement : il n'est jamais envoyé au navigateur. Résultat mis en cache 15 s. Si le dashboard est injoignable, la tour s'affiche sans ces infos.
 
+**Actions depuis un étage** : sous les infos du projet, des boutons lancent les actions du dashboard (Démarrer ou Redémarrer/Arrêter selon l'état du service, Build, Tests, Git push, et Déployer / Mettre en production si le projet est éligible Vercel). Arrêter, Git push et les déploiements demandent une confirmation. L'action tourne en arrière-plan dans HomeboxServer ; la tour suit son état toutes les 2 s et affiche le résultat, la durée, la fin de la sortie et un lien vers le journal. Le serveur de la tour relaie la demande (`POST /api/projects/<nom>/actions`, `GET /api/activity/<id>`) avec son jeton : le navigateur n'y a jamais accès. Seule cette liste d'actions est acceptée, et les requêtes doivent porter l'en-tête `X-Tower-Action` en JSON (un site tiers ne peut pas les déclencher). Dans le journal du dashboard, la source est « nexus-tower ». L'étage de la tour elle-même n'a pas de bouton pour démarrer ou arrêter son propre service.
+
 Dans l'autre sens, la tour est inscrite dans le registre (sous le nom `NexusTower`) (type `custom`, port 8791) et le dashboard affiche un lien « Devstream Solutions » dans son menu et « Voir l'étage » sur chaque fiche projet (`NEXUS_TOWER_URL` dans `/srv/.env`). Le lien direct vers un projet est `?projet=<nom>`.
 
 ### Santé du serveur au Hall

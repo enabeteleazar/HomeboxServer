@@ -27,6 +27,9 @@ export interface HomeboxInfo {
   port: number | null;
   type: string | null;
   githubUrl: string | null;
+  vercelEnabled: boolean;
+  /** Une action est déjà en cours sur ce projet (côté dashboard). */
+  busy: boolean;
 }
 
 export interface Floor {
@@ -92,4 +95,17 @@ export const PRIORITY_LABEL = { low: 'Priorité basse', normal: 'Priorité norma
 /** Adresse du dashboard HomeboxServer (même machine, port 5199, sauf configuration explicite). */
 export function homeboxDashboardUrl(tower: Tower) {
   return (tower.homebox.dashboardUrl ?? `http://${window.location.hostname}:5199`).replace(/\/$/, '');
+}
+
+/** Une action lancée depuis la tour, suivie dans le journal HomeboxServer. */
+export interface Activity {
+  id: number;
+  project: string | null;
+  action: string;
+  status: 'running' | 'ok' | 'error';
+  startedAt: string | null;
+  finishedAt: string | null;
+  durationMs: number | null;
+  exitCode: number | null;
+  output: string;
 }

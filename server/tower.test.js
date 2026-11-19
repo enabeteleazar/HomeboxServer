@@ -81,3 +81,15 @@ test('toHealth résume la vue d’ensemble', async () => {
   assert.equal('href' in h.tiles[0], false);
   assert.equal('backups' in h, false);
 });
+
+test('actions : liste blanche et format des activités', async () => {
+  const { runProjectAction, toActivity, TOWER_ACTIONS } = await import('./homebox.js');
+  assert.equal(TOWER_ACTIONS.includes('vercel-link'), false);
+  assert.equal(TOWER_ACTIONS.includes('dev'), false);
+  const refused = await runProjectAction('Duolingo', 'rm -rf');
+  assert.equal(refused.status, 422);
+  const a = toActivity({ id: 3, project: 'Duolingo', action: 'build', status: 'ok', output: 'x'.repeat(7000), duration_ms: 1200, exit_code: 0 });
+  assert.equal(a.status, 'ok');
+  assert.ok(a.output.length < 6100);
+  assert.equal(a.durationMs, 1200);
+});

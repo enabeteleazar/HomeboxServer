@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTower } from './tower.js';
+import { getActivity, runProjectAction } from './homebox.js';
 
 const PORT = Number(process.env.PORT ?? 8791);
 // Par défaut on n'écoute qu'en local : l'API expose le contenu de tes prompts.
@@ -30,6 +31,22 @@ async function serveStatic(req, res) {
   }
 }
 
+function sendJson(res, status, body) {
+  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(body));
+}
+
+function readBody(req, limit) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > limit) { reject(new Error('Corps trop volumineux')); req.destroy(); }
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
 const server = http.createServer(async (req, res) => {
   if (req.url === '/api/tower' || req.url?.startsWith('/api/tower?')) {
     try {
@@ -42,6 +59,35 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (req.url === '/api/health') { res.writeHead(200).end('ok'); return; }
+
+  // Actions sur un projet : relayées vers HomeboxServer (le jeton ne quitte pas le serveur).
+  const actionMatch = req.url?.match(/^\/api\/projects\/([^/?]+)\/actions$/);
+  if (actionMatch && req.method === 'POST') {
+    // Anti-CSRF : un site tiers ne peut ni poser cet en-tête ni envoyer du JSON sans pré-vérification CORS.
+    if (req.headers['x-tower-action'] !== '1' || !String(req.headers['content-type']).startsWith('application/json')) {
+      sendJson(res, 403, { error: 'Requête refusée' });
+      return;
+    }
+    try {
+      const body = JSON.parse((await readBody(req, 2048)) || '{}');
+      const out = await runProjectAction(decodeURIComponent(actionMatch[1]), String(body.action ?? ''));
+      sendJson(res, out.status, out.body);
+    } catch (err) {
+      sendJson(res, 502, { error: String(err.message ?? err) });
+    }
+    return;
+  }
+  const activityMatch = req.url?.match(/^\/api\/activity\/(\d+)$/);
+  if (activityMatch && req.method === 'GET') {
+    try {
+      const out = await getActivity(Number(activityMatch[1]));
+      sendJson(res, out.status, out.body);
+    } catch (err) {
+      sendJson(res, 502, { error: String(err.message ?? err) });
+    }
+    return;
+  }
+  if (req.url?.startsWith('/api/')) { sendJson(res, 404, { error: 'Introuvable' }); return; }
   await serveStatic(req, res);
 });
 

@@ -18,9 +18,9 @@
 - [x] Pas d'enseigne en ville pour l'application elle-même
 - [x] Santé du serveur au Hall (RDC) : panneau, écran mural, baie de serveurs, voyant dans l'ascenseur
 - [x] Hall redessiné en deux pièces : salle serveur et accueil du bâtiment
+- [x] Actions depuis un étage (service, build, tests, git push, déploiements) via HomeboxServer, avec confirmation et suivi
 
 ## Idées pour la suite
-- [ ] HomeboxServer : actions (démarrer, déployer) depuis un étage
 - [ ] Enseignes illisibles sur mobile à l'ouverture (trop petites) : étiquettes HTML ou cadrage dédié
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s
 - [ ] Animation d'ascenseur entre la tour et l'étage

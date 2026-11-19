@@ -31,6 +31,8 @@ export function toHomeboxInfo(p) {
     port: p.port ?? null,
     type: p.type ?? null,
     githubUrl: p.github_url ?? null,
+    vercelEnabled: Boolean(p.vercel_enabled),
+    busy: Boolean(p.running), // « running » côté API : une action est en cours sur ce projet
   };
 }
 
@@ -95,4 +97,71 @@ export async function loadServerHealth() {
   }
   healthCache = { at: Date.now(), value };
   return value;
+}
+
+/* ------------------------------------------------------------------ */
+/* Actions sur les projets (relayées vers l'API HomeboxServer)         */
+/* ------------------------------------------------------------------ */
+
+/** Sous-ensemble de la liste blanche du dashboard proposé depuis la tour. */
+export const TOWER_ACTIONS = ['start', 'stop', 'restart', 'build', 'test', 'git-push', 'deploy', 'deploy-prod'];
+
+/** Force la relecture du registre (après une action : service démarré, arrêté…). */
+export function invalidateHomebox() {
+  cache.at = 0;
+}
+
+async function homeboxFetch(path, init = {}) {
+  const token = await readToken();
+  const res = await fetch(`${homeboxConfig.api}${path}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower', 'Content-Type': 'application/json', ...init.headers },
+    signal: AbortSignal.timeout(10_000),
+  });
+  let body = null;
+  try { body = await res.json(); } catch { /* corps vide */ }
+  return { status: res.status, body };
+}
+
+/** Ne renvoie au navigateur que l'essentiel d'une activité, avec la fin de sa sortie. */
+export function toActivity(a) {
+  const output = typeof a.output === 'string' ? a.output : '';
+  return {
+    id: a.id,
+    project: a.project ?? null,
+    action: a.action,
+    status: a.status,
+    startedAt: a.started_at ?? null,
+    finishedAt: a.finished_at ?? null,
+    durationMs: a.duration_ms ?? null,
+    exitCode: a.exit_code ?? null,
+    output: output.length > 6000 ? `…\n${output.slice(-6000)}` : output,
+  };
+}
+
+const errorOf = (body, status) =>
+  (typeof body?.detail === 'string' ? body.detail : Array.isArray(body?.detail) ? body.detail.map((d) => d.msg).join(', ') : null)
+  ?? `HomeboxServer a répondu ${status}`;
+
+/** Lance une action en arrière-plan. Renvoie { status, body } prêt à être renvoyé au navigateur. */
+export async function runProjectAction(name, action) {
+  if (!TOWER_ACTIONS.includes(action)) return { status: 422, body: { error: `Action non autorisée depuis la tour : ${action}` } };
+  const hb = await loadHomebox();
+  const known = [...hb.byPath.values()].some((p) => p.name === name);
+  if (!known) return { status: 404, body: { error: `Projet inconnu du registre : ${name}` } };
+  const res = await homeboxFetch(`/projects/${encodeURIComponent(name)}/actions`, {
+    method: 'POST',
+    body: JSON.stringify({ action, wait: false }),
+  });
+  if (res.status >= 400) return { status: res.status, body: { error: errorOf(res.body, res.status) } };
+  return { status: res.status, body: toActivity(res.body) };
+}
+
+/** Suit une activité ; quand elle est terminée, le registre est relu au prochain appel. */
+export async function getActivity(id) {
+  const res = await homeboxFetch(`/activity/${id}`);
+  if (res.status >= 400) return { status: res.status, body: { error: errorOf(res.body, res.status) } };
+  const activity = toActivity(res.body);
+  if (activity.status !== 'running') invalidateHomebox();
+  return { status: 200, body: activity };
 }
