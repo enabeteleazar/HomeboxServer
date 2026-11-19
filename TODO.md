@@ -2,7 +2,7 @@
 
 ## Fait (v0.1)
 - [x] Serveur : scan des projets + lecture des sessions Claude Code (fin de fichier, cache)
-- [x] Vue tour 3D isométrique, étiquettes, fenêtres allumées par agent
+- [x] Vue tour 3D isométrique, fenêtres allumées par agent (noms dans l’ascenseur uniquement, survol synchronisé)
 - [x] Vue étage : bureaux, agents animés selon leur statut, bulles d'activité
 - [x] Fiche agent, ascenseur (desktop + mobile), navigation clavier, étage dans l'URL
 - [x] Tests du parseur de sessions

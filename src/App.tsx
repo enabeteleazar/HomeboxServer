@@ -14,6 +14,7 @@ export function App() {
     return Number.isInteger(n) && location.search.includes('etage') ? n : null;
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hoveredFloor, setHoveredFloor] = useState<number | null>(null);
 
   // Garde l'étage dans l'URL pour pouvoir partager un lien direct ou recharger.
   useEffect(() => {
@@ -23,7 +24,7 @@ export function App() {
     history.replaceState(null, '', url);
   }, [floorIndex]);
 
-  const goTo = (i: number | null) => { setSelectedId(null); setFloorIndex(i); };
+  const goTo = (i: number | null) => { setSelectedId(null); setHoveredFloor(null); setFloorIndex(i); };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -55,7 +56,7 @@ export function App() {
         {floor ? (
           <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
         ) : (
-          <TowerScene tower={tower} onEnter={goTo} />
+          <TowerScene tower={tower} onEnter={goTo} hovered={hoveredFloor} onHover={setHoveredFloor} />
         )}
       </Canvas>
 
@@ -81,7 +82,7 @@ export function App() {
         </header>
       )}
 
-      <Elevator floors={tower.floors} current={floorIndex} onGo={goTo} />
+      <Elevator floors={tower.floors} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
       {selected && <AgentPanel agent={selected} onClose={() => setSelectedId(null)} />}
     </div>
   );

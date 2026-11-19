@@ -6,11 +6,13 @@ import { floorLabel } from '../lib/useTower';
 interface Props {
   floors: Floor[];
   current: number | null;
+  hovered: number | null;
+  onHover: (i: number | null) => void;
   onGo: (i: number | null) => void;
 }
 
 /** Le panneau de l'ascenseur : du dernier étage au rez-de-chaussée. */
-export function Elevator({ floors, current, onGo }: Props) {
+export function Elevator({ floors, current, hovered, onHover, onGo }: Props) {
   const [open, setOpen] = useState(false);
   const activeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest' }); }, [current]);
@@ -34,7 +36,9 @@ export function Elevator({ floors, current, onGo }: Props) {
               <li key={f.id}>
                 <button
                   ref={i === current ? activeRef : undefined}
-                  className={`elevator__btn${i === current ? ' is-current' : ''}`}
+                  className={`elevator__btn${i === current ? ' is-current' : ''}${i === hovered ? ' is-hovered' : ''}`}
+                  onMouseEnter={() => onHover(i)}
+                  onMouseLeave={() => onHover(null)}
                   onClick={() => { onGo(i); setOpen(false); }}
                 >
                   <span className="elevator__num">{floorLabel(i)}</span>

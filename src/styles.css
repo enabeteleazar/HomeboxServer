@@ -52,20 +52,6 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 @keyframes pulse { 50% { opacity: 0.35; } }
 .app--floor .topbar { display: none; }
 
-/* Étiquettes d'étage sur la tour */
-.floor-tag {
-  transform: translate(-100%, -50%);
-  display: flex; align-items: center; gap: 8px;
-  padding: 3px 10px 3px 4px; margin-right: 10px;
-  white-space: nowrap; font-size: 12px;
-  background: rgba(15, 23, 42, 0.75); border: 1px solid var(--line); border-radius: 999px;
-  transition: background 0.15s, transform 0.15s;
-}
-.floor-tag.is-hovered { background: #1d4ed8; border-color: #93c5fd; }
-.floor-tag__num { min-width: 30px; text-align: center; font-weight: 700; font-size: 11px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 2px 6px; }
-.floor-tag__name { font-weight: 600; }
-.floor-tag__count { color: var(--muted); font-size: 11px; font-weight: 700; }
-
 /* En-tête d'étage */
 .floor-head {
   position: absolute; top: 16px; left: 16px; right: 290px;
@@ -125,7 +111,8 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   width: 100%; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 8px;
   padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; text-align: left;
 }
-.elevator__btn:hover { background: rgba(148, 163, 184, 0.1); }
+.elevator__btn:hover, .elevator__btn.is-hovered { background: rgba(148, 163, 184, 0.14); }
+.elevator__btn.is-hovered .elevator__num { border-color: #93c5fd; }
 .elevator__btn.is-current { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.5); }
 .elevator__num {
   display: grid; place-items: center; height: 26px; border-radius: 50%;
@@ -178,6 +165,4 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   .elevator__toggle::after { content: ' ▴'; }
   .elevator.is-open .elevator__toggle::after { content: ' ▾'; }
   .agent-panel { bottom: 80px; max-height: 45vh; }
-  .floor-tag { font-size: 11px; }
-  .floor-tag__name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
 }

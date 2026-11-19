@@ -2,7 +2,7 @@
 
 La tour de la société en 3D isométrique : **chaque étage est un projet** de `/srv/Projects`, et à chaque étage on voit **les agents Claude Code travailler à leur bureau**.
 
-- **Vue tour** : un étage par dossier de projet, le Hall (RDC) pour les sessions lancées à la racine. Une fenêtre allumée par agent présent.
+- **Vue tour** : un étage par dossier de projet, le Hall (RDC) pour les sessions lancées à la racine. Une fenêtre allumée par agent présent. Les noms des étages sont dans l’ascenseur : survoler un étage le met en évidence dans l’ascenseur, et inversement.
 - **Vue étage** : un bureau par session Claude Code. L'agent tape quand il travaille (le code défile sur son écran), lève la main quand il attend ta réponse, s'adosse avec un café en pause. La bulle dit ce qu'il fait (« Modifie App.tsx », « Lance les tests »…).
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût.
 - **Ascenseur** : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).

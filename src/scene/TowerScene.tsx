@@ -1,11 +1,8 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
 import { IsoRig } from './IsoRig';
 import * as THREE from 'three';
 import type { Floor, Tower } from '../types';
-import { STATUS_COLOR } from '../types';
-import { floorLabel } from '../lib/useTower';
 import { makeLabelTexture } from '../lib/textures';
 
 export const FLOOR_H = 1.25;
@@ -17,18 +14,18 @@ const TOWER_CAM: [number, number, number] = [30, 24, 30];
 interface Props {
   tower: Tower;
   onEnter: (index: number) => void;
+  hovered: number | null;
+  onHover: (index: number | null) => void;
 }
 
-export function TowerScene({ tower, onEnter }: Props) {
+export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
   const height = tower.floors.length * FLOOR_H;
-  const [hovered, setHovered] = useState<number | null>(null);
   return (
     <>
       <IsoRig
         center={[0, height / 2, 0]}
         offset={TOWER_CAM}
-        fit={(w, h) => Math.min(h / (height * 0.95 + 8), w / 22)}
-        shiftPx={{ mobile: 55 }}
+        fit={(w, h) => Math.min(h / (height * 0.95 + 8), w / 14)}
         minZoom={8}
         maxZoom={120}
         minPolar={Math.PI / 4}
@@ -42,7 +39,7 @@ export function TowerScene({ tower, onEnter }: Props) {
           floor={floor}
           index={i}
           hovered={hovered === i}
-          onHover={(h) => setHovered((cur) => (h ? i : cur === i ? null : cur))}
+          onHover={(h) => { if (h) onHover(i); else if (hovered === i) onHover(null); }}
           onEnter={() => onEnter(i)}
         />
       ))}
@@ -102,7 +99,6 @@ interface FloorProps {
 
 function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
   const y = index * FLOOR_H;
-  const working = floor.agents.filter((a) => a.status === 'working' || a.status === 'waiting').length;
   const glassColor = floor.isLobby ? '#475569' : hovered ? '#3b82f6' : '#2b4a9e';
 
   // Une fenêtre allumée par agent présent, couleur selon son état. Les autres restent sombres.
@@ -150,17 +146,6 @@ function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
         </mesh>
       ))}
       {floor.isLobby && <LobbyDoor />}
-      <Html position={[-W / 2 - 0.2, FLOOR_H / 2, D / 2]} center={false} zIndexRange={[10, 0]} style={{ pointerEvents: 'none' }}>
-        <div className={`floor-tag${hovered ? ' is-hovered' : ''}`}>
-          <span className="floor-tag__num">{floorLabel(index)}</span>
-          <span className="floor-tag__name">{floor.name}</span>
-          {floor.agents.length > 0 && (
-            <span className="floor-tag__count" style={{ color: working ? STATUS_COLOR.working : undefined }}>
-              {working > 0 ? `● ${working}` : floor.agents.length}
-            </span>
-          )}
-        </div>
-      </Html>
     </group>
   );
 }
