@@ -70,7 +70,7 @@ Dans l'autre sens, la tour est inscrite dans le registre (sous le nom `NexusTowe
 
 ### Santé du serveur au Hall
 
-Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en quatre pièces séparées par des cloisons vitrées :
+Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en quatre pièces séparées par des cloisons vitrées, chacune signalée par une plaque (pictogramme et nom) au-dessus de sa porte :
 - la **salle serveur**, au fond à gauche (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci, climatiseur) ;
 - la **salle de repos**, devant elle : tous les agents **en pause**, quel que soit leur étage, s'y retrouvent autour de la table, sur le canapé ou au comptoir de la cuisine (baby-foot, machine à café, frigo). Leur bureau reste vide à leur étage, avec la mention « En salle de repos ». Un clic sur un agent ouvre sa fiche, qui rappelle son étage ;
 - l'**accueil**, à droite : logo Devstream Solutions, banque d'accueil tenue par un **réceptionniste décoratif** (aucune session), ascenseurs et tableau du plan des étages. Les rares sessions du Hall qui travaillent s'assoient à côté du réceptionniste ;

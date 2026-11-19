@@ -91,6 +91,10 @@ export function LobbyScene({ floor, floors, health, resting, absent, selectedId,
       <Partition x={SPLIT} />
       <Reception x0={SPLIT} x1={right} workers={hallWorkers} floors={floors} seats={seats} selectedId={selectedId} onSelect={onSelect} onOpenDirectory={onOpenDirectory} />
       <LockerRoom x0={right - LOCKER_W} x1={right} absent={absent} selectedId={selectedId} onSelect={onSelect} />
+      {/* Signalétique : une plaque au-dessus de chaque porte (l'accueil a son logo) */}
+      <DoorSign position={[SPLIT - 1.4, 2.5, 0]} rotY={0} icon="server" text="Salle serveur" />
+      <DoorSign position={[SPLIT, 2.5, D / 2 - 2.6]} rotY={Math.PI / 2} icon="coffee" text="Salle de repos" />
+      <DoorSign position={[right - LOCKER_W, 2.5, LOCKER_Z0 + 2.2]} rotY={-Math.PI / 2} icon="locker" text="Vestiaire" />
     </>
   );
 }
@@ -712,6 +716,95 @@ function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
         );
       })}
       <Plant position={[x1 - 0.5, 0, D / 2 - 0.6]} />
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Signalétique des portes                                             */
+/* ------------------------------------------------------------------ */
+
+type SignIcon = 'server' | 'coffee' | 'locker';
+
+/** Pictogramme dessiné au trait (indépendant des polices d'emoji de l'appareil). */
+function drawIcon(ctx: CanvasRenderingContext2D, icon: SignIcon, x: number, y: number, s: number) {
+  ctx.strokeStyle = '#f8fafc';
+  ctx.fillStyle = '#f8fafc';
+  ctx.lineWidth = s * 0.08;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  if (icon === 'server') {
+    for (let k = 0; k < 3; k++) {
+      const yy = y + k * s * 0.34;
+      ctx.strokeRect(x, yy, s, s * 0.26);
+      ctx.beginPath();
+      ctx.arc(x + s * 0.8, yy + s * 0.13, s * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else if (icon === 'coffee') {
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.3);
+    ctx.lineTo(x + s * 0.08, y + s * 0.95);
+    ctx.lineTo(x + s * 0.62, y + s * 0.95);
+    ctx.lineTo(x + s * 0.7, y + s * 0.3);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x + s * 0.78, y + s * 0.58, s * 0.15, -Math.PI / 2, Math.PI / 2);
+    ctx.stroke();
+    for (const dx of [0.2, 0.42]) {
+      ctx.beginPath();
+      ctx.moveTo(x + s * dx, y + s * 0.18);
+      ctx.quadraticCurveTo(x + s * (dx + 0.08), y + s * 0.06, x + s * dx, y - s * 0.06);
+      ctx.stroke();
+    }
+  } else {
+    for (const dx of [0, 0.36, 0.72]) {
+      ctx.strokeRect(x + s * dx, y, s * 0.3, s);
+      ctx.beginPath();
+      ctx.moveTo(x + s * (dx + 0.08), y + s * 0.15);
+      ctx.lineTo(x + s * (dx + 0.22), y + s * 0.15);
+      ctx.stroke();
+    }
+  }
+}
+
+/**
+ * Plaque au-dessus d'une porte : pictogramme et nom, lisible des deux côtés de la cloison.
+ * rotY oriente la face avant ; la face arrière porte le même texte, dans le bon sens.
+ */
+function DoorSign({ position, rotY, icon, text }: { position: [number, number, number]; rotY: number; icon: SignIcon; text: string }) {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 640;
+    c.height = 160;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, c.width, c.height);
+    drawIcon(ctx, icon, 40, 42, 76);
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '600 58px system-ui, -apple-system, sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, 150, 82, 460);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }, [icon, text]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return (
+    <group position={position} rotation-y={rotY} scale={1.4}>
+      <RoundedBox args={[1.32, 0.36, 0.04]} radius={0.03} castShadow>
+        <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.35} />
+      </RoundedBox>
+      <mesh position-z={0.022}>
+        <planeGeometry args={[1.26, 0.315]} />
+        <meshBasicMaterial map={tex} />
+      </mesh>
+      <mesh position-z={-0.022} rotation-y={Math.PI}>
+        <planeGeometry args={[1.26, 0.315]} />
+        <meshBasicMaterial map={tex} />
+      </mesh>
     </group>
   );
 }
