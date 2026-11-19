@@ -869,7 +869,7 @@ function DirectoryStand({ position, floors, onOpen }: { position: [number, numbe
       const y = 150 + k * lh;
       ctx.fillStyle = '#2563eb';
       ctx.font = `700 ${Math.round(lh * 0.66)}px system-ui, -apple-system, sans-serif`;
-      ctx.fillText(floorLabel(i), 36, y);
+      ctx.fillText(floorLabel(i, f), 36, y);
       ctx.fillStyle = '#0f172a';
       ctx.font = `500 ${Math.round(lh * 0.66)}px system-ui, -apple-system, sans-serif`;
       ctx.fillText(f.name, 100, y, 380);

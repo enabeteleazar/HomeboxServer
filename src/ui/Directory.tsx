@@ -37,7 +37,7 @@ export function Directory({ floors, onGo, onClose }: Props) {
                 className={`directory__row${inactive ? ' is-inactive' : ''}`}
                 onClick={() => onGo(i)}
               >
-                <span className="directory__num">{floorLabel(i)}</span>
+                <span className="directory__num">{floorLabel(i, f)}</span>
                 <span className="directory__name">
                   {f.name}
                   {sub && <small>{sub}</small>}

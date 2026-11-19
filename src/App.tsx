@@ -4,6 +4,7 @@ import { useTower, floorLabel } from './lib/useTower';
 import { TowerScene } from './scene/TowerScene';
 import { FloorScene } from './scene/FloorScene';
 import { LobbyScene } from './scene/LobbyScene';
+import { DirectionScene } from './scene/DirectionScene';
 import { Elevator } from './ui/Elevator';
 import { Directory } from './ui/Directory';
 import { AgentPanel } from './ui/AgentPanel';
@@ -99,7 +100,11 @@ export function App() {
           floor.isLobby ? (
             <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} resting={resting} absent={absent} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
           ) : (
-            <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
+            floor.isDirection ? (
+              <DirectionScene key={floor.id} tower={tower} />
+            ) : (
+              <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
+            )
           )
         ) : (
           <TowerScene tower={tower} onEnterTower={() => goTo(0)} hovered={hoveredFloor} onHover={setHoveredFloor} />
@@ -112,7 +117,7 @@ export function App() {
         <header className="floor-head">
           <button className="btn" onClick={() => goTo(null)}>← La tour</button>
           <div className="floor-head__info">
-            <span className="floor-head__num">Étage {floorLabel(floorIndex)}</span>
+            <span className="floor-head__num">Étage {floorLabel(floorIndex, floor)}</span>
             <h2>{floor.name}</h2>
             <p>
               {floor.branch && <code>{floor.branch}</code>}
@@ -121,7 +126,7 @@ export function App() {
             <HomeboxBadges floor={floor} tower={tower} />
             <ProjectActions key={floor.id} floor={floor} tower={tower} />
           </div>
-          {floor.agents.length === 0 && !floor.isLobby && (
+          {floor.agents.length === 0 && !floor.isLobby && !floor.isDirection && (
             <p className="floor-head__empty">Personne à cet étage. Lance une session Claude Code dans <code>{floor.path}</code> pour y installer un agent.</p>
           )}
           {floor.totalAgents > floor.agents.length && (

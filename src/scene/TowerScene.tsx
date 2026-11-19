@@ -34,8 +34,10 @@ interface Props {
 }
 
 export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
-  const shown = tower.floors.slice(0, VISIBLE_FLOORS);
-  const height = shown.length * FLOOR_H;
+  const shown = tower.floors.filter((f) => !f.isDirection).slice(0, VISIBLE_FLOORS);
+  const direction = tower.floors.find((f) => f.isDirection);
+  // Le dernier étage, la Direction, est un penthouse en verre fumé au sommet.
+  const height = (shown.length + (direction ? 1 : 0)) * FLOOR_H;
   return (
     <>
       <IsoRig
@@ -66,8 +68,9 @@ export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
             onEnter={onEnterTower}
           />
         ))}
+        {direction && <Penthouse y={shown.length * FLOOR_H} onEnter={onEnterTower} />}
         <Roof y={height} />
-        <FacadeSign top={height} />
+        <FacadeSign top={shown.length * FLOOR_H} />
         <GlassElevator height={height} target={hovered !== null && hovered < shown.length ? hovered : null} />
         <Signage name={tower.name} />
       </group>
@@ -211,6 +214,36 @@ function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
       ))}
       <Mullions glassH={glassH} />
       {lobby && <Entrance />}
+    </group>
+  );
+}
+
+/** Penthouse de la Direction : verre fumé bronze, dalle et liseré dorés, légèrement en retrait. */
+function Penthouse({ y, onEnter }: { y: number; onEnter: () => void }) {
+  const glassH = FLOOR_H - 0.1;
+  return (
+    <group position-y={y} onClick={(e) => { e.stopPropagation(); onEnter(); }}>
+      <mesh position-y={0.05} castShadow receiveShadow>
+        <boxGeometry args={[W + 0.3, 0.1, D + 0.3]} />
+        <meshStandardMaterial color={SLAB} roughness={0.6} />
+      </mesh>
+      <mesh position-y={0.105}>
+        <boxGeometry args={[W + 0.32, 0.02, D + 0.32]} />
+        <meshStandardMaterial color="#c9a24a" metalness={0.8} roughness={0.25} />
+      </mesh>
+      <mesh position-y={0.05 + glassH / 2} castShadow>
+        <boxGeometry args={[W - 0.5, glassH, D - 0.5]} />
+        <meshStandardMaterial color="#6b5a45" metalness={0.4} roughness={0.1} emissive="#3b2f22" emissiveIntensity={0.15} />
+      </mesh>
+      {/* Terrasse : garde-corps vitré devant le retrait */}
+      <mesh position={[0, 0.35, D / 2 + 0.1]}>
+        <boxGeometry args={[W + 0.2, 0.4, 0.03]} />
+        <meshStandardMaterial color="#dbeafe" transparent opacity={0.5} roughness={0.05} />
+      </mesh>
+      <mesh position={[W / 2 + 0.1, 0.35, 0]}>
+        <boxGeometry args={[0.03, 0.4, D + 0.2]} />
+        <meshStandardMaterial color="#dbeafe" transparent opacity={0.5} roughness={0.05} />
+      </mesh>
     </group>
   );
 }

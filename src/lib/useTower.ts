@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { Tower } from '../types';
+import type { Floor, Tower } from '../types';
+import { DIRECTION_FLOOR } from '../types';
 
 const POLL_MS = 4000;
 
@@ -16,6 +17,7 @@ export function useTower() {
         const res = await fetch('/api/tower', { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = (await res.json()) as Tower;
+        data.floors.push(DIRECTION_FLOOR); // dernier étage : la direction
         if (alive) { setTower(data); setError(null); }
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : String(e));
@@ -42,4 +44,5 @@ export function timeAgo(iso: string, now = Date.now()) {
   return `il y a ${d} j`;
 }
 
-export const floorLabel = (index: number) => (index === 0 ? 'RDC' : String(index));
+export const floorLabel = (index: number, floor?: Floor | null) =>
+  floor?.isDirection ? 'DIR' : index === 0 ? 'RDC' : String(index);

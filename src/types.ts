@@ -39,6 +39,8 @@ export interface Floor {
   isLobby: boolean;
   /** L'étage de l'application elle-même : pas d'enseigne en ville. */
   isSelf: boolean;
+  /** Dernier étage : la direction (bureau du directeur et son assistant), ajouté côté client. */
+  isDirection?: boolean;
   branch: string | null;
   description: string | null;
   agents: Agent[];
@@ -109,3 +111,18 @@ export interface Activity {
   exitCode: number | null;
   output: string;
 }
+
+/** Le dernier étage, « Direction » : il n'est lié à aucun projet. */
+export const DIRECTION_FLOOR: Floor = {
+  id: '__direction__',
+  name: 'Direction',
+  path: '',
+  isLobby: false,
+  isSelf: false,
+  isDirection: true,
+  branch: null,
+  description: 'Le bureau du directeur et de son assistant.',
+  agents: [],
+  totalAgents: 0,
+  homebox: null,
+};

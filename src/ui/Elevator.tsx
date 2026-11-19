@@ -22,7 +22,7 @@ export function Elevator({ floors, health, current, hovered, onHover, onGo }: Pr
   return (
     <nav className={`elevator${open ? ' is-open' : ''}`} aria-label="Ascenseur">
       <button className="elevator__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        Ascenseur {current !== null ? `· ${floorLabel(current)}` : ''}
+        Ascenseur {current !== null ? `· ${floorLabel(current, floors[current])}` : ''}
       </button>
       <div className="elevator__shaft">
         {current !== null && (
@@ -43,7 +43,7 @@ export function Elevator({ floors, health, current, hovered, onHover, onGo }: Pr
                   onMouseLeave={() => onHover(null)}
                   onClick={() => { onGo(i); setOpen(false); }}
                 >
-                  <span className="elevator__num">{floorLabel(i)}</span>
+                  <span className="elevator__num">{floorLabel(i, f)}</span>
                   <span className="elevator__name">
                     {f.name}
                     {f.isLobby && health && (
