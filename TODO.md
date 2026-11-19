@@ -8,7 +8,7 @@
 - [x] Tests du parseur de sessions
 - [x] Service systemd utilisateur + accès extérieur via Tailscale (`deploy/`)
 
-- [x] Design futuriste de la tour : vrille, verre sombre, néons + bloom, anneau de scan, couronne holographique, esplanade en grille
+- [x] Tour au style campus tech épuré : verre clair, dalles blanches, ombres douces, pelouses, bassin, panneaux solaires, ascenseur vitré qui rejoint l'étage survolé ; interface claire sur la vue tour
 - [x] Intérieur futuriste : baie sur la ville la nuit, tableau holographique, écrans holographiques, colonnes hydroponiques, baie de serveurs, agents en combinaison à visière
 
 ## Idées pour la suite

@@ -19,7 +19,26 @@ button { font: inherit; color: inherit; }
 code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.app { position: fixed; inset: 0; }
+.app { position: fixed; inset: 0; color: var(--text); --chip: #1e293b; --on-accent: #0b1020; }
+.app--floor { background: radial-gradient(ellipse at 50% 110%, #1e1b4b 0%, #0b1020 45%, #03050c 100%); }
+
+/* Vue tour : thème clair et épuré, façon campus tech */
+.app:not(.app--floor) {
+  --panel: rgba(255, 255, 255, 0.82);
+  --panel-solid: #ffffff;
+  --line: rgba(15, 23, 42, 0.09);
+  --text: #0f172a;
+  --muted: #64748b;
+  --accent: #2563eb;
+  --working: #0891b2;
+  --chip: #f1f5f9;
+  --on-accent: #ffffff;
+  background: linear-gradient(180deg, #d6e6f5 0%, #eef3f8 55%, #e6ede8 100%);
+  color-scheme: light;
+}
+.app:not(.app--floor) .topbar h1 { background: none; color: #0f172a; text-shadow: none; letter-spacing: 0.2em; font-weight: 700; }
+.app:not(.app--floor) .elevator { box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08); }
+.app:not(.app--floor) .btn:hover:not(:disabled) { background: #f1f5f9; }
 .app canvas { touch-action: none; }
 
 .btn {
@@ -31,7 +50,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   backdrop-filter: blur(8px);
   transition: background 0.15s, border-color 0.15s;
 }
-.btn:hover:not(:disabled) { background: #1e293b; border-color: var(--accent); }
+.btn:hover:not(:disabled) { background: var(--chip); border-color: var(--accent); }
 .btn:disabled { opacity: 0.35; cursor: default; }
 .btn--icon { padding: 4px 9px; }
 
@@ -113,13 +132,13 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; text-align: left;
 }
 .elevator__btn:hover, .elevator__btn.is-hovered { background: rgba(148, 163, 184, 0.14); }
-.elevator__btn.is-hovered .elevator__num { border-color: #93c5fd; }
+.elevator__btn.is-hovered .elevator__num { border-color: var(--accent); }
 .elevator__btn.is-current { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.5); }
 .elevator__num {
   display: grid; place-items: center; height: 26px; border-radius: 50%;
-  font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: #1e293b;
+  font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: var(--chip);
 }
-.elevator__btn.is-current .elevator__num { background: var(--accent); color: #0b1020; border-color: var(--accent); }
+.elevator__btn.is-current .elevator__num { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
 .elevator__name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .elevator__dots { display: flex; gap: 3px; }
 .elevator__dots i { width: 7px; height: 7px; border-radius: 50%; }
