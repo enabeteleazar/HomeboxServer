@@ -45,7 +45,12 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
       />
       <fog attach="fog" args={['#e3edf5', 70, 140]} />
       <Lights height={height} />
-      <City />
+      <City
+        projects={tower.floors.map((floor, index) => ({ floor, index })).filter((p) => !p.floor.isLobby)}
+        hovered={hovered}
+        onHover={onHover}
+        onEnter={onEnter}
+      />
       <Campus />
       <group position-y={0.12}>
         {tower.floors.map((floor, i) => (

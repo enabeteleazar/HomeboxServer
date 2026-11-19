@@ -11,6 +11,7 @@
 - [x] Tour au style campus tech épuré : verre clair, dalles blanches, ombres douces, pelouses, bassin, panneaux solaires, ascenseur vitré qui rejoint l'étage survolé ; interface claire sur la vue tour
 - [x] Intérieur épuré : parquet clair, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural du projet, plantes, coin café
 - [x] Ville tech autour de la tour : rond-point, avenues, îlots de bureaux, dômes, parcs, parkings, voitures qui circulent (sans logos de marques réelles)
+- [x] Enseignes des projets sur les toits voisins : nom, activité, survol synchronisé avec l'ascenseur, clic → étage du projet
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

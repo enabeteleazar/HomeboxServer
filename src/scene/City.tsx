@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { Floor } from '../types';
+import { STATUS_COLOR } from '../types';
 
 const RING_IN = 11.8;
 const RING_OUT = 14;
@@ -348,12 +350,139 @@ function Traffic() {
   );
 }
 
-export function City() {
+/* ------------------------------------------------------------------ */
+/* Enseignes des projets sur les toits                                 */
+/* ------------------------------------------------------------------ */
+
+const SIGN_COLORS = ['#2563eb', '#0891b2', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#ca8a04', '#dc2626'];
+
+function hashColor(name: string) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return SIGN_COLORS[h % SIGN_COLORS.length];
+}
+
+const roofHeight = (lot: Lot) => lot.floors * FLOOR_H + 0.05;
+
+/** Choisit un immeuble par projet : les plus proches de la tour, répartis tout autour. */
+function assignSigns(lots: Lot[], count: number) {
+  const candidates = lots
+    .filter((l) => l.kind === 'office' || l.kind === 'glass' || l.kind === 'campus')
+    // Pas derrière la tour vue de la caméra (qui regarde depuis +x +z)
+    .filter((l) => !(l.x + l.z < 0 && Math.abs(l.x - l.z) < 14))
+    .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
+    .slice(0, count);
+  // Ordre angulaire : les étages se suivent en tournant autour de la tour.
+  return candidates.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+}
+
+interface SignProps {
+  lot: Lot;
+  floor: Floor;
+  hovered: boolean;
+  onHover: (h: boolean) => void;
+  onEnter: () => void;
+}
+
+/** Panneau blanc sur deux pieds, tourné vers la caméra : nom du projet et activité. */
+function RoofSign({ lot, floor, hovered, onHover, onEnter }: SignProps) {
+  const accent = hashColor(floor.name);
+  const working = floor.agents.filter((a) => a.status === 'working' || a.status === 'waiting').length;
+  const present = floor.agents.filter((a) => a.status !== 'away').length;
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 380;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = accent;
+    ctx.fillRect(0, 0, 28, c.height);
+    ctx.fillStyle = '#0f172a';
+    ctx.textBaseline = 'alphabetic';
+    let size = 130;
+    ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
+    while (ctx.measureText(floor.name).width > 900 && size > 40) {
+      size -= 4;
+      ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
+    }
+    ctx.fillText(floor.name, 70, 185);
+    // Ligne d'activité
+    ctx.font = '600 76px system-ui, -apple-system, sans-serif';
+    const dot = working ? STATUS_COLOR.working : present ? STATUS_COLOR.idle : '#cbd5e1';
+    ctx.fillStyle = dot;
+    ctx.beginPath();
+    ctx.arc(96, 292, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#64748b';
+    const label = working ? `${working} au travail` : present ? `${present} en pause` : 'calme';
+    ctx.fillText(label, 140, 318);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    return t;
+  }, [floor.name, accent, working, present]);
+  useEffect(() => () => tex.dispose(), [tex]);
+
+  const y = roofHeight(lot);
+  const w = Math.min(4.2, Math.max(3, lot.w));
+  const h = w * 0.37;
+  return (
+    <group
+      position={[lot.x, y, lot.z]}
+      rotation-y={Math.PI / 4}
+      scale={hovered ? 1.08 : 1}
+      onPointerOver={(e) => { e.stopPropagation(); onHover(true); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { onHover(false); document.body.style.cursor = ''; }}
+      onClick={(e) => { e.stopPropagation(); onEnter(); }}
+    >
+      {[-w * 0.32, w * 0.32].map((x) => (
+        <mesh key={x} position={[x, 0.3, -0.05]} castShadow>
+          <boxGeometry args={[0.06, 0.6, 0.06]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.4} />
+        </mesh>
+      ))}
+      <mesh position-y={0.6 + h / 2} castShadow>
+        <boxGeometry args={[w + 0.08, h + 0.08, 0.06]} />
+        <meshStandardMaterial color={hovered ? accent : '#e2e8f0'} />
+      </mesh>
+      <mesh position={[0, 0.6 + h / 2, 0.032]}>
+        <planeGeometry args={[w, h]} />
+        <meshBasicMaterial map={tex} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+interface CityProps {
+  /** Étages-projets (hors Hall), avec leur index dans la tour. */
+  projects: { floor: Floor; index: number }[];
+  hovered: number | null;
+  onHover: (index: number | null) => void;
+  onEnter: (index: number) => void;
+}
+
+export function City({ projects, hovered, onHover, onEnter }: CityProps) {
   const lots = useMemo(planLots, []);
+  const signLots = useMemo(() => assignSigns(lots, projects.length), [lots, projects.length]);
   return (
     <group>
       <Roads />
       {lots.map((lot, i) => <LotView key={`${lot.x},${lot.z}`} lot={lot} i={i} />)}
+      {signLots.map((lot, k) => {
+        const p = projects[k];
+        if (!p) return null;
+        return (
+          <RoofSign
+            key={p.floor.id}
+            lot={lot}
+            floor={p.floor}
+            hovered={hovered === p.index}
+            onHover={(h) => { if (h) onHover(p.index); else if (hovered === p.index) onHover(null); }}
+            onEnter={() => onEnter(p.index)}
+          />
+        );
+      })}
       <Traffic />
     </group>
   );
