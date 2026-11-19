@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import type { AgentLaunch, Floor } from '../types';
+import type { Agent, AgentLaunch, Floor } from '../types';
 import { timeAgo } from '../lib/useTower';
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+export async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Tower-Action': '1' },
@@ -15,11 +15,11 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 /** Lancements affichés : ceux du serveur (rafraîchis toutes les 4 s), complétés par les changements locaux récents. */
 function mergeLaunches(server: AgentLaunch[], local: Record<string, AgentLaunch>): AgentLaunch[] {
-  const byId = new Map(server.map((l) => [l.sessionId, l]));
+  const byId = new Map(server.map((l) => [l.id, l]));
   for (const l of Object.values(local)) {
-    const known = byId.get(l.sessionId);
+    const known = byId.get(l.id);
     // Un arrêt ou un lancement local prime tant que le serveur ne l'a pas encore pris en compte.
-    if (!known || (known.status === 'running' && l.status !== 'running')) byId.set(l.sessionId, l);
+    if (!known || (known.status === 'running' && l.status !== 'running')) byId.set(l.id, l);
   }
   return [...byId.values()].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
 }
@@ -41,7 +41,7 @@ function LaunchRow({ launch, onStop }: { launch: AgentLaunch; onStop: (l: AgentL
       {!running && (launch.result || launch.error) && (
         <button className="link-btn" onClick={() => setShowResult((v) => !v)}>{showResult ? 'Masquer' : 'Voir la réponse'}</button>
       )}
-      <span className="actions__prompt" title={launch.prompt}>« {launch.prompt} »</span>
+      <span className="actions__prompt" title={launch.prompt}>{launch.resumed && <em>Reprise · </em>}« {launch.prompt} »</span>
       {showResult && <pre className="actions__output">{launch.result ?? launch.error}</pre>}
     </div>
   );
@@ -53,7 +53,11 @@ function LaunchRow({ launch, onStop }: { launch: AgentLaunch; onStop: (l: AgentL
  * Plusieurs agents peuvent travailler en même temps au même étage, dans la limite fixée par le serveur.
  */
 export function LaunchAgent({ floor }: { floor: Floor }) {
-  const [open, setOpen] = useState(false);
+  // Formulaire ouvert : nouvel agent, ou agent en pause à remettre au travail (reprise de sa session).
+  const [target, setTarget] = useState<'new' | Agent | null>(null);
+  const open = target !== null;
+  const resuming = target !== null && target !== 'new' ? target : null;
+  const setOpen = (v: boolean) => { if (!v) setTarget(null); };
   const [prompt, setPrompt] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,18 +72,21 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
   const finished = launches.filter((l) => l.status !== 'running');
   const visible = [...running, ...(showAll ? finished : finished.slice(0, 1))];
 
-  const remember = (l: AgentLaunch) => setLocal((prev) => ({ ...prev, [l.sessionId]: l }));
+  const remember = (l: AgentLaunch) => setLocal((prev) => ({ ...prev, [l.id]: l }));
+  // Agents en pause (ou absents) de l'étage : on peut les remettre au travail sans créer de nouvel agent.
+  const paused = floor.agents.filter((a) => (a.status === 'idle' || a.status === 'away') && !running.some((l) => l.sessionId === a.id));
 
   const submit = async () => {
     if (!prompt.trim()) return;
     const others = running.length
       ? `\n\n${running.length} autre${running.length > 1 ? 's' : ''} agent${running.length > 1 ? 's' : ''} déjà au travail à cet étage : ils peuvent modifier les mêmes fichiers en même temps.`
       : '';
-    if (!window.confirm(`Lancer un agent sur ${floor.name} ?\n\nIl aura tous les droits : modifier les fichiers, lancer des commandes (tests, installation), committer et pousser sur GitHub, accéder au web. Coût plafonné.${others}`)) return;
+    const who = resuming ? `Remettre ${resuming.name} au travail` : 'Lancer un agent';
+    if (!window.confirm(`${who} sur ${floor.name} ?\n\nIl aura tous les droits : modifier les fichiers, lancer des commandes (tests, installation), committer et pousser sur GitHub, accéder au web. Coût plafonné.${others}`)) return;
     setBusy(true);
     setError(null);
     try {
-      remember(await post<AgentLaunch>(base, { prompt }));
+      remember(await post<AgentLaunch>(resuming ? `/api/agents/${resuming.id}/resume` : base, { prompt }));
       setOpen(false);
       setPrompt('');
     } catch (e) {
@@ -105,7 +112,7 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
           className="btn btn--sm btn--primary"
           disabled={full}
           title={full ? `Déjà ${limit} agents au travail à cet étage (maximum)` : undefined}
-          onClick={() => { setError(null); setOpen(true); }}
+          onClick={() => { setError(null); setTarget('new'); }}
         >
           + Nouvel agent
         </button>
@@ -113,10 +120,26 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
           <span className="launches__count">{running.length} / {limit} au travail</span>
         )}
       </div>
+      {paused.length > 0 && (
+        <div className="actions__row paused-agents">
+          <span className="paused-agents__label">En pause :</span>
+          {paused.map((a) => (
+            <button
+              key={a.id}
+              className="btn btn--sm paused-agents__btn"
+              disabled={full}
+              title={full ? `Déjà ${limit} agents au travail à cet étage (maximum)` : `${a.title ?? a.name} — lui donner une nouvelle consigne (il garde le contexte de sa session)`}
+              onClick={() => { setError(null); setTarget(a); }}
+            >
+              <i style={{ background: a.color }} />▶ {a.name}
+            </button>
+          ))}
+        </div>
+      )}
       {error && !open && <p className="actions__error">{error}</p>}
       {visible.length > 0 && (
         <div className="launches">
-          {visible.map((l) => <LaunchRow key={l.sessionId} launch={l} onStop={stop} />)}
+          {visible.map((l) => <LaunchRow key={l.id} launch={l} onStop={stop} />)}
           {finished.length > 1 && (
             <button className="link-btn launches__more" onClick={() => setShowAll((v) => !v)}>
               {showAll ? 'Masquer les agents terminés' : `Voir les ${finished.length} agents terminés`}
@@ -127,13 +150,20 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
 
       {open && (
         <div className="modal-backdrop" onClick={() => !busy && setOpen(false)}>
-          <section className="launch" role="dialog" aria-modal="true" aria-label="Nouvel agent" onClick={(e) => e.stopPropagation()}>
+          <section className="launch" role="dialog" aria-modal="true" aria-label={resuming ? 'Remettre au travail' : 'Nouvel agent'} onClick={(e) => e.stopPropagation()}>
             <header className="launch__head">
-              <strong>Nouvel agent · {floor.name}</strong>
+              <strong>{resuming ? `Remettre ${resuming.name} au travail` : 'Nouvel agent'} · {floor.name}</strong>
               <button className="btn btn--icon" onClick={() => setOpen(false)} aria-label="Fermer" disabled={busy}>✕</button>
             </header>
             <div className="launch__body">
-              <label htmlFor="launch-prompt">Que doit faire l'agent ?</label>
+              {resuming && (
+                <p className="launch__resume">
+                  {resuming.title && <><strong>{resuming.title}</strong><br /></>}
+                  L'agent reprend sa session : il se souvient de ce qu'il a déjà fait.
+                  {resuming.lastPrompt && <><br /><em>Dernière demande : « {resuming.lastPrompt.slice(0, 160)}{resuming.lastPrompt.length > 160 ? '…' : ''} »</em></>}
+                </p>
+              )}
+              <label htmlFor="launch-prompt">{resuming ? 'Que doit-il faire maintenant ?' : "Que doit faire l'agent ?"}</label>
               <textarea
                 id="launch-prompt"
                 autoFocus
@@ -156,7 +186,7 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
               <div className="launch__foot">
                 <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Annuler</button>
                 <button className="btn btn--primary" onClick={submit} disabled={busy || !prompt.trim()}>
-                  {busy ? 'Lancement…' : "Lancer l'agent"}
+                  {busy ? 'Lancement…' : resuming ? 'Remettre au travail' : "Lancer l'agent"}
                 </button>
               </div>
             </div>

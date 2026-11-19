@@ -14,8 +14,6 @@ const W = 6;
 const D = 6;
 const MULLIONS = 8; // montants verticaux par façade
 const TOWER_CAM: [number, number, number] = [30, 24, 30];
-/** La tour est dessinée sur 10 étages ; les projets suivants restent accessibles par l'ascenseur et leur enseigne. */
-export const VISIBLE_FLOORS = 10;
 
 // Palette claire, façon campus tech
 const SLAB = '#f8fafc';
@@ -34,7 +32,8 @@ interface Props {
 }
 
 export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
-  const shown = tower.floors.filter((f) => !f.isDirection).slice(0, VISIBLE_FLOORS);
+  // Taille réelle : un projet = un étage.
+  const shown = tower.floors.filter((f) => !f.isDirection);
   const direction = tower.floors.find((f) => f.isDirection);
   // Le dernier étage, la Direction, est un penthouse en verre fumé au sommet.
   const height = (shown.length + (direction ? 1 : 0)) * FLOOR_H;

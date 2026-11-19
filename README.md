@@ -4,8 +4,8 @@ _Dossier, service et dépôt gardent leur nom technique : `NexusTower`, `nexus-t
 
 La tour de la société en 3D isométrique : **chaque étage est un projet** de `/srv/Projects`, et à chaque étage on voit **les agents Claude Code travailler à leur bureau**.
 
-- **Vue tour** : la tour est dessinée sur 10 étages (le Hall au RDC, puis les premiers projets) ; tous les projets restent accessibles depuis le plan des étages du Hall. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'enseigne « DEVSTREAM SOLUTIONS » en lettres pleines est fixée en haut de la façade avant. L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville compacte (48 îlots serrés autour du campus, quatre avenues : bureaux, tours de verre, campus bas, dômes, parcs), sans terrain vide, enseignes ni circulation. Pas d'ascenseur ni de panneau sur cette vue : la tour occupe tout l'écran.
-- **Vue étage** : la pièce est cadrée sous l'en-tête (nom, statut, boutons d'action), pour que les boutons ne la masquent pas.  un open space clair (parquet, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural avec le projet et sa branche, coin café) avec un bureau par session Claude Code. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
+- **Vue tour** : la tour est dessinée à sa taille réelle : un projet = un étage (le Hall au RDC, la Direction au sommet). Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'enseigne « DEVSTREAM SOLUTIONS » en lettres pleines est fixée en haut de la façade avant. L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville compacte (48 îlots serrés autour du campus, quatre avenues : bureaux, tours de verre, campus bas, dômes, parcs), sans terrain vide, enseignes ni circulation. Pas d'ascenseur ni de panneau sur cette vue : la tour occupe tout l'écran.
+- **Vue étage** : la pièce est cadrée sous l'en-tête (nom, statut, boutons d'action), pour que les boutons ne la masquent pas.  un open space clair (parquet, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural avec le projet et sa branche, coin café) avec toujours 6 bureaux (3 × 2) : 6 agents au plus par étage, les plus actifs d'abord. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût.
 - **Direction** (dernier étage, « DIR ») : un penthouse en verre fumé bronze au sommet de la tour. À l'intérieur, l'antichambre de l'assistant (bureau, fauteuils d'attente, « DIRECTION » en lettres dorées) et, derrière une cloison vitrée, le bureau du directeur : grand bureau en noyer, fauteuil en cuir, fauteuils visiteurs, bibliothèque, coin salon chesterfield, globe, baie panoramique, et un écran de pilotage (projets, agents au travail / en pause / au vestiaire, services en ligne, état du serveur). Directeur et assistant sont décoratifs ; l'étage n'est lié à aucun projet.
 - **Entrée par le Hall** : cliquer sur la tour mène toujours au Hall (RDC). Il n'y a pas d'ascenseur affiché au Hall : un **tableau d'orientation** sur pied, à côté des portes d'ascenseur (voyant bleu qui pulse), ouvre au clic la fenêtre du **plan des étages** (statut, activité, point ambre si un agent attend ta réponse ; un clic ouvre l'étage ; ✕, Échap ou clic à côté pour fermer).
@@ -106,11 +106,13 @@ Limites : c'est une estimation au tarif API (avec un abonnement Claude, ce n'est
 | `PORT` | `8791` |
 | `HOST` | `127.0.0.1` |
 | `MAX_AGE_DAYS` | `30` (sessions plus anciennes masquées) |
-| `MAX_AGENTS_PER_FLOOR` | `12` |
+| `MAX_AGENTS_PER_FLOOR` | `6` (un étage = 6 bureaux, 6 au plus) |
+| `MAX_AGENTS_IN_LOBBY` | `12` |
 | `TOWER_NAME` | `Devstream Solutions` |
 | `CLAUDE_BIN` | `~/.local/bin/claude` |
 | `AGENT_MAX_BUDGET_USD` | `2` |
 | `AGENT_MAX_MINUTES` | `30` |
+| `AGENT_MAX_PER_FLOOR` | `6` (6 au plus) |
 | `HOMEBOX_API` | `http://127.0.0.1:5199/api/v1` |
 | `HOMEBOX_ENV_FILE` | `/srv/.env` (pour lire `DASHBOARD_API_TOKEN`) |
 | `HOMEBOX_DASHBOARD_URL` | `http://<hôte de la page>:5199` (liens vers les fiches) |

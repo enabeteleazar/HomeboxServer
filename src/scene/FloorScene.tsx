@@ -9,7 +9,9 @@ import { makeCodeTexture, makeHillsTexture } from '../lib/textures';
 
 const DESK_DX = 3;
 const DESK_DZ = 3.2;
-const MIN_DESKS = 4;
+/** Chaque étage compte toujours 6 bureaux (3 × 2) : 6 agents au plus. */
+const DESKS = 6;
+const COLS = 3;
 const WALL_H = 2.8;
 const ROOM_CAM: [number, number, number] = [14, 14, 14];
 
@@ -30,9 +32,7 @@ interface Props {
 
 export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
   const lit = isFloorLit(floor);
-  const n = floor.agents.length;
-  const COLS = n <= 4 ? 2 : n <= 9 ? 3 : 4;
-  const desks = Math.max(MIN_DESKS, Math.ceil(n / COLS) * COLS);
+  const desks = DESKS;
   const rows = Math.ceil(desks / COLS);
   const roomW = COLS * DESK_DX + 2.5;
   const roomD = rows * DESK_DZ + 3;
@@ -44,7 +44,7 @@ export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
         const r = Math.floor(i / COLS);
         return [(c - (COLS - 1) / 2) * DESK_DX, 0, (r - (rows - 1) / 2) * DESK_DZ + 0.8] as [number, number, number];
       }),
-    [desks, rows, COLS],
+    [desks, rows],
   );
 
   return (

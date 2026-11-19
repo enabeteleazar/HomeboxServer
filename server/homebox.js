@@ -157,6 +157,24 @@ export async function runProjectAction(name, action) {
   return { status: res.status, body: toActivity(res.body) };
 }
 
+/** Statuts que la tour peut poser (interrupteur « actif / en pause » de chaque étage). */
+export const TOWER_STATUSES = ['active', 'paused'];
+
+/** Change le statut d'un projet dans le registre HomeboxServer. */
+export async function setProjectStatus(name, status) {
+  if (!TOWER_STATUSES.includes(status)) return { status: 422, body: { error: `Statut non autorisé depuis la tour : ${status}` } };
+  const hb = await loadHomebox();
+  const known = [...hb.byPath.values()].some((p) => p.name === name);
+  if (!known) return { status: 404, body: { error: `Projet inconnu du registre : ${name}` } };
+  const res = await homeboxFetch(`/projects/${encodeURIComponent(name)}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
+  if (res.status >= 400) return { status: res.status, body: { error: errorOf(res.body, res.status) } };
+  invalidateHomebox();
+  return { status: 200, body: { name, status: res.body?.status ?? status } };
+}
+
 /** Suit une activité ; quand elle est terminée, le registre est relu au prochain appel. */
 export async function getActivity(id) {
   const res = await homeboxFetch(`/activity/${id}`);

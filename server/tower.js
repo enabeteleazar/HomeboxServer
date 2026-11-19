@@ -16,7 +16,10 @@ export const config = {
   claudeDir: process.env.CLAUDE_PROJECTS_DIR ?? path.join(os.homedir(), '.claude', 'projects'),
   // Sessions plus anciennes que ça : on ne les affiche pas.
   maxAgeDays: Number(process.env.MAX_AGE_DAYS ?? 30),
-  maxAgentsPerFloor: Number(process.env.MAX_AGENTS_PER_FLOOR ?? 12),
+  // Un étage compte 6 bureaux : 6 agents affichés au plus (les plus actifs d'abord).
+  maxAgentsPerFloor: Math.min(6, Number(process.env.MAX_AGENTS_PER_FLOOR ?? 6)),
+  // Le Hall n'a pas de bureaux : il peut accueillir plus de monde.
+  maxAgentsInLobby: Number(process.env.MAX_AGENTS_IN_LOBBY ?? 12),
 };
 
 const TAIL_BYTES = 512 * 1024;
@@ -169,6 +172,31 @@ async function loadSession(file) {
   return agent;
 }
 
+/**
+ * Retrouve une session Claude Code par son identifiant, avec le dossier où la reprendre
+ * (celui où elle a été lancée : `claude --resume` cherche la session d'après le dossier courant)
+ * et son étage. Renvoie null si elle n'existe pas.
+ */
+export async function findSession(sessionId) {
+  if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return null;
+  let dirs;
+  try { dirs = await fs.readdir(config.claudeDir, { withFileTypes: true }); } catch { return null; }
+  for (const d of dirs) {
+    if (!d.isDirectory()) continue;
+    const file = path.join(config.claudeDir, d.name, `${sessionId}.jsonl`);
+    try { await fs.access(file); } catch { continue; }
+    const agent = await loadSession(file);
+    const root = config.projectsRoot;
+    const projects = (await fs.readdir(root, { withFileTypes: true }))
+      .filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name);
+    // Dossier de lancement : un dossier de travail dont l'encodage donne le nom du dossier de sessions.
+    const launchCwd = [...agent.cwds, ...projects.map((p) => path.join(root, p)), root].find((c) => encodePath(c) === d.name) ?? null;
+    const project = agent.cwds.map((c) => projectOf(c, root, projects)).find(Boolean) ?? projectOf(launchCwd, root, projects);
+    return { agent, launchCwd, project };
+  }
+  return null;
+}
+
 async function listSessions(claudeProjectDir) {
   let entries;
   try { entries = await fs.readdir(claudeProjectDir, { withFileTypes: true }); } catch { return []; }
@@ -238,7 +266,7 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = nu
     /** Coût estimé (tarif API) : mois en cours et historique. */
     cost,
     launchLimit: launcherConfig.maxPerFloor,
-    agents: agents.slice(0, config.maxAgentsPerFloor).map(({ cwds: _cwds, ...a }) => a),
+    agents: agents.slice(0, isLobby ? config.maxAgentsInLobby : config.maxAgentsPerFloor).map(({ cwds: _cwds, ...a }) => a),
     totalAgents: agents.length,
   };
 }

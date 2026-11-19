@@ -34,7 +34,11 @@ export interface HomeboxInfo {
 
 /** Agent Claude Code lancé depuis la tour (permission « modifier le code »). */
 export interface AgentLaunch {
+  /** Identifiant du lancement (une même session peut être remise au travail plusieurs fois). */
+  id: string;
   sessionId: string;
+  /** Vrai si c'est un agent en pause remis au travail (reprise de sa session), pas un nouvel agent. */
+  resumed?: boolean;
   prompt: string;
   startedAt: string;
   finishedAt: string | null;

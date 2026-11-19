@@ -4,8 +4,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTower } from './tower.js';
-import { getActivity, runProjectAction } from './homebox.js';
-import { launchAgent, stopAgent, stopAll } from './launcher.js';
+import { getActivity, runProjectAction, setProjectStatus } from './homebox.js';
+import { launchAgent, resumeAgent, stopAgent, stopAll } from './launcher.js';
 
 const PORT = Number(process.env.PORT ?? 8791);
 // Par défaut on n'écoute qu'en local : l'API expose le contenu de tes prompts.
@@ -83,6 +83,22 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
+  // Interrupteur « actif / en pause » d'un étage : statut du projet dans le registre HomeboxServer.
+  const statusMatch = req.url?.match(/^\/api\/projects\/([^/?]+)\/status$/);
+  if (statusMatch && req.method === 'POST') {
+    if (req.headers['x-tower-action'] !== '1' || !String(req.headers['content-type']).startsWith('application/json')) {
+      sendJson(res, 403, { error: 'Requête refusée' });
+      return;
+    }
+    try {
+      const body = JSON.parse((await readBody(req, 2048)) || '{}');
+      const out = await setProjectStatus(decodeURIComponent(statusMatch[1]), String(body.status ?? ''));
+      sendJson(res, out.status, out.body);
+    } catch (err) {
+      sendJson(res, 502, { error: String(err.message ?? err) });
+    }
+    return;
+  }
   // Lancer / arrêter un agent Claude Code sur un projet (mêmes protections que les actions) :
   // POST …/agents (lancer), …/agents/<session>/stop (arrêter cet agent), …/agents/stop (arrêter tous ceux de l'étage).
   const agentMatch = req.url?.match(/^\/api\/projects\/([^/?]+)\/agents(?:\/([0-9a-f-]{36}))?(\/stop)?$/i);
@@ -95,6 +111,22 @@ const server = http.createServer(async (req, res) => {
       const name = decodeURIComponent(agentMatch[1]);
       const body = JSON.parse((await readBody(req, 16_384)) || '{}');
       const out = agentMatch[3] ? stopAgent(name, agentMatch[2]) : agentMatch[2] ? { status: 404, body: { error: 'Route inconnue' } } : await launchAgent(name, body.prompt);
+      sendJson(res, out.status, out.body);
+    } catch (err) {
+      sendJson(res, 400, { error: String(err.message ?? err) });
+    }
+    return;
+  }
+  // Remettre au travail un agent en pause (reprise de sa session) : POST /api/agents/<session>/resume { prompt }.
+  const resumeMatch = req.url?.match(/^\/api\/agents\/([0-9a-f-]{36})\/resume$/i);
+  if (resumeMatch && req.method === 'POST') {
+    if (req.headers['x-tower-action'] !== '1' || !String(req.headers['content-type']).startsWith('application/json')) {
+      sendJson(res, 403, { error: 'Requête refusée' });
+      return;
+    }
+    try {
+      const body = JSON.parse((await readBody(req, 16_384)) || '{}');
+      const out = await resumeAgent(resumeMatch[1], body.prompt);
       sendJson(res, out.status, out.body);
     } catch (err) {
       sendJson(res, 400, { error: String(err.message ?? err) });

@@ -6,15 +6,15 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { config } from './tower.js';
+import { config, findSession } from './tower.js';
 
 export const launcherConfig = {
   claudeBin: process.env.CLAUDE_BIN ?? path.join(os.homedir(), '.local', 'bin', 'claude'),
   maxBudgetUsd: Number(process.env.AGENT_MAX_BUDGET_USD ?? 2),
   maxMinutes: Number(process.env.AGENT_MAX_MINUTES ?? 30),
   maxPromptChars: 4000,
-  /** Agents lancés depuis la tour qui peuvent travailler en même temps au même étage. */
-  maxPerFloor: Number(process.env.AGENT_MAX_PER_FLOOR ?? 3),
+  /** Agents lancés depuis la tour qui peuvent travailler en même temps au même étage (un étage = 6 bureaux). */
+  maxPerFloor: Math.min(6, Number(process.env.AGENT_MAX_PER_FLOOR ?? 6)),
   /** Lancements gardés par étage (en cours + derniers terminés). */
   historyPerFloor: 10,
 };
@@ -36,11 +36,11 @@ export function agentEnv() {
   return { ...process.env, PNPM_HOME: pnpmHome, PATH: [...extra.filter((d) => !current.includes(d)), ...current].join(':') };
 }
 
-export function buildArgs(prompt, sessionId) {
+/** Arguments de `claude` : nouvelle session, ou reprise d'une session existante (`resume`). */
+export function buildArgs(prompt, sessionId, { resume = false } = {}) {
   return [
     '-p', prompt,
-    '--session-id', sessionId,
-    '--name', 'Agent lancé depuis la tour',
+    ...(resume ? ['--resume', sessionId] : ['--session-id', sessionId, '--name', 'Agent lancé depuis la tour']),
     '--permission-mode', 'dontAsk', // aucune question : tout ce qui n'est pas autorisé est refusé
     '--allowedTools', ...ALLOWED_TOOLS,
     ...(DISALLOWED_TOOLS.length ? ['--disallowedTools', ...DISALLOWED_TOOLS] : []),
@@ -50,10 +50,13 @@ export function buildArgs(prompt, sessionId) {
 }
 
 /** Lancements par projet, du plus récent au plus ancien (en cours et derniers terminés). */
-const launches = new Map(); // projet -> [{ sessionId, prompt, startedAt, status, result, error, child }]
+const launches = new Map(); // projet -> [{ id, sessionId, resumed, prompt, startedAt, status, result, error, child }]
 
 const publicView = (l) => l && {
+  /** Identifiant du lancement : une même session peut être relancée plusieurs fois. */
+  id: l.id,
   sessionId: l.sessionId,
+  resumed: l.resumed,
   prompt: l.prompt,
   startedAt: l.startedAt,
   finishedAt: l.finishedAt ?? null,
@@ -92,10 +95,39 @@ export async function launchAgent(name, rawPrompt) {
     return { status: 409, body: { error: `Déjà ${n} agent${n > 1 ? 's' : ''} lancé${n > 1 ? 's' : ''} depuis la tour au travail à cet étage (maximum ${n}). Attendez qu'un agent termine ou arrêtez-en un.` } };
   }
 
-  const sessionId = randomUUID();
+  return run(name, dir, prompt, randomUUID(), false);
+}
+
+/**
+ * Fait reprendre le travail à un agent en pause (session Claude Code existante, lancée depuis la tour ou à la main),
+ * sans créer de nouvel agent : `claude -p --resume`, dans le dossier où la session a été lancée.
+ */
+export async function resumeAgent(sessionId, rawPrompt) {
+  const prompt = String(rawPrompt ?? '').trim();
+  if (!prompt) return { status: 422, body: { error: 'La consigne est vide.' } };
+  if (prompt.length > launcherConfig.maxPromptChars) return { status: 422, body: { error: `Consigne trop longue (${launcherConfig.maxPromptChars} caractères au plus).` } };
+  const found = await findSession(sessionId);
+  if (!found) return { status: 404, body: { error: 'Session introuvable.' } };
+  const { agent, launchCwd, project } = found;
+  if (!project) return { status: 422, body: { error: "Cet agent ne travaille sur aucun projet : on ne peut le relancer que depuis un étage." } };
+  if (!launchCwd) return { status: 422, body: { error: 'Dossier de lancement de la session introuvable.' } };
+  if ((launches.get(project) ?? []).some((l) => l.sessionId === sessionId && l.status === 'running')) {
+    return { status: 409, body: { error: 'Cet agent est déjà au travail.' } };
+  }
+  if (agent.status === 'working' || agent.status === 'waiting') {
+    return { status: 409, body: { error: agent.status === 'working' ? 'Cet agent est déjà au travail (dans un terminal ?).' : 'Cet agent attend une réponse dans son terminal.' } };
+  }
+  if (runningCount(project) >= launcherConfig.maxPerFloor) {
+    const n = launcherConfig.maxPerFloor;
+    return { status: 409, body: { error: `Déjà ${n} agent${n > 1 ? 's' : ''} lancé${n > 1 ? 's' : ''} depuis la tour au travail à cet étage (maximum ${n}).` } };
+  }
+  return run(project, launchCwd, prompt, sessionId, true);
+}
+
+function run(name, dir, prompt, sessionId, resumed) {
   let child;
   try {
-    child = spawn(launcherConfig.claudeBin, buildArgs(prompt, sessionId), {
+    child = spawn(launcherConfig.claudeBin, buildArgs(prompt, sessionId, { resume: resumed }), {
       cwd: dir,
       env: agentEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -105,7 +137,7 @@ export async function launchAgent(name, rawPrompt) {
     return { status: 500, body: { error: `Impossible de lancer Claude Code : ${err.message}` } };
   }
 
-  const launch = { sessionId, prompt, startedAt: new Date().toISOString(), status: 'running', child };
+  const launch = { id: randomUUID(), sessionId, resumed, prompt, startedAt: new Date().toISOString(), status: 'running', child };
   // Le nouveau lancement en tête ; on ne garde que les plus récents, sans jamais oublier un agent en cours.
   const list = [launch, ...(launches.get(name) ?? [])];
   launches.set(name, list.filter((l, i) => i < launcherConfig.historyPerFloor || l.status === 'running'));
@@ -154,8 +186,8 @@ function stop(launch, reason) {
 export function stopAgent(name, sessionId) {
   const list = launches.get(name) ?? [];
   if (sessionId) {
-    const launch = list.find((l) => l.sessionId === sessionId);
-    if (!launch || launch.status !== 'running') return { status: 404, body: { error: 'Cet agent ne travaille plus.' } };
+    const launch = list.find((l) => l.sessionId === sessionId && l.status === 'running');
+    if (!launch) return { status: 404, body: { error: 'Cet agent ne travaille plus.' } };
     stop(launch, 'Arrêté depuis la tour');
     return { status: 200, body: publicView(launch) };
   }

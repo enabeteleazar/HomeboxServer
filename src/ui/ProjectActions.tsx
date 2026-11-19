@@ -50,7 +50,53 @@ async function postAction(project: string, action: ActionKey): Promise<Activity>
   return body as Activity;
 }
 
-const fmtDuration = (ms: number | null) => (ms === null ? '' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
+async function postStatus(project: string, status: 'active' | 'paused') {
+  const res = await fetch(`/api/projects/${encodeURIComponent(project)}/status`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Tower-Action': '1' },
+    body: JSON.stringify({ status }),
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error ?? `Erreur ${res.status}`);
+}
+
+/** Interrupteur « actif / en pause » : statut du projet dans le registre HomeboxServer. */
+function StatusToggle({ name, status, onError }: { name: string; status: string; onError: (e: string | null) => void }) {
+  // Statut demandé, affiché tant que la tour (relue toutes les 4 s) ne l'a pas encore reflété.
+  const [wanted, setWanted] = useState<'active' | 'paused' | null>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { if (wanted && status === wanted) setWanted(null); }, [status, wanted]);
+
+  const paused = (wanted ?? status) === 'paused';
+  const toggle = async () => {
+    const next = paused ? 'active' : 'paused';
+    onError(null);
+    setSaving(true);
+    try {
+      await postStatus(name, next);
+      setWanted(next);
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <button
+      className={`btn btn--sm status-toggle status-toggle--${paused ? 'paused' : 'active'}`}
+      role="switch"
+      aria-checked={!paused}
+      disabled={saving}
+      title={paused ? 'Projet en pause — cliquer pour le réactiver' : 'Projet actif — cliquer pour le mettre en pause'}
+      onClick={toggle}
+    >
+      <span className="status-toggle__track"><span className="status-toggle__knob" /></span>
+      {paused ? 'En pause' : 'Actif'}
+    </button>
+  );
+}
+
+const fmtDuration =(ms: number | null) => (ms === null ? '' : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
 
 /** Boutons d'action d'un étage (via HomeboxServer) et suivi de la dernière action lancée. */
 export function ProjectActions({ floor, tower }: { floor: Floor; tower: Tower }) {
@@ -102,6 +148,7 @@ export function ProjectActions({ floor, tower }: { floor: Floor; tower: Tower })
     <div className="actions">
       <LaunchAgent floor={floor} />
       <div className="actions__row">
+        <StatusToggle name={hb.name} status={hb.status} onError={setError} />
         {actions.map((a) => (
           <button
             key={a}
