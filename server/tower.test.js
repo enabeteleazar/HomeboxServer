@@ -67,3 +67,17 @@ test('toHomeboxInfo ne garde que les champs affichés', async () => {
   assert.equal(info.up, true);
   assert.equal('start' in info, false);
 });
+
+test('toHealth résume la vue d’ensemble', async () => {
+  const { toHealth } = await import('./homebox.js');
+  const h = toHealth({
+    level: 'crit', problems: 2,
+    status: { issues: ['Pare-feu UFW inactif'], backups: { directory: '/srv/backups' } },
+    tiles: [{ key: 'cpu', label: 'Processeur', level: 'ok', value: '13 %', note: 'charge 0.29', href: '/system', group: 'machine' }],
+  });
+  assert.equal(h.level, 'crit');
+  assert.deepEqual(h.issues, ['Pare-feu UFW inactif']);
+  assert.equal(h.tiles[0].value, '13 %');
+  assert.equal('href' in h.tiles[0], false);
+  assert.equal('backups' in h, false);
+});

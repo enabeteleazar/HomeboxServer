@@ -34,6 +34,8 @@ export interface Floor {
   name: string;
   path: string;
   isLobby: boolean;
+  /** L'étage de Nexus Tower lui-même : pas d'enseigne en ville. */
+  isSelf: boolean;
   branch: string | null;
   description: string | null;
   agents: Agent[];
@@ -41,10 +43,25 @@ export interface Floor {
   homebox: HomeboxInfo | null;
 }
 
+export type HealthLevel = 'ok' | 'warn' | 'crit' | 'off';
+
+/** Voyants de la vue d'ensemble HomeboxServer, affichés au Hall. */
+export interface ServerHealth {
+  level: HealthLevel;
+  problems: number;
+  issues: string[];
+  tiles: { key: string; label: string; level: HealthLevel; value: string; note: string | null; group: string | null }[];
+  generatedAt: string | null;
+}
+
+export const HEALTH_COLOR: Record<HealthLevel, string> = { ok: '#16a34a', warn: '#d97706', crit: '#dc2626', off: '#94a3b8' };
+export const HEALTH_LABEL: Record<HealthLevel, string> = { ok: 'Tout va bien', warn: 'À surveiller', crit: 'Problème', off: 'Inconnu' };
+
 export interface Tower {
   name: string;
   generatedAt: string;
   stats: { floors: number; agents: number; working: number };
+  health: ServerHealth | null;
   homebox: { connected: boolean; error: string | null; dashboardUrl: string | null };
   floors: Floor[]; // floors[0] = Hall (rez-de-chaussée), puis étages 1..N
 }

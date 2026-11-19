@@ -2,7 +2,7 @@
 
 La tour de la société en 3D isométrique : **chaque étage est un projet** de `/srv/Projects`, et à chaque étage on voit **les agents Claude Code travailler à leur bureau**.
 
-- **Vue tour** : la tour est dessinée sur 10 étages (le Hall au RDC, puis les premiers projets) ; tous les projets restent accessibles par l'ascenseur et par leur enseigne en ville. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville tech isométrique : avenues, bureaux, dômes, parcs, parkings et voitures qui circulent. Chaque projet a son enseigne sur le toit d'un immeuble voisin, avec son activité ; la toucher mène à son étage. Le cadrage d'ouverture est calculé pour montrer toutes les enseignes.
+- **Vue tour** : la tour est dessinée sur 10 étages (le Hall au RDC, puis les premiers projets) ; tous les projets restent accessibles par l'ascenseur et par leur enseigne en ville. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'enseigne « NEXUS » en lettres pleines couronne le toit. L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville tech isométrique : avenues, bureaux, dômes, parcs, parkings et voitures qui circulent. Chaque projet (sauf Nexus Tower lui-même, qui est la tour) a son enseigne sur le toit d'un immeuble voisin, avec son activité ; la toucher mène à son étage. Le cadrage d'ouverture est calculé pour montrer toutes les enseignes.
 - **Vue étage** : un open space clair (parquet, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural avec le projet et sa branche, coin café) avec un bureau par session Claude Code. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût.
 - **Ascenseur** : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).
@@ -46,6 +46,10 @@ La tour lit le registre du dashboard HomeboxServer (`GET /api/v1/projects`, port
 Le jeton de l'API (`DASHBOARD_API_TOKEN`) est relu dans `/srv/.env` à chaque appel, côté serveur uniquement : il n'est jamais envoyé au navigateur. Résultat mis en cache 15 s. Si le dashboard est injoignable, la tour s'affiche sans ces infos.
 
 Dans l'autre sens, Nexus Tower est inscrit dans le registre (type `custom`, port 8791) et le dashboard affiche un lien « Nexus Tower » dans son menu et « Voir l'étage » sur chaque fiche projet (`NEXUS_TOWER_URL` dans `/srv/.env`). Le lien direct vers un projet est `?projet=<nom>`.
+
+### Santé du serveur au Hall
+
+Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Ils sont visibles dans un panneau repliable (lisible sur mobile), sur l'écran mural du Hall et par une baie de serveurs dont les diodes prennent la couleur de l'état. L'ascenseur indique l'état du serveur à côté du RDC.
 
 ## Configuration
 

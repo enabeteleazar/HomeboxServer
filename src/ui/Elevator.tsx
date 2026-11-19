@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Floor } from '../types';
-import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
+import { HEALTH_COLOR, HEALTH_LABEL, PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
+import type { ServerHealth } from '../types';
 import { floorLabel } from '../lib/useTower';
 
 interface Props {
   floors: Floor[];
+  health: ServerHealth | null;
   current: number | null;
   hovered: number | null;
   onHover: (i: number | null) => void;
@@ -12,7 +14,7 @@ interface Props {
 }
 
 /** Le panneau de l'ascenseur : du dernier étage au rez-de-chaussée. */
-export function Elevator({ floors, current, hovered, onHover, onGo }: Props) {
+export function Elevator({ floors, health, current, hovered, onHover, onGo }: Props) {
   const [open, setOpen] = useState(false);
   const activeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest' }); }, [current]);
@@ -44,6 +46,11 @@ export function Elevator({ floors, current, hovered, onHover, onGo }: Props) {
                   <span className="elevator__num">{floorLabel(i)}</span>
                   <span className="elevator__name">
                     {f.name}
+                    {f.isLobby && health && (
+                      <small className="elevator__health" style={{ color: HEALTH_COLOR[health.level] }}>
+                        ● Serveur : {HEALTH_LABEL[health.level].toLowerCase()}
+                      </small>
+                    )}
                     {f.homebox && f.homebox.status !== 'active' && (
                       <small className={`elevator__status elevator__status--${f.homebox.status}`}>{PROJECT_STATUS_LABEL[f.homebox.status]}</small>
                     )}

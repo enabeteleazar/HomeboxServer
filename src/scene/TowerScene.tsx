@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox, Text3D, Center } from '@react-three/drei';
+import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
 import { City, CAMPUS_HALF, signBounds } from './City';
@@ -34,7 +35,7 @@ interface Props {
 export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
   const shown = tower.floors.slice(0, VISIBLE_FLOORS);
   const height = shown.length * FLOOR_H;
-  const projectCount = tower.floors.filter((f) => !f.isLobby).length;
+  const projectCount = tower.floors.filter((f) => !f.isLobby && !f.isSelf).length;
   // Cadrage : la tour et toutes les enseignes doivent tenir à l'écran dès l'ouverture.
   const frame = useMemo(() => {
     const b = signBounds(projectCount);
@@ -56,7 +57,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
       <fog attach="fog" args={['#e3edf5', 70, 140]} />
       <Lights height={height} />
       <City
-        projects={tower.floors.map((floor, index) => ({ floor, index })).filter((p) => !p.floor.isLobby)}
+        projects={tower.floors.map((floor, index) => ({ floor, index })).filter((p) => !p.floor.isLobby && !p.floor.isSelf)}
         hovered={hovered}
         onHover={onHover}
         onEnter={onEnter}
@@ -74,6 +75,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
           />
         ))}
         <Roof y={height} />
+        <NexusSign y={height} />
         <GlassElevator height={height} target={hovered !== null && hovered < shown.length ? hovered : null} />
         <Signage name={tower.name} />
       </group>
@@ -364,6 +366,38 @@ function Signage({ name }: { name: string }) {
         <planeGeometry args={[2.05, 0.52]} />
         <meshStandardMaterial map={tex} roughness={0.6} />
       </mesh>
+    </group>
+  );
+}
+
+/** Enseigne « NEXUS » en lettres pleines sur le toit, tournée vers la caméra. */
+function NexusSign({ y }: { y: number }) {
+  return (
+    // À l'arrière du toit (côté opposé à la caméra), surélevée au-dessus des panneaux solaires
+    <group position={[-1.3, y + 0.16, -1.3]} rotation-y={Math.PI / 4}>
+      {/* Poutre et pieds */}
+      <mesh position={[0, 0.62, 0.05]} castShadow>
+        <boxGeometry args={[5.6, 0.08, 0.14]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.6} roughness={0.3} />
+      </mesh>
+      {[-2.3, -0.8, 0.8, 2.3].map((x) => (
+        <mesh key={x} position={[x, 0.31, 0.05]} castShadow>
+          <boxGeometry args={[0.06, 0.62, 0.06]} />
+          <meshStandardMaterial color="#94a3b8" />
+        </mesh>
+      ))}
+      <Center position={[0, 1.3, 0]}>
+        <Text3D
+          font={fontBold as never}
+          size={1.15}
+          height={0.22}
+          letterSpacing={0.12}
+          curveSegments={3}
+        >
+          NEXUS
+          <meshStandardMaterial color="#1d4ed8" metalness={0.35} roughness={0.25} />
+        </Text3D>
+      </Center>
     </group>
   );
 }

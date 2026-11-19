@@ -3,7 +3,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { loadHomebox } from './homebox.js';
+import { fileURLToPath } from 'node:url';
+import { loadHomebox, loadServerHealth } from './homebox.js';
+
+/** Dossier de Nexus Tower lui-même : son étage existe, mais pas d'enseigne en ville (c'est la tour). */
+const SELF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 export const config = {
   projectsRoot: process.env.PROJECTS_ROOT ?? '/srv/Projects',
@@ -199,6 +203,7 @@ async function buildFloor({ id, name, dir, claudeDirs, isLobby = false, homebox 
     name,
     path: dir,
     isLobby,
+    isSelf: !isLobby && path.resolve(dir) === SELF_DIR,
     branch: isLobby ? null : await readBranch(dir),
     // La description du registre HomeboxServer prime sur celle du package.json.
     description: isLobby ? 'Le hall : les sessions lancées à la racine des projets.' : homebox?.description ?? await readDescription(dir),
@@ -235,7 +240,7 @@ export async function buildTower() {
     if (match) byProject.get(match.name).push(path.join(config.claudeDir, cd));
   }
 
-  const hb = await loadHomebox();
+  const [hb, health] = await Promise.all([loadHomebox(), loadServerHealth()]);
   const floors = await Promise.all([
     buildFloor({ id: '__lobby__', name: 'Hall', dir: root, claudeDirs: lobbyDirs, isLobby: true }),
     ...projects.map((p) => {
@@ -253,6 +258,7 @@ export async function buildTower() {
       agents: all.length,
       working: all.filter((a) => a.status === 'working' || a.status === 'waiting').length,
     },
+    health,
     homebox: { connected: hb.connected, error: hb.error, dashboardUrl: process.env.HOMEBOX_DASHBOARD_URL ?? null },
     floors,
   };

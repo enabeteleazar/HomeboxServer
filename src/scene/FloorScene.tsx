@@ -3,8 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
-import type { Agent, AgentStatus, Floor } from '../types';
-import { STATUS_COLOR } from '../types';
+import type { Agent, AgentStatus, Floor, ServerHealth } from '../types';
+import { HEALTH_COLOR, HEALTH_LABEL, STATUS_COLOR } from '../types';
 import { makeCodeTexture, makeHillsTexture } from '../lib/textures';
 
 const DESK_DX = 3;
@@ -22,11 +22,13 @@ const GREY = '#cbd5e1';
 
 interface Props {
   floor: Floor;
+  /** Santé du serveur, affichée au Hall. */
+  health: ServerHealth | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
 }
 
-export function FloorScene({ floor, selectedId, onSelect }: Props) {
+export function FloorScene({ floor, health, selectedId, onSelect }: Props) {
   const n = floor.agents.length;
   const COLS = n <= 4 ? 2 : n <= 9 ? 3 : 4;
   const desks = Math.max(MIN_DESKS, Math.ceil(n / COLS) * COLS);
@@ -68,7 +70,7 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
         shadow-camera-top={14}
         shadow-camera-bottom={-14}
       />
-      <Room w={roomW} d={roomD} floor={floor} />
+      <Room w={roomW} d={roomD} floor={floor} health={health} />
       {/* Clic dans le vide : on ferme la fiche de l'agent */}
       <mesh rotation-x={-Math.PI / 2} position-y={0.001} onClick={() => onSelect(null)} visible={false}>
         <planeGeometry args={[roomW, roomD]} />
@@ -90,7 +92,7 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
 /* La pièce                                                            */
 /* ------------------------------------------------------------------ */
 
-function Room({ w, d, floor }: { w: number; d: number; floor: Floor }) {
+function Room({ w, d, floor, health }: { w: number; d: number; floor: Floor; health: ServerHealth | null }) {
   const hills = useMemo(() => makeHillsTexture(floor.name.length * 13 + 7), [floor.name]);
   useEffect(() => () => hills.dispose(), [hills]);
   const active = floor.agents.filter((a) => a.status !== 'away').length;
@@ -128,7 +130,12 @@ function Room({ w, d, floor }: { w: number; d: number; floor: Floor }) {
         <boxGeometry args={[0.12, WALL_H, d]} />
         <meshStandardMaterial color={WALL} />
       </mesh>
-      <WallScreen position={[-w / 2 + 0.08, 1.6, 0]} floor={floor} active={active} />
+      {health ? (
+        <HealthWall position={[-w / 2 + 0.08, 1.6, 0]} health={health} />
+      ) : (
+        <WallScreen position={[-w / 2 + 0.08, 1.6, 0]} floor={floor} active={active} />
+      )}
+      {health && <ServerRack position={[w / 2 - 0.6, 0, d / 2 - 1.2]} health={health} />}
 
       <Plant position={[-w / 2 + 0.6, 0, -d / 2 + 0.6]} tall />
       <Plant position={[w / 2 - 0.6, 0, -d / 2 + 0.6]} />
@@ -179,6 +186,105 @@ function WallScreen({ position, floor, active }: { position: [number, number, nu
         <planeGeometry args={[3.18, 1.48]} />
         <meshBasicMaterial map={tex} />
       </mesh>
+    </group>
+  );
+}
+
+/** Écran mural du Hall : les voyants du serveur, dessinés comme la vue d'ensemble du dashboard. */
+function HealthWall({ position, health }: { position: [number, number, number]; health: ServerHealth }) {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 500;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    // En-tête : niveau global
+    ctx.fillStyle = HEALTH_COLOR[health.level];
+    ctx.fillRect(0, 0, c.width, 14);
+    ctx.beginPath();
+    ctx.arc(66, 72, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '700 50px system-ui, -apple-system, sans-serif';
+    ctx.fillText(`Serveur · ${HEALTH_LABEL[health.level]}`, 100, 90);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '500 30px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(health.problems ? `${health.problems} problème${health.problems > 1 ? 's' : ''}` : 'aucun problème', 980, 86);
+    ctx.textAlign = 'left';
+    // Grille des voyants : 3 colonnes
+    const cols = 3, cw = 310, ch = 64, x0 = 44, y0 = 130;
+    health.tiles.slice(0, 15).forEach((t, k) => {
+      const x = x0 + (k % cols) * cw, y = y0 + Math.floor(k / cols) * (ch + 10);
+      ctx.fillStyle = t.level === 'crit' ? '#fef2f2' : t.level === 'warn' ? '#fffbeb' : '#f1f5f9';
+      ctx.fillRect(x, y, cw - 14, ch);
+      ctx.fillStyle = HEALTH_COLOR[t.level];
+      ctx.beginPath();
+      ctx.arc(x + 20, y + ch / 2, 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 21px system-ui, -apple-system, sans-serif';
+      ctx.fillText(t.label, x + 40, y + 26, cw - 60);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 24px system-ui, -apple-system, sans-serif';
+      ctx.fillText(t.value, x + 40, y + 52, cw - 60);
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [health]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return (
+    <group position={position} rotation-y={Math.PI / 2}>
+      <RoundedBox args={[3.5, 1.75, 0.06]} radius={0.03} castShadow>
+        <meshStandardMaterial color="#1f2937" />
+      </RoundedBox>
+      <mesh position-z={0.035}>
+        <planeGeometry args={[3.38, 1.63]} />
+        <meshBasicMaterial map={tex} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Baie de serveurs du Hall : diodes à la couleur de l'état du serveur, qui clignotent s'il y a un souci. */
+function ServerRack({ position, health }: { position: [number, number, number]; health: ServerHealth }) {
+  const leds = useRef<THREE.InstancedMesh>(null);
+  const COUNT = 18;
+  const on = useMemo(() => new THREE.Color(HEALTH_COLOR[health.level]), [health.level]);
+  const ok = useMemo(() => new THREE.Color(HEALTH_COLOR.ok), []);
+  const dim = useMemo(() => new THREE.Color('#334155'), []);
+  useEffect(() => {
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < COUNT; i++) {
+      m.setPosition(-0.16 + (i % 3) * 0.08, 0.3 + Math.floor(i / 3) * 0.24, 0.256);
+      leds.current?.setMatrixAt(i, m);
+    }
+    if (leds.current) leds.current.instanceMatrix.needsUpdate = true;
+  }, []);
+  const acc = useRef(0);
+  useFrame((_, dt) => {
+    acc.current += dt;
+    if (!leds.current || acc.current < 0.35) return;
+    acc.current = 0;
+    for (let i = 0; i < COUNT; i++) {
+      // La première rangée montre le niveau global ; les autres, de l'activité « réseau ».
+      const color = i < 3 ? (health.level === 'ok' || Math.random() < 0.6 ? on : dim) : Math.random() < 0.7 ? ok : dim;
+      leds.current.setColorAt(i, color);
+    }
+    if (leds.current.instanceColor) leds.current.instanceColor.needsUpdate = true;
+  });
+  return (
+    <group position={position} rotation-y={-Math.PI / 2}>
+      <RoundedBox args={[0.6, 1.7, 0.5]} radius={0.03} position-y={0.85} castShadow receiveShadow>
+        <meshStandardMaterial color="#1f2937" roughness={0.5} />
+      </RoundedBox>
+      <instancedMesh ref={leds} args={[undefined, undefined, COUNT]}>
+        <boxGeometry args={[0.05, 0.03, 0.01]} />
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
     </group>
   );
 }

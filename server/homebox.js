@@ -62,3 +62,37 @@ export async function loadHomebox() {
   cache = { at: Date.now(), value };
   return value;
 }
+
+/** Ne garde des voyants que ce que le Hall affiche. */
+export function toHealth(o) {
+  return {
+    level: o.level ?? 'off',
+    problems: o.problems ?? 0,
+    issues: Array.isArray(o.status?.issues) ? o.status.issues.slice(0, 8) : [],
+    tiles: (o.tiles ?? []).map((t) => ({
+      key: t.key, label: t.label, level: t.level, value: t.value, note: t.note ?? null, group: t.group ?? null,
+    })),
+    generatedAt: o.status?.generated_at ?? null,
+  };
+}
+
+let healthCache = { at: 0, value: null };
+
+/** Santé du serveur (voyants de la vue d'ensemble HomeboxServer), ou null si injoignable. */
+export async function loadServerHealth() {
+  if (Date.now() - healthCache.at < 30_000) return healthCache.value;
+  let value = null;
+  try {
+    const token = await readToken();
+    const res = await fetch(`${homeboxConfig.api}/overview`, {
+      headers: { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    value = toHealth(await res.json());
+  } catch {
+    value = null;
+  }
+  healthCache = { at: Date.now(), value };
+  return value;
+}

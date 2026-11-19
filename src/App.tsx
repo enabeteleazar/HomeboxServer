@@ -7,6 +7,7 @@ import { Elevator } from './ui/Elevator';
 import { AgentPanel } from './ui/AgentPanel';
 import { TopBar } from './ui/TopBar';
 import { HomeboxBadges } from './ui/HomeboxBadges';
+import { HealthPanel } from './ui/HealthPanel';
 
 export function App() {
   const { tower, error } = useTower();
@@ -67,7 +68,7 @@ export function App() {
       <Canvas orthographic shadows camera={{ position: [30, 30, 30], zoom: 30, near: -200, far: 400 }} dpr={[1, 2]} gl={{ alpha: true }}>
         
         {floor ? (
-          <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
+          <FloorScene key={floor.id} floor={floor} health={floor.isLobby ? tower.health : null} selectedId={selectedId} onSelect={setSelectedId} />
         ) : (
           <TowerScene tower={tower} onEnter={goTo} hovered={hoveredFloor} onHover={setHoveredFloor} />
         )}
@@ -87,6 +88,7 @@ export function App() {
             </p>
             <HomeboxBadges floor={floor} tower={tower} />
           </div>
+          {floor.isLobby && tower.health && <HealthPanel health={tower.health} tower={tower} />}
           {floor.agents.length === 0 && (
             <p className="floor-head__empty">Personne à cet étage. Lance une session Claude Code dans <code>{floor.path}</code> pour y installer un agent.</p>
           )}
@@ -96,7 +98,7 @@ export function App() {
         </header>
       )}
 
-      <Elevator floors={tower.floors} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
+      <Elevator floors={tower.floors} health={tower.health} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
       {selected && <AgentPanel agent={selected} onClose={() => setSelectedId(null)} />}
     </div>
   );
