@@ -154,6 +154,9 @@ export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() 
     activity: clip(activity, 70),
     lastPrompt: clip(lastPrompt?.trim(), 280),
     lastMessage: clip(lastAssistant ? textOf(lastAssistant.message.content).trim() || null : null, 280),
+    // Versions complètes, servies à part (fiche de l'agent) : retirées de /api/tower.
+    lastPromptFull: clip(lastPrompt?.trim(), 50_000),
+    lastMessageFull: clip(lastAssistant ? textOf(lastAssistant.message.content).trim() || null : null, 50_000),
     model,
     branch,
     costUSD: cost,
@@ -162,6 +165,9 @@ export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() 
     cwds: cwds.slice(-12).reverse(),
   };
 }
+
+/** Demande et réponse complètes de chaque agent (fiche) : sessionId -> { lastPrompt, lastMessage }. */
+export const agentDetails = new Map();
 
 const sessionCache = new Map(); // fichier -> { key, agent }
 
@@ -173,6 +179,7 @@ async function loadSession(file) {
   if (cached && cached.key === key && Date.now() - cached.at < 30_000) return cached.agent;
   const events = await readTailLines(file, st.size);
   const agent = summarizeSession(events, { sessionId: path.basename(file, '.jsonl'), mtimeMs: st.mtimeMs });
+  agentDetails.set(agent.id, { lastPrompt: agent.lastPromptFull, lastMessage: agent.lastMessageFull });
   sessionCache.set(file, { key, agent, at: Date.now() });
   return agent;
 }
@@ -271,7 +278,7 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = nu
     /** Coût estimé (tarif API) : mois en cours et historique. */
     cost,
     launchLimit: launcherConfig.maxPerFloor,
-    agents: agents.slice(0, isLobby ? config.maxAgentsInLobby : config.maxAgentsPerFloor).map(({ cwds: _cwds, ...a }) => a),
+    agents: agents.slice(0, isLobby ? config.maxAgentsInLobby : config.maxAgentsPerFloor).map(({ cwds: _cwds, lastPromptFull: _p, lastMessageFull: _m, ...a }) => a),
     totalAgents: agents.length,
   };
 }

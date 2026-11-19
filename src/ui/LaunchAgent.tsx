@@ -78,11 +78,6 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
 
   const submit = async () => {
     if (!prompt.trim()) return;
-    const others = running.length
-      ? `\n\n${running.length} autre${running.length > 1 ? 's' : ''} agent${running.length > 1 ? 's' : ''} déjà au travail à cet étage : ils peuvent modifier les mêmes fichiers en même temps.`
-      : '';
-    const who = resuming ? `Remettre ${resuming.name} au travail` : 'Lancer un agent';
-    if (!window.confirm(`${who} sur ${floor.name} ?\n\nIl aura tous les droits : modifier les fichiers, lancer des commandes (tests, installation), committer et pousser sur GitHub, accéder au web. Coût plafonné.${others}`)) return;
     setBusy(true);
     setError(null);
     try {

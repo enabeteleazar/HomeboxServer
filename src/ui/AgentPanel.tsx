@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Agent } from '../types';
 import { STATUS_COLOR, STATUS_LABEL } from '../types';
 import { timeAgo } from '../lib/useTower';
@@ -10,11 +10,22 @@ export function AgentPanel({ agent, where = null, onClose }: { agent: Agent; whe
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<string | null>(null);
   const busyAgent = agent.status === 'working' || agent.status === 'waiting';
+  // Demande et réponse complètes (la liste des étages n'en a que le début), rechargées quand l'agent bouge.
+  const [full, setFull] = useState<{ lastPrompt: string | null; lastMessage: string | null } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/agents/${agent.id}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive && d) setFull(d); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [agent.id, agent.lastActivity]);
+  const lastPrompt = full?.lastPrompt ?? agent.lastPrompt;
+  const lastMessage = full?.lastMessage ?? agent.lastMessage;
 
   const send = async () => {
     const text = prompt.trim();
     if (!text || busy) return;
-    if (!window.confirm(`Envoyer cette demande à ${agent.name} ?\n\n« ${text.slice(0, 200)} »\n\nIl reprend sa session avec tous les droits (fichiers, commandes, git, web). Coût plafonné.`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -52,8 +63,8 @@ export function AgentPanel({ agent, where = null, onClose }: { agent: Agent; whe
       <dl>
         <dt>En ce moment</dt>
         <dd>{agent.activity}</dd>
-        {agent.lastPrompt && (<><dt>Dernière demande</dt><dd className="quote">{agent.lastPrompt}</dd></>)}
-        {agent.lastMessage && (<><dt>Dernier message</dt><dd className="quote">{agent.lastMessage}</dd></>)}
+        {lastPrompt && (<><dt>Dernière demande</dt><dd className="quote">{lastPrompt}</dd></>)}
+        {lastMessage && (<><dt>Dernière réponse</dt><dd className="quote quote--full">{lastMessage}</dd></>)}
       </dl>
 
       {/* Envoyer une demande à cet agent : il reprend sa session, sans créer de nouvel agent */}

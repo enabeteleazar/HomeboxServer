@@ -433,6 +433,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .agent-panel dl { margin: 12px 0; display: grid; gap: 4px; }
 .agent-panel dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 6px; }
 .agent-panel dd { margin: 0; font-size: 14px; line-height: 1.45; }
+.agent-panel .quote--full { max-height: 40vh; overflow-y: auto; }
 .agent-panel .quote { white-space: pre-wrap; background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.8); border-radius: var(--r-sm); padding: 8px 10px; font-size: 13px; }
 .agent-ask { margin: 4px 0 12px; display: grid; gap: 6px; padding: 10px; border-radius: var(--r-sm); background: rgba(255, 255, 255, 0.55); border: 1px solid rgba(255, 255, 255, 0.85); }
 .agent-ask label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); font-weight: 600; }

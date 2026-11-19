@@ -3,7 +3,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildTower } from './tower.js';
+import { agentDetails, buildTower } from './tower.js';
 import { getActivity, runProjectAction, setProjectStatus } from './homebox.js';
 import { launchAgent, resumeAgent, stopAgent, stopAll } from './launcher.js';
 
@@ -115,6 +115,13 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       sendJson(res, 400, { error: String(err.message ?? err) });
     }
+    return;
+  }
+  // Demande et réponse complètes d'un agent (fiche) : GET /api/agents/<session>
+  const detailMatch = req.url?.match(/^\/api\/agents\/([0-9a-f-]{36})$/i);
+  if (detailMatch && req.method === 'GET') {
+    const d = agentDetails.get(detailMatch[1]);
+    sendJson(res, d ? 200 : 404, d ?? { error: 'Agent inconnu' });
     return;
   }
   // Remettre au travail un agent en pause (reprise de sa session) : POST /api/agents/<session>/resume { prompt }.
