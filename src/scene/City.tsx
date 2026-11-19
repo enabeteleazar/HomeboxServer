@@ -6,9 +6,11 @@ import * as THREE from 'three';
 /** Demi-côté du campus central (pelouse carrée autour de la tour) : les avenues s'y arrêtent. */
 export const CAMPUS_HALF = 10;
 const ROAD_W = 2.4;
-const GRID_ROAD = 28; // avenues parallèles aux axes, à ±28
-const EXTENT = 44;
 const LOT = 5.6;
+const PITCH = 6; // écart entre deux îlots : 0,4 m de joint seulement, les immeubles se touchent presque
+/** Centres des îlots sur chaque axe, de part et d'autre de l'avenue centrale. */
+const LOT_POS = [4.3, 4.3 + PITCH, 4.3 + 2 * PITCH, 4.3 + 3 * PITCH].flatMap((v) => [-v, v]);
+const EXTENT = 4.3 + 3 * PITCH + LOT / 2 + 1; // bord de la ville
 
 const ASPHALT = '#9aa3ad';
 const GROUND = '#cfe3c6';
@@ -28,21 +30,21 @@ interface Lot { x: number; z: number; kind: Kind; floors: number; w: number; d: 
 function planLots(): Lot[] {
   const r = rng(2026);
   const lots: Lot[] = [];
-  // Ville allégée : pas de parkings, couronne extérieure retirée, un îlot sur cinq laissé en pelouse.
+  // Ville compacte : une grille serrée autour du campus, sans terrain vide ni parking.
   const kinds: Kind[] = ['office', 'office', 'office', 'glass', 'glass', 'campus', 'campus', 'dome', 'park'];
-  for (let x = -32.5; x <= 32.5; x += 6.5) {
-    for (let z = -32.5; z <= 32.5; z += 6.5) {
-      const nearAxis = Math.abs(x) < 4 || Math.abs(z) < 4;
-      const nearGrid = Math.abs(Math.abs(x) - GRID_ROAD) < 4 || Math.abs(Math.abs(z) - GRID_ROAD) < 4;
-      if (nearAxis || nearGrid || Math.max(Math.abs(x), Math.abs(z)) < CAMPUS_HALF + 3) continue;
+  for (const x of LOT_POS) {
+    for (const z of LOT_POS) {
+      if (Math.max(Math.abs(x), Math.abs(z)) < CAMPUS_HALF + LOT / 2 + 0.3) continue; // le campus
       const kind = kinds[Math.floor(r() * kinds.length)];
-      const empty = r() < 0.2;
       const floors = kind === 'glass' ? 6 + Math.floor(r() * 6) : kind === 'office' ? 2 + Math.floor(r() * 5) : 2;
-      const w = kind === 'campus' ? 5 : 3.4 + r() * 1.6;
-      const d = kind === 'campus' ? 3.2 + r() * 0.8 : 3.4 + r() * 1.6;
-      const tint = Math.floor(r() * 4);
-      const rot = kind === 'campus' && r() < 0.5 ? Math.PI / 2 : 0;
-      if (!empty) lots.push({ x, z, kind, floors, w, d, tint, rot });
+      lots.push({
+        x, z, kind, floors,
+        // Bâtiments plus larges : ils remplissent leur îlot
+        w: kind === 'campus' ? 5 : 4.2 + r() * 1,
+        d: kind === 'campus' ? 3.6 + r() * 0.8 : 4.2 + r() * 1,
+        tint: Math.floor(r() * 4),
+        rot: kind === 'campus' && r() < 0.5 ? Math.PI / 2 : 0,
+      });
     }
   }
   return lots;
@@ -204,8 +206,6 @@ function Roads() {
     const c = s * (CAMPUS_HALF + len / 2);
     straight.push([c, 0, len, ROAD_W], [0, c, ROAD_W, len]);
   }
-  // Avenues parallèles
-  for (const s of [-1, 1]) straight.push([s * GRID_ROAD, 0, ROAD_W, EXTENT * 2], [0, s * GRID_ROAD, EXTENT * 2, ROAD_W]);
 
   return (
     <group>

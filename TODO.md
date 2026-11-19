@@ -24,7 +24,7 @@
 - [x] Clic sur la tour → Hall ; tableau d'orientation à côté des ascenseurs qui ouvre la fenêtre du plan des étages
 - [x] Étages cadrés sous l'en-tête (les boutons ne masquent plus la pièce)
 - [x] Salle serveur : clic sur l'écran mural → fenêtre de l'état des serveurs (remplace la barre en haut du Hall)
-- [x] Allègement de la vue tour : enseignes, parkings et couronne extérieure retirés, un îlot sur cinq en pelouse (≈ 980 dessins par image au lieu de ≈ 1 960)
+- [x] Allègement de la vue tour : enseignes, parkings et couronne extérieure retirés ; ville compacte de 48 îlots serrés, sans terrain vide (≈ 1 100 dessins par image au lieu de ≈ 1 960)
 - [x] Pas d'ascenseur sur la vue de la tour (seulement dans les étages)
 
 ## Idées pour la suite
