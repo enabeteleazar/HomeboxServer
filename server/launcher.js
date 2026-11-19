@@ -1,5 +1,6 @@
-// Lancement d'agents Claude Code depuis la tour, avec la permission « modifier le code » :
-// lecture et modification des fichiers du projet, sans commandes système ni accès au web.
+// Lancement d'agents Claude Code depuis la tour, avec « tous les droits » (choix de l'utilisateur) :
+// fichiers, commandes (tests, git commit / push, installation), web et sous-agents.
+// Garde-fous : confirmation côté interface, budget et durée plafonnés, arrêt possible.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -18,10 +19,22 @@ export const launcherConfig = {
   historyPerFloor: 10,
 };
 
-/** Outils autorisés : lire et modifier le code, rien d'autre. */
-export const ALLOWED_TOOLS = ['Read', 'Edit', 'MultiEdit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'TodoWrite'];
-/** Interdits explicitement : commandes système, web, sous-agents (qui pourraient contourner la liste). */
-export const DISALLOWED_TOOLS = ['Bash', 'WebFetch', 'WebSearch', 'Agent', 'Task'];
+/** Outils autorisés : tous, comme une session ouverte à la main (permission « tous les droits »). */
+export const ALLOWED_TOOLS = [
+  'Read', 'Edit', 'MultiEdit', 'Write', 'Glob', 'Grep', 'NotebookEdit', 'TodoWrite',
+  'Bash', 'WebFetch', 'WebSearch', 'Agent', 'Task',
+];
+/** Aucun outil interdit. */
+export const DISALLOWED_TOOLS = [];
+
+/** Environnement des agents : le PATH du service, plus les outils de l'utilisateur (claude, pnpm…). */
+export function agentEnv() {
+  const home = os.homedir();
+  const pnpmHome = process.env.PNPM_HOME ?? path.join(home, '.local', 'share', 'pnpm');
+  const extra = [path.join(home, '.local', 'bin'), pnpmHome, path.join(pnpmHome, 'bin')];
+  const current = (process.env.PATH ?? '').split(':').filter(Boolean);
+  return { ...process.env, PNPM_HOME: pnpmHome, PATH: [...extra.filter((d) => !current.includes(d)), ...current].join(':') };
+}
 
 export function buildArgs(prompt, sessionId) {
   return [
@@ -30,7 +43,7 @@ export function buildArgs(prompt, sessionId) {
     '--name', 'Agent lancé depuis la tour',
     '--permission-mode', 'dontAsk', // aucune question : tout ce qui n'est pas autorisé est refusé
     '--allowedTools', ...ALLOWED_TOOLS,
-    '--disallowedTools', ...DISALLOWED_TOOLS,
+    ...(DISALLOWED_TOOLS.length ? ['--disallowedTools', ...DISALLOWED_TOOLS] : []),
     '--max-budget-usd', String(launcherConfig.maxBudgetUsd),
     '--output-format', 'json',
   ];
@@ -84,7 +97,7 @@ export async function launchAgent(name, rawPrompt) {
   try {
     child = spawn(launcherConfig.claudeBin, buildArgs(prompt, sessionId), {
       cwd: dir,
-      env: process.env,
+      env: agentEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: true, // groupe de processus à part : « Arrêter » coupe aussi ses enfants
     });

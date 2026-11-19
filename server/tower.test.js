@@ -115,16 +115,15 @@ test('summarizeSession retient les dossiers de travail récents', () => {
   assert.deepEqual(a.cwds, ['/srv/Projects/NexusTower', '/srv/Projects']);
 });
 
-test('lanceur : permission « modifier le code » uniquement', async () => {
-  const { buildArgs, ALLOWED_TOOLS, DISALLOWED_TOOLS, launchAgent } = await import('./launcher.js');
+test('lanceur : tous les droits, budget plafonné', async () => {
+  const { buildArgs, ALLOWED_TOOLS, DISALLOWED_TOOLS, launchAgent, agentEnv } = await import('./launcher.js');
   const args = buildArgs('fais X', '00000000-0000-0000-0000-000000000000');
   assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk');
-  assert.ok(ALLOWED_TOOLS.includes('Edit') && ALLOWED_TOOLS.includes('Write'));
-  for (const t of ['Bash', 'WebFetch', 'WebSearch', 'Agent']) {
-    assert.equal(ALLOWED_TOOLS.includes(t), false);
-    assert.ok(DISALLOWED_TOOLS.includes(t));
-  }
+  for (const t of ['Edit', 'Write', 'Bash', 'WebFetch', 'WebSearch', 'Agent']) assert.ok(ALLOWED_TOOLS.includes(t));
+  assert.equal(DISALLOWED_TOOLS.length, 0);
+  assert.equal(args.includes('--disallowedTools'), false);
   assert.ok(args.includes('--max-budget-usd'));
+  assert.ok(agentEnv().PATH.includes('pnpm'));
   assert.equal((await launchAgent('Duolingo', '   ')).status, 422);
   assert.equal((await launchAgent('../etc', 'x')).status, 404);
   assert.equal((await launchAgent('Inexistant', 'x')).status, 404);

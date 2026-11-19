@@ -75,7 +75,7 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
     const others = running.length
       ? `\n\n${running.length} autre${running.length > 1 ? 's' : ''} agent${running.length > 1 ? 's' : ''} déjà au travail à cet étage : ils peuvent modifier les mêmes fichiers en même temps.`
       : '';
-    if (!window.confirm(`Lancer un agent sur ${floor.name} ?\n\nIl pourra lire et modifier les fichiers du projet (sans commandes système ni accès au web). Coût plafonné.${others}`)) return;
+    if (!window.confirm(`Lancer un agent sur ${floor.name} ?\n\nIl aura tous les droits : modifier les fichiers, lancer des commandes (tests, installation), committer et pousser sur GitHub, accéder au web. Coût plafonné.${others}`)) return;
     setBusy(true);
     setError(null);
     try {
@@ -146,8 +146,9 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
               />
               <ul className="launch__rules">
                 <li>✓ Lit et modifie les fichiers du projet</li>
-                <li>✕ Pas de commandes système (ni tests, ni git, ni installation)</li>
-                <li>✕ Pas d'accès au web</li>
+                <li>✓ Lance des commandes : tests, build, installation de paquets</li>
+                <li>✓ Committe et pousse sur GitHub (attention aux déploiements automatiques)</li>
+                <li>✓ Accède au web</li>
                 <li>Coût plafonné, durée limitée à 30 min, arrêt possible à tout moment</li>
                 <li>Jusqu'à {limit} agents en même temps à cet étage{running.length ? ` (${running.length} déjà au travail)` : ''}</li>
               </ul>
