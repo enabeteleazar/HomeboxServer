@@ -162,3 +162,9 @@ export const formatMonth = (key: string) => {
   const [y, m] = key.split('-').map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
 };
+
+/**
+ * Éclairage d'un étage d'après le statut HomeboxServer du projet :
+ * « actif » → allumé, « en pause » → éteint. Hall, Direction et projets hors registre restent allumés.
+ */
+export const isFloorLit = (floor: Floor) => floor.homebox?.status !== 'paused';

@@ -60,6 +60,7 @@ La tour lit le registre du dashboard HomeboxServer (`GET /api/v1/projects`, port
 - sur chaque étage : statut (actif, en pause, terminé, idée), priorité, service en ligne et son port, et un lien vers la fiche du projet dans le dashboard ;
 - la description du registre remplace celle du `package.json` ;
 - l'ascenseur et le plan des étages signalent les projets en pause, terminés ou à l'état d'idée, et les services en ligne ;
+- l'éclairage suit le statut : projet **actif** → étage allumé (façade éclairée, pièce lumineuse) ; **en pause** → étage éteint (verre sombre sur la façade, pièce dans la pénombre). Le Hall, la Direction et les autres statuts restent allumés ;
 - la barre du haut indique si le registre est joignable.
 
 Le jeton de l'API (`DASHBOARD_API_TOKEN`) est relu dans `/srv/.env` à chaque appel, côté serveur uniquement : il n'est jamais envoyé au navigateur. Résultat mis en cache 15 s. Si le dashboard est injoignable, la tour s'affiche sans ces infos.

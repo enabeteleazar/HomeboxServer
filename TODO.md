@@ -32,6 +32,7 @@
 - [x] Étage Direction (penthouse) : bureau du directeur et antichambre de l'assistant, écran de pilotage
 - [x] Lancer un agent Claude Code depuis un étage (tous les droits : fichiers, commandes, git push, web ; budget et durée plafonnés, arrêt)
 - [x] Coût mensuel par étage (tableau mural, remise à zéro le 1er du mois, historique au clic) et total à la Direction
+- [x] Éclairage des étages selon le statut HomeboxServer (actif allumé, en pause éteint)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

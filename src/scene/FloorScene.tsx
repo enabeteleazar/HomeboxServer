@@ -4,7 +4,7 @@ import { Html, RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
 import type { Agent, AgentStatus, Floor } from '../types';
-import { STATUS_COLOR, formatMonth, formatUsd } from '../types';
+import { STATUS_COLOR, formatMonth, formatUsd, isFloorLit } from '../types';
 import { makeCodeTexture, makeHillsTexture } from '../lib/textures';
 
 const DESK_DX = 3;
@@ -29,6 +29,7 @@ interface Props {
 }
 
 export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
+  const lit = isFloorLit(floor);
   const n = floor.agents.length;
   const COLS = n <= 4 ? 2 : n <= 9 ? 3 : 4;
   const desks = Math.max(MIN_DESKS, Math.ceil(n / COLS) * COLS);
@@ -59,11 +60,12 @@ export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
         minPolar={Math.PI / 5}
         maxPolar={Math.PI / 2.4}
       />
-      <hemisphereLight args={['#ffffff', '#d6cfc2', 1.5]} />
+      {/* Projet actif : lumières allumées ; en pause : pièce dans la pénombre, seul le jour de la baie éclaire */}
+      <hemisphereLight args={lit ? ['#ffffff', '#d6cfc2', 1.5] : ['#9fb3c8', '#3b4352', 0.45]} />
       <directionalLight
         position={[6, 12, 9]}
-        intensity={1.8}
-        color="#fff8ec"
+        intensity={lit ? 1.8 : 0.45}
+        color={lit ? '#fff8ec' : '#c7d6ea'}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
 import { City, CAMPUS_HALF } from './City';
 import type { Floor, Tower } from '../types';
-import { STATUS_COLOR } from '../types';
+import { STATUS_COLOR, isFloorLit } from '../types';
 import { makeLabelTexture } from '../lib/textures';
 
 export const FLOOR_H = 1.25;
@@ -167,6 +167,8 @@ interface FloorProps {
 function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
   const glassH = FLOOR_H - 0.1;
   const lobby = floor.isLobby;
+  // Statut HomeboxServer : projet en pause → étage éteint (verre sombre, sans lumière intérieure)
+  const lit = isFloorLit(floor);
 
   // Une travée teintée par agent présent, à la couleur de son état.
   const panes = useMemo(() => {
@@ -203,7 +205,7 @@ function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
       {/* Volume vitré, en retrait */}
       <mesh position-y={0.05 + glassH / 2} castShadow>
         <boxGeometry args={[W - 0.1, glassH, D - 0.1]} />
-        <meshStandardMaterial color={hovered ? GLASS_HOVER : lobby ? '#d3e5f1' : GLASS} metalness={0.15} roughness={0.12} emissive={hovered ? '#1d4ed8' : '#7fb2d6'} emissiveIntensity={hovered ? 0.25 : 0.12} />
+        <meshStandardMaterial color={hovered ? GLASS_HOVER : lobby ? '#d3e5f1' : lit ? GLASS : '#5d6b7a'} metalness={0.15} roughness={0.12} emissive={hovered ? '#1d4ed8' : lit ? '#ffe7b0' : '#000000'} emissiveIntensity={hovered ? 0.25 : lit ? 0.22 : 0} />
       </mesh>
       {/* Travées occupées : un voile coloré derrière le verre */}
       {panes.map((p, i) => (
