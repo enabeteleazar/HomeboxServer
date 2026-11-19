@@ -13,8 +13,11 @@ ExecStart=/usr/bin/node server/index.js
 Restart=always
 RestartSec=5
 NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=read-only
+# Les agents lancés depuis la tour (Claude Code) modifient les projets de /srv/Projects et écrivent
+# leur session dans ~/.claude : le système reste protégé, /srv et le dossier personnel sont accessibles.
+ProtectSystem=full
+# Arrêter le service arrête aussi les agents en cours.
+KillMode=control-group
 
 [Install]
 WantedBy=default.target

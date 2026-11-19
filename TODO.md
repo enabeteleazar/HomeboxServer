@@ -30,6 +30,7 @@
 - [x] Salle de repos au RDC pour les agents en pause (tous étages) ; réceptionniste décoratif à l'accueil
 - [x] Pause jusqu'à 24 h ; vestiaire au RDC (4e pièce) pour les agents absents
 - [x] Étage Direction (penthouse) : bureau du directeur et antichambre de l'assistant, écran de pilotage
+- [x] Lancer un agent Claude Code depuis un étage (permission « modifier le code », budget et durée plafonnés, arrêt)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

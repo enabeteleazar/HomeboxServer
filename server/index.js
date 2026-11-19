@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildTower } from './tower.js';
 import { getActivity, runProjectAction } from './homebox.js';
+import { launchAgent, stopAgent, stopAll } from './launcher.js';
 
 const PORT = Number(process.env.PORT ?? 8791);
 // Par défaut on n'écoute qu'en local : l'API expose le contenu de tes prompts.
@@ -82,6 +83,23 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
+  // Lancer / arrêter un agent Claude Code sur un projet (mêmes protections que les actions).
+  const agentMatch = req.url?.match(/^\/api\/projects\/([^/?]+)\/agents(\/stop)?$/);
+  if (agentMatch && req.method === 'POST') {
+    if (req.headers['x-tower-action'] !== '1' || !String(req.headers['content-type']).startsWith('application/json')) {
+      sendJson(res, 403, { error: 'Requête refusée' });
+      return;
+    }
+    try {
+      const name = decodeURIComponent(agentMatch[1]);
+      const body = JSON.parse((await readBody(req, 16_384)) || '{}');
+      const out = agentMatch[2] ? stopAgent(name) : await launchAgent(name, body.prompt);
+      sendJson(res, out.status, out.body);
+    } catch (err) {
+      sendJson(res, 400, { error: String(err.message ?? err) });
+    }
+    return;
+  }
   const activityMatch = req.url?.match(/^\/api\/activity\/(\d+)$/);
   if (activityMatch && req.method === 'GET') {
     try {
@@ -95,6 +113,8 @@ const server = http.createServer(async (req, res) => {
   if (req.url?.startsWith('/api/')) { sendJson(res, 404, { error: 'Introuvable' }); return; }
   await serveStatic(req, res);
 });
+
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { stopAll(); process.exit(0); });
 
 server.listen(PORT, HOST, () => {
   console.log(`Tour Devstream Solutions : API sur http://${HOST}:${PORT}`);

@@ -32,6 +32,18 @@ export interface HomeboxInfo {
   busy: boolean;
 }
 
+/** Agent Claude Code lancé depuis la tour (permission « modifier le code »). */
+export interface AgentLaunch {
+  sessionId: string;
+  prompt: string;
+  startedAt: string;
+  finishedAt: string | null;
+  status: 'running' | 'ok' | 'error' | 'stopped';
+  result: string | null;
+  costUSD: number | null;
+  error: string | null;
+}
+
 export interface Floor {
   id: string;
   name: string;
@@ -46,6 +58,8 @@ export interface Floor {
   agents: Agent[];
   totalAgents: number;
   homebox: HomeboxInfo | null;
+  /** Dernier agent lancé depuis la tour à cet étage. */
+  launch?: AgentLaunch | null;
 }
 
 export type HealthLevel = 'ok' | 'warn' | 'crit' | 'off';

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Activity, Floor, Tower } from '../types';
 import { homeboxDashboardUrl } from '../types';
+import { LaunchAgent } from './LaunchAgent';
 
 type ActionKey = 'start' | 'stop' | 'restart' | 'build' | 'test' | 'git-push' | 'deploy' | 'deploy-prod';
 
@@ -75,7 +76,7 @@ export function ProjectActions({ floor, tower }: { floor: Floor; tower: Tower })
     return () => window.clearTimeout(timer.current);
   }, [activity]);
 
-  if (!hb) return null;
+  if (!hb) return floor.isLobby || floor.isDirection ? null : <div className="actions"><LaunchAgent floor={floor} /></div>;
 
   const running = activity?.status === 'running';
   const actions: ActionKey[] = [];
@@ -99,6 +100,7 @@ export function ProjectActions({ floor, tower }: { floor: Floor; tower: Tower })
   const label = activity ? RUNNING[activity.action as ActionKey] ?? activity.action : '';
   return (
     <div className="actions">
+      <LaunchAgent floor={floor} />
       <div className="actions__row">
         {actions.map((a) => (
           <button

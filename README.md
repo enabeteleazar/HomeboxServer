@@ -78,6 +78,17 @@ Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET
 
 Un clic sur l'écran mural de la salle serveur ouvre la fenêtre « état des serveurs » (problèmes en cours, voyants Machine / Services et projets / Protection, lien vers la vue d'ensemble du dashboard), lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
 
+## Lancer un agent depuis un étage
+
+Sur chaque étage de projet, **« + Nouvel agent »** ouvre une fenêtre pour taper une consigne. Après confirmation, le serveur lance `claude -p` dans le dossier du projet ; la session apparaît à un bureau de l'étage quelques secondes plus tard, comme n'importe quel agent. L'état (au travail, terminé, en échec, arrêté), le coût et la réponse finale s'affichent sous le bouton ; « Arrêter » coupe l'agent.
+
+Permission **« modifier le code »** (`server/launcher.js`) :
+- autorisé : `Read`, `Edit`, `MultiEdit`, `Write`, `Glob`, `Grep`, `NotebookEdit`, `TodoWrite` ;
+- interdit : `Bash` (aucune commande : ni tests, ni git, ni installation), `WebFetch`, `WebSearch`, `Agent` ;
+- mode `dontAsk` : tout ce qui n'est pas autorisé est refusé sans question.
+
+Garde-fous : confirmation à chaque lancement, un seul agent lancé depuis la tour par étage, coût plafonné (`AGENT_MAX_BUDGET_USD`, 2 $ par défaut), durée limitée (`AGENT_MAX_MINUTES`, 30 min), consigne de 4 000 caractères au plus, mêmes protections contre les requêtes intersites que les actions. Les agents s'arrêtent avec le service. Pour leur permettre d'écrire dans `/srv/Projects` et `~/.claude`, le service tourne avec `ProtectSystem=full` (le système reste en lecture seule).
+
 ## Configuration
 
 | Variable | Défaut |
@@ -89,6 +100,9 @@ Un clic sur l'écran mural de la salle serveur ouvre la fenêtre « état des se
 | `MAX_AGE_DAYS` | `30` (sessions plus anciennes masquées) |
 | `MAX_AGENTS_PER_FLOOR` | `12` |
 | `TOWER_NAME` | `Devstream Solutions` |
+| `CLAUDE_BIN` | `~/.local/bin/claude` |
+| `AGENT_MAX_BUDGET_USD` | `2` |
+| `AGENT_MAX_MINUTES` | `30` |
 | `HOMEBOX_API` | `http://127.0.0.1:5199/api/v1` |
 | `HOMEBOX_ENV_FILE` | `/srv/.env` (pour lire `DASHBOARD_API_TOKEN`) |
 | `HOMEBOX_DASHBOARD_URL` | `http://<hôte de la page>:5199` (liens vers les fiches) |
