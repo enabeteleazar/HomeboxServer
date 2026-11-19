@@ -1,5 +1,6 @@
-// Le rez-de-chaussée : trois pièces séparées par des cloisons vitrées.
-// À gauche, la salle serveur (au fond) et la salle de repos (devant) ; à droite, l'accueil.
+// Le rez-de-chaussée : quatre pièces séparées par des cloisons vitrées.
+// À gauche, la salle serveur (au fond) et la salle de repos (devant) ;
+// à droite, l'accueil, avec le vestiaire des absents dans son coin avant.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Center, Html, RoundedBox, Text3D } from '@react-three/drei';
@@ -20,6 +21,9 @@ const WHITE = '#f8fafc';
 /** Salle serveur : deux rangées de baies dans la moitié du fond, allée froide entre les deux. */
 const RACK_ROWS = [-3.6, -1.1];
 const AISLE_Z = (RACK_ROWS[0] + RACK_ROWS[1]) / 2;
+/** Vestiaire : coin avant droit de l'accueil. */
+const LOCKER_W = 4.8;
+const LOCKER_Z0 = 0.4; // cloison du fond du vestiaire
 const OAK = '#d9b98f';
 
 interface Props {
@@ -35,9 +39,11 @@ interface Props {
   floors: Floor[];
   /** Agents en pause, tous étages confondus : ils sont en salle de repos. */
   resting: { agent: Agent; floorName: string }[];
+  /** Agents absents (plus de 24 h sans activité) : ils sont au vestiaire. */
+  absent: { agent: Agent; floorName: string }[];
 }
 
-export function LobbyScene({ floor, floors, health, resting, selectedId, onSelect, onOpenDirectory, onOpenHealth }: Props) {
+export function LobbyScene({ floor, floors, health, resting, absent, selectedId, onSelect, onOpenDirectory, onOpenHealth }: Props) {
   // Banque d'accueil : le réceptionniste, plus les sessions du Hall qui travaillent (2 au plus).
   const hallWorkers = floor.agents.filter((a) => a.status === 'working' || a.status === 'waiting').slice(0, 2);
   const seats = 1 + hallWorkers.length;
@@ -84,6 +90,7 @@ export function LobbyScene({ floor, floors, health, resting, selectedId, onSelec
       <BreakRoom x0={left} x1={SPLIT} resting={resting} selectedId={selectedId} onSelect={onSelect} />
       <Partition x={SPLIT} />
       <Reception x0={SPLIT} x1={right} workers={hallWorkers} floors={floors} seats={seats} selectedId={selectedId} onSelect={onSelect} onOpenDirectory={onOpenDirectory} />
+      <LockerRoom x0={right - LOCKER_W} x1={right} absent={absent} selectedId={selectedId} onSelect={onSelect} />
     </>
   );
 }
@@ -588,6 +595,153 @@ function BreakRoom({ x0, x1, resting, selectedId, onSelect }: BreakRoomProps) {
   );
 }
 
+/* ------------------------------------------------------------------ */
+/* Vestiaire : les agents absents (plus de 24 h sans activité)         */
+/* ------------------------------------------------------------------ */
+
+interface LockerRoomProps {
+  x0: number;
+  x1: number;
+  absent: { agent: Agent; floorName: string }[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+}
+
+function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
+  const w = x1 - x0;
+  const cx = (x0 + x1) / 2;
+  const z0 = LOCKER_Z0;
+  const depth = D / 2 - z0;
+  const DOOR_Z = z0 + 2.2; // porte dans la cloison côté accueil
+  const DOOR_W = 1.1;
+  const LOCKERS = 8;
+  const lw = (w - 0.6) / LOCKERS;
+  // Deux bancs face aux casiers, trois places chacun. [x, z]
+  const seats: [number, number][] = useMemo(() => {
+    const out: [number, number][] = [];
+    for (const z of [z0 + 1.9, z0 + 3.5]) for (const k of [-1, 0, 1]) out.push([cx + 0.3 + k * 1.15, z]);
+    return out;
+  }, [cx, z0]);
+
+  return (
+    <group>
+      {/* Sol carrelé gris-bleu */}
+      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.003, z0 + depth / 2]} receiveShadow>
+        <planeGeometry args={[w, depth]} />
+        <meshStandardMaterial color="#dfe6ee" roughness={0.5} />
+      </mesh>
+      {/* Cloisons vitrées : fond (le long de x) et côté accueil (le long de z), avec une porte */}
+      <mesh position={[cx, WALL_H / 2, z0]}>
+        <boxGeometry args={[w, WALL_H, 0.04]} />
+        <meshStandardMaterial color="#cfe3f2" transparent opacity={0.28} roughness={0.05} depthWrite={false} />
+      </mesh>
+      {([[z0, DOOR_Z - DOOR_W / 2], [DOOR_Z + DOOR_W / 2, D / 2]] as const).map(([a, b], i) => (
+        <mesh key={i} position={[x0, WALL_H / 2, (a + b) / 2]}>
+          <boxGeometry args={[0.04, WALL_H, b - a]} />
+          <meshStandardMaterial color="#cfe3f2" transparent opacity={0.28} roughness={0.05} depthWrite={false} />
+        </mesh>
+      ))}
+      {[[x0, z0], [x1, z0], [x0, DOOR_Z - DOOR_W / 2], [x0, DOOR_Z + DOOR_W / 2], [x0, D / 2]].map(([x, z], i) => (
+        <mesh key={i} position={[x, WALL_H / 2, z]}>
+          <boxGeometry args={[0.08, WALL_H, 0.08]} />
+          <meshStandardMaterial color="#e2e8f0" />
+        </mesh>
+      ))}
+      <mesh position={[cx, WALL_H, z0]}>
+        <boxGeometry args={[w, 0.08, 0.1]} />
+        <meshStandardMaterial color="#e2e8f0" />
+      </mesh>
+      <mesh position={[x0, WALL_H, z0 + depth / 2]}>
+        <boxGeometry args={[0.1, 0.08, depth]} />
+        <meshStandardMaterial color="#e2e8f0" />
+      </mesh>
+
+      {/* Casiers contre la cloison du fond : un par absent, avec sa couleur */}
+      {Array.from({ length: LOCKERS }, (_, k) => {
+        const owner = absent[k]?.agent;
+        return (
+          <group key={k} position={[x0 + 0.3 + lw * (k + 0.5), 0, z0 + 0.3]}>
+            <mesh position-y={0.95} castShadow receiveShadow>
+              <boxGeometry args={[lw - 0.04, 1.9, 0.5]} />
+              <meshStandardMaterial color={k % 2 ? '#e2e8f0' : '#f1f5f9'} />
+            </mesh>
+            {/* Aérations et poignée */}
+            {[1.6, 1.5, 1.4].map((y) => (
+              <mesh key={y} position={[0, y, 0.252]}>
+                <planeGeometry args={[lw * 0.5, 0.025]} />
+                <meshBasicMaterial color="#94a3b8" />
+              </mesh>
+            ))}
+            <mesh position={[lw * 0.32, 1, 0.26]}>
+              <boxGeometry args={[0.03, 0.14, 0.02]} />
+              <meshStandardMaterial color="#64748b" metalness={0.6} />
+            </mesh>
+            {owner && (
+              <mesh position={[0, 1.78, 0.252]}>
+                <planeGeometry args={[lw * 0.7, 0.07]} />
+                <meshBasicMaterial color={owner.color} />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+
+      {/* Deux bancs */}
+      {[z0 + 1.9, z0 + 3.5].map((z) => (
+        <group key={z} position={[cx + 0.3, 0, z + 0.05]}>
+          <RoundedBox args={[3.6, 0.07, 0.4]} radius={0.02} position-y={0.45} castShadow receiveShadow>
+            <meshStandardMaterial color={OAK} roughness={0.5} />
+          </RoundedBox>
+          {[-1.6, 0, 1.6].map((x) => (
+            <mesh key={x} position={[x, 0.21, 0]}>
+              <boxGeometry args={[0.06, 0.42, 0.34]} />
+              <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.3} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      {/* Les absents, assis sur les bancs face aux casiers */}
+      {absent.slice(0, seats.length).map(({ agent, floorName }, i) => {
+        const [x, z] = seats[i];
+        const selected = agent.id === selectedId;
+        return (
+          <group
+            key={agent.id}
+            position={[x, 0, z]}
+            onClick={(e) => { e.stopPropagation(); onSelect(agent.id); }}
+            onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
+            onPointerOut={() => { document.body.style.cursor = ''; }}
+          >
+            <group position-z={-0.85}>
+              <Person agent={agent} />
+            </group>
+            {selected && (
+              <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
+                <ringGeometry args={[0.45, 0.52, 40]} />
+                <meshBasicMaterial color={agent.color} />
+              </mesh>
+            )}
+            <Html position={[0, 1.75 + (i % 2) * 0.45, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+              <div className={`bubble bubble--mini bubble--away${selected ? ' is-selected' : ''}`} title={`Absent · ${floorName}`}>
+                <span className="bubble__dot" style={{ background: STATUS_COLOR.away }} />
+                <strong>{agent.name}</strong>
+              </div>
+            </Html>
+          </group>
+        );
+      })}
+      {absent.length > seats.length && (
+        <Html position={[cx, 2.6, D / 2 - 0.4]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="room-label">+{absent.length - seats.length} absents</div>
+        </Html>
+      )}
+      <Plant position={[x1 - 0.5, 0, D / 2 - 0.6]} />
+      <RoomLabel position={[cx, WALL_H + 0.35, z0 + 0.2]} text="Vestiaire" />
+    </group>
+  );
+}
+
 /** Réceptionniste décoratif : aucun lien avec une session, il tape à son poste. */
 const RECEPTIONIST: Agent = {
   id: 'receptionist-0003',
@@ -695,9 +849,7 @@ function Reception({ x0, x1, workers, floors, seats, selectedId, onSelect, onOpe
         </mesh>
       </group>
 
-      <Lounge position={[x1 - 2.6, 0, 1.8]} />
       <Plant position={[x0 + 0.7, 0, -D / 2 + 0.7]} tall />
-      <Plant position={[x1 - 0.7, 0, D / 2 - 0.8]} tall />
       <RoomLabel position={[x0 + 1, WALL_H + 0.35, -D / 2 + 0.3]} text="Accueil" />
     </group>
   );
@@ -813,54 +965,6 @@ function ElevatorDoors({ position }: { position: [number, number, number] }) {
             <meshBasicMaterial color="#38bdf8" />
           </mesh>
         </group>
-      ))}
-    </group>
-  );
-}
-
-/** Coin salon : deux canapés, table basse, magazines. */
-function Lounge({ position }: { position: [number, number, number] }) {
-  return (
-    <group position={position}>
-      {/* Tapis */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.005}>
-        <planeGeometry args={[3.4, 3]} />
-        <meshStandardMaterial color="#dbe4ee" roughness={1} />
-      </mesh>
-      <Sofa position={[0, 0, -1]} />
-      <Sofa position={[-1.2, 0, 0.3]} rotY={Math.PI / 2} />
-      {/* Table basse */}
-      <RoundedBox args={[1.2, 0.06, 0.7]} radius={0.02} position={[0.1, 0.4, 0.2]} castShadow>
-        <meshStandardMaterial color={OAK} roughness={0.5} />
-      </RoundedBox>
-      {[[-0.5, -0.25], [0.7, -0.25], [-0.5, 0.65], [0.7, 0.65]].map(([x, z], i) => (
-        <mesh key={i} position={[x, 0.19, z]}>
-          <cylinderGeometry args={[0.02, 0.02, 0.38, 6]} />
-          <meshStandardMaterial color="#94a3b8" />
-        </mesh>
-      ))}
-      <mesh position={[0.25, 0.44, 0.15]} rotation-y={0.3}>
-        <boxGeometry args={[0.3, 0.02, 0.4]} />
-        <meshStandardMaterial color="#2563eb" />
-      </mesh>
-    </group>
-  );
-}
-
-function Sofa({ position, rotY = 0 }: { position: [number, number, number]; rotY?: number }) {
-  const c = '#94a3b8';
-  return (
-    <group position={position} rotation-y={rotY}>
-      <RoundedBox args={[2, 0.35, 0.8]} radius={0.08} position-y={0.3} castShadow receiveShadow>
-        <meshStandardMaterial color={c} roughness={0.9} />
-      </RoundedBox>
-      <RoundedBox args={[2, 0.5, 0.2]} radius={0.08} position={[0, 0.65, -0.32]} castShadow>
-        <meshStandardMaterial color={c} roughness={0.9} />
-      </RoundedBox>
-      {[-1, 1].map((s) => (
-        <RoundedBox key={s} args={[0.2, 0.5, 0.8]} radius={0.08} position={[s * 0.92, 0.45, 0]} castShadow>
-          <meshStandardMaterial color={c} roughness={0.9} />
-        </RoundedBox>
       ))}
     </group>
   );

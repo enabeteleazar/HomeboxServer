@@ -76,9 +76,20 @@ export function App() {
   const resting = tower.floors.flatMap((f) =>
     f.agents.filter((a) => a.status === 'idle').map((agent) => ({ agent, floorName: f.isLobby ? 'Hall' : f.name })),
   );
-  // Au Hall, on peut cliquer sur un agent de la salle de repos, quel que soit son étage.
-  const selected = (floor?.isLobby ? [...floor.agents, ...resting.map((r) => r.agent)] : floor?.agents ?? [])
+  // Agents absents (plus de 24 h sans activité) : ils sont au vestiaire (au Hall).
+  const absent = tower.floors.flatMap((f) =>
+    f.agents.filter((a) => a.status === 'away').map((agent) => ({ agent, floorName: f.isLobby ? 'Hall' : f.name })),
+  );
+  // Au Hall, on peut cliquer sur un agent de la salle de repos ou du vestiaire, quel que soit son étage.
+  const selected = (floor?.isLobby ? [...floor.agents, ...resting.map((r) => r.agent), ...absent.map((r) => r.agent)] : floor?.agents ?? [])
     .find((a) => a.id === selectedId) ?? null;
+  const elsewhere = floor?.isLobby && selected
+    ? resting.find((r) => r.agent.id === selected.id)
+      ? `En salle de repos · son étage : ${resting.find((r) => r.agent.id === selected.id)!.floorName}`
+      : absent.find((r) => r.agent.id === selected.id)
+        ? `Au vestiaire · son étage : ${absent.find((r) => r.agent.id === selected.id)!.floorName}`
+        : null
+    : null;
 
   return (
     <div className={`app${floor ? ' app--floor' : ''}`}>
@@ -86,7 +97,7 @@ export function App() {
         
         {floor ? (
           floor.isLobby ? (
-            <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} resting={resting} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
+            <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} resting={resting} absent={absent} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
           ) : (
             <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
           )
@@ -132,7 +143,7 @@ export function App() {
       {selected && (
         <AgentPanel
           agent={selected}
-          floorName={resting.find((r) => r.agent.id === selected.id)?.floorName ?? null}
+          where={elsewhere}
           onClose={() => setSelectedId(null)}
         />
       )}

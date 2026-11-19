@@ -29,10 +29,12 @@ test('un résultat d’outil en dernier = l’agent réfléchit', () => {
   assert.equal(a.activity, 'Réfléchit…');
 });
 
-test('tour terminé = en pause ; vieux = absent', () => {
+test('tour terminé = en pause ; plus de 24 h = absent', () => {
   const ended = [{ type: 'assistant', timestamp: ts(10), message: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Fini' }] } }];
   assert.equal(summarizeSession(ended, base).status, 'idle');
-  const old = [{ type: 'assistant', timestamp: ts(60 * 5), message: { stop_reason: 'end_turn', content: [] } }];
+  const sameDay = [{ type: 'assistant', timestamp: ts(60 * 5), message: { stop_reason: 'end_turn', content: [] } }];
+  assert.equal(summarizeSession(sameDay, base).status, 'idle'); // 5 h : encore en pause (seuil 24 h)
+  const old = [{ type: 'assistant', timestamp: ts(60 * 25), message: { stop_reason: 'end_turn', content: [] } }];
   assert.equal(summarizeSession(old, base).status, 'away');
 });
 

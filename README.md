@@ -50,8 +50,8 @@ Statut d'un agent :
 |---|---|
 | Au travail | tour non terminé et activité il y a moins de 5 min |
 | Attend ta réponse | dernier outil = `AskUserQuestion` |
-| En pause | tour terminé, activité il y a moins de 3 h |
-| Absent | plus de 3 h sans activité |
+| En pause | tour terminé, activité il y a moins de 24 h (salle de repos) |
+| Absent | plus de 24 h sans activité (vestiaire) |
 
 ## Connexion à HomeboxServer
 
@@ -69,12 +69,11 @@ Dans l'autre sens, la tour est inscrite dans le registre (sous le nom `NexusTowe
 
 ### Santé du serveur au Hall
 
-Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en trois pièces séparées par des cloisons vitrées :
+Le rez-de-chaussée affiche les voyants de la vue d'ensemble HomeboxServer (`GET /api/v1/overview`, cache 30 s) : niveau global, problèmes en cours, et les voyants Machine / Services et projets / Protection. Le Hall est en quatre pièces séparées par des cloisons vitrées :
 - la **salle serveur**, au fond à gauche (faux plancher, deux rangées de baies dont le voyant d'état prend la couleur du serveur, écran mural des voyants, gyrophare qui clignote s'il y a un souci, climatiseur) ;
 - la **salle de repos**, devant elle : tous les agents **en pause**, quel que soit leur étage, s'y retrouvent autour de la table, sur le canapé ou au comptoir de la cuisine (baby-foot, machine à café, frigo). Leur bureau reste vide à leur étage, avec la mention « En salle de repos ». Un clic sur un agent ouvre sa fiche, qui rappelle son étage ;
-- l'**accueil**, à droite : logo Devstream Solutions, banque d'accueil tenue par un **réceptionniste décoratif** (aucune session), coin salon, ascenseurs et tableau du plan des étages. Les rares sessions du Hall qui travaillent s'assoient à côté du réceptionniste.
-
-Les agents **absents** (plus de 3 h sans activité) sont partis de l'immeuble : ils n'apparaissent nulle part.
+- l'**accueil**, à droite : logo Devstream Solutions, banque d'accueil tenue par un **réceptionniste décoratif** (aucune session), ascenseurs et tableau du plan des étages. Les rares sessions du Hall qui travaillent s'assoient à côté du réceptionniste ;
+- le **vestiaire**, dans le coin avant de l'accueil : les agents **absents** (plus de 24 h sans activité), quel que soit leur étage, y sont assis sur les bancs face à leurs casiers (une bande à leur couleur). À leur étage, leur bureau indique « Au vestiaire ».
 
 Un clic sur l'écran mural de la salle serveur ouvre la fenêtre « état des serveurs » (problèmes en cours, voyants Machine / Services et projets / Protection, lien vers la vue d'ensemble du dashboard), lisible sur mobile. L'ascenseur indique l'état du serveur à côté du RDC.
 

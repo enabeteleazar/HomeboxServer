@@ -28,6 +28,7 @@
 - [x] Pas d'ascenseur sur la vue de la tour (seulement dans les étages)
 - [x] Agent placé à l'étage du projet où il travaille (dossier de travail récent), plus seulement là où la session a été lancée
 - [x] Salle de repos au RDC pour les agents en pause (tous étages) ; réceptionniste décoratif à l'accueil
+- [x] Pause jusqu'à 24 h ; vestiaire au RDC (4e pièce) pour les agents absents
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

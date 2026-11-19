@@ -19,7 +19,7 @@ export const config = {
 
 const TAIL_BYTES = 512 * 1024;
 const WORKING_MS = 5 * 60 * 1000; // activité récente sans fin de tour = au travail
-const IDLE_MS = 3 * 60 * 60 * 1000; // au-delà : parti du bureau
+const IDLE_MS = 24 * 60 * 60 * 1000; // au-delà de 24 h sans activité : absent (au vestiaire)
 
 /** Encodage utilisé par Claude Code pour nommer les dossiers de projets. */
 export const encodePath = (p) => p.replace(/[^a-zA-Z0-9]/g, '-');
@@ -132,7 +132,7 @@ export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() 
       : 'Réfléchit…';
   } else if (status === 'waiting') activity = 'Attend ta réponse';
   else if (status === 'idle') activity = 'En pause café';
-  else activity = 'Parti du bureau';
+  else activity = 'Au vestiaire';
 
   const h = hash(sessionId);
   return {
