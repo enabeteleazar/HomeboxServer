@@ -6,7 +6,7 @@
   --text: #e2e8f0;
   --muted: #94a3b8;
   --accent: #38bdf8;
-  --working: #4ade80;
+  --working: #22d3ee;
   --radius: 12px;
   color-scheme: dark;
   font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -14,7 +14,7 @@
 
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+body { background: radial-gradient(ellipse at 50% 110%, #1e1b4b 0%, #0b1020 45%, #03050c 100%) fixed; color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -42,6 +42,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   pointer-events: none;
 }
 .topbar h1 {
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
   margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
   background: linear-gradient(90deg, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent;
 }
@@ -83,7 +84,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .bubble strong { font-size: 12px; display: flex; align-items: center; gap: 5px; }
 .bubble__dot { position: absolute; top: 7px; left: 7px; width: 7px; height: 7px; border-radius: 50%; }
 .bubble__activity { color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
-.bubble--working .bubble__activity { color: #bbf7d0; }
+.bubble--working .bubble__activity { color: #a5f3fc; }
 .bubble--waiting { border-color: #fbbf24; animation: bob 1.2s ease-in-out infinite; }
 .bubble--waiting .bubble__activity { color: #fde68a; }
 .bubble--away { opacity: 0.55; }

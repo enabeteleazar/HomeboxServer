@@ -41,8 +41,8 @@ export const STATUS_LABEL: Record<AgentStatus, string> = {
 };
 
 export const STATUS_COLOR: Record<AgentStatus, string> = {
-  working: '#4ade80',
+  working: '#22d3ee',
   waiting: '#fbbf24',
-  idle: '#60a5fa',
-  away: '#64748b',
+  idle: '#a78bfa',
+  away: '#475569',
 };

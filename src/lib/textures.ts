@@ -44,9 +44,13 @@ export function makeLabelTexture(text: string, opts: { bg?: string; fg?: string;
   c.width = width;
   c.height = height;
   const ctx = c.getContext('2d')!;
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, width, height);
+  if (bg !== 'transparent') {
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+  }
   ctx.fillStyle = fg;
+  ctx.shadowColor = fg;
+  ctx.shadowBlur = bg === 'transparent' ? 18 : 0;
   ctx.font = font;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
