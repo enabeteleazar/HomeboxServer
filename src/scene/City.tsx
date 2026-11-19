@@ -1,9 +1,7 @@
 // La ville autour de la tour : rond-point, avenues, îlots de bureaux, parcs, parkings
 // et voitures qui circulent. Tout est généré de façon déterministe (même ville à chaque visite).
 import { useEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
-import { MOBILE_MAX } from './IsoRig';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Floor } from '../types';
 import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
@@ -472,80 +470,7 @@ function RoofSign({ lot, floor, hovered, onHover, onEnter }: SignProps) {
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Étiquettes lisibles sur mobile                                      */
-/* ------------------------------------------------------------------ */
-
 const SIGN_SCALE = 1.4;
-const SIGN_TOP = (0.6 + 3 * 0.37 + 0.15) * SIGN_SCALE; // haut de l'enseigne au-dessus du toit
-
-interface LabelItem { key: string; name: string; anchor: THREE.Vector3; accent: string; dot: string; working: number; inactive: boolean; onEnter: () => void }
-
-/**
- * Une seule couche HTML au-dessus du canvas : chaque étiquette est projetée à l'écran à chaque image,
- * puis décalée vers le bas si elle chevauche une étiquette déjà placée.
- */
-function MobileSignLabels({ items }: { items: LabelItem[] }) {
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const { camera, size } = useThree();
-  const v = useMemo(() => new THREE.Vector3(), []);
-  const last = useRef<string>('');
-
-  useFrame(() => {
-    const boxes: { x: number; y: number; w: number; h: number; i: number }[] = [];
-    items.forEach((it, i) => {
-      const el = refs.current[i];
-      if (!el) return;
-      v.copy(it.anchor).project(camera);
-      const w = el.offsetWidth, h = el.offsetHeight;
-      const x = ((v.x + 1) / 2) * size.width - w / 2;
-      // Toujours dans l'écran, avec une marge de 6 px
-      boxes.push({ x: Math.min(Math.max(x, 6), size.width - w - 6), y: ((1 - v.y) / 2) * size.height - h, w, h, i });
-    });
-    // Placement glouton, de haut en bas : on descend une étiquette tant qu'elle touche une étiquette placée.
-    boxes.sort((a, b) => a.y - b.y);
-    const placed: typeof boxes = [];
-    for (const b of boxes) {
-      let moved = true;
-      for (let guard = 0; moved && guard < 12; guard++) {
-        moved = false;
-        for (const p of placed) {
-          if (b.x < p.x + p.w + 2 && b.x + b.w + 2 > p.x && b.y < p.y + p.h + 2 && b.y + b.h + 2 > p.y) {
-            b.y = p.y + p.h + 2;
-            moved = true;
-          }
-        }
-      }
-      placed.push(b);
-    }
-    const sig = placed.map((b) => `${Math.round(b.x)},${Math.round(b.y)}`).join(';');
-    if (sig === last.current) return; // rien n'a bougé : pas d'écriture dans le DOM
-    last.current = sig;
-    for (const b of placed) {
-      const el = refs.current[b.i];
-      if (el) el.style.transform = `translate(${Math.round(b.x)}px, ${Math.round(b.y)}px)`;
-    }
-  });
-
-  return (
-    <Html fullscreen zIndexRange={[12, 0]} style={{ pointerEvents: 'none' }}>
-      {items.map((it, i) => (
-        <button
-          key={it.key}
-          ref={(el) => { refs.current[i] = el; }}
-          type="button"
-          className={`sign-chip${it.inactive ? ' is-inactive' : ''}`}
-          style={{ borderLeftColor: it.accent }}
-          onClick={it.onEnter}
-        >
-          <i style={{ background: it.dot }} />
-          <span>{it.name}</span>
-          {it.working > 0 && <b>{it.working}</b>}
-        </button>
-      ))}
-    </Html>
-  );
-}
 
 interface CityProps {
   /** Étages-projets (hors Hall), avec leur index dans la tour. */
@@ -558,7 +483,6 @@ interface CityProps {
 export function City({ projects, hovered, onHover, onEnter }: CityProps) {
   const lots = useMemo(planLots, []);
   const signLots = useMemo(() => assignSigns(lots, projects.length), [lots, projects.length]);
-  const mobile = useThree((st) => st.size.width <= MOBILE_MAX);
   return (
     <group>
       <Roads />
@@ -577,26 +501,6 @@ export function City({ projects, hovered, onHover, onEnter }: CityProps) {
           />
         );
       })}
-      {mobile && (
-        <MobileSignLabels
-          items={signLots.flatMap((lot, k) => {
-            const p = projects[k];
-            if (!p) return [];
-            const working = p.floor.agents.filter((a) => a.status === 'working' || a.status === 'waiting').length;
-            const present = p.floor.agents.filter((a) => a.status !== 'away').length;
-            return [{
-              key: p.floor.id,
-              name: p.floor.name,
-              anchor: new THREE.Vector3(lot.x, roofHeight(lot) + SIGN_TOP, lot.z),
-              accent: hashColor(p.floor.name),
-              dot: working ? STATUS_COLOR.working : present ? STATUS_COLOR.idle : '#cbd5e1',
-              working,
-              inactive: Boolean(p.floor.homebox && p.floor.homebox.status !== 'active'),
-              onEnter: () => onEnter(p.index),
-            }];
-          })}
-        />
-      )}
       <Traffic />
     </group>
   );
