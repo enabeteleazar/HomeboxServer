@@ -154,6 +154,7 @@ export function App() {
       )}
       {selected && (
         <AgentPanel
+          key={selected.id}
           agent={selected}
           where={elsewhere}
           onClose={() => setSelectedId(null)}

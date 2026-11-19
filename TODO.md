@@ -33,6 +33,8 @@
 - [x] Lancer un agent Claude Code depuis un étage (tous les droits : fichiers, commandes, git push, web ; budget et durée plafonnés, arrêt)
 - [x] Coût mensuel par étage (tableau mural, remise à zéro le 1er du mois, historique au clic) et total à la Direction
 - [x] Éclairage des étages selon le statut HomeboxServer (actif allumé, en pause éteint)
+- [x] Bouton actif / en pause sur chaque étage (statut HomeboxServer, pilote l'éclairage)
+- [x] Envoyer une demande à l'agent sélectionné depuis sa fiche (reprise de sa session)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s
