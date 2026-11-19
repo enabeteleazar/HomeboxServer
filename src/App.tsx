@@ -85,7 +85,7 @@ export function App() {
             <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
           )
         ) : (
-          <TowerScene tower={tower} onEnter={goTo} onEnterTower={() => goTo(0)} hovered={hoveredFloor} onHover={setHoveredFloor} />
+          <TowerScene tower={tower} onEnterTower={() => goTo(0)} hovered={hoveredFloor} onHover={setHoveredFloor} />
         )}
       </Canvas>
 
@@ -113,8 +113,8 @@ export function App() {
         </header>
       )}
 
-      {/* Au Hall, pas d'ascenseur : le plan des étages s'ouvre depuis le tableau à côté des portes. */}
-      {!floor?.isLobby && (
+      {/* Ascenseur seulement dans les étages : pas sur la vue de la tour, ni au Hall (le plan s'ouvre depuis le tableau). */}
+      {floor && !floor.isLobby && (
         <Elevator floors={tower.floors} health={tower.health} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
       )}
       {floor?.isLobby && healthOpen && tower.health && (

@@ -4,7 +4,7 @@ import { RoundedBox, Text3D, Center } from '@react-three/drei';
 import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
-import { City, CAMPUS_HALF, signBounds } from './City';
+import { City, CAMPUS_HALF } from './City';
 import type { Floor, Tower } from '../types';
 import { STATUS_COLOR } from '../types';
 import { makeLabelTexture } from '../lib/textures';
@@ -27,31 +27,25 @@ const PLAZA = '#eef2f6';
 
 interface Props {
   tower: Tower;
-  /** Clic sur une enseigne de la ville : ouvre l'étage du projet. */
-  onEnter: (index: number) => void;
   /** Clic sur la tour : on entre par le Hall. */
   onEnterTower: () => void;
   hovered: number | null;
   onHover: (index: number | null) => void;
 }
 
-export function TowerScene({ tower, onEnter, onEnterTower, hovered, onHover }: Props) {
+export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
   const shown = tower.floors.slice(0, VISIBLE_FLOORS);
   const height = shown.length * FLOOR_H;
-  const projectCount = tower.floors.filter((f) => !f.isLobby && !f.isSelf).length;
-  // Cadrage : la tour et toutes les enseignes doivent tenir à l'écran dès l'ouverture.
-  const frame = useMemo(() => {
-    const b = signBounds(projectCount);
-    const top = Math.max(b.vMax, (height + 1) * 0.87);
-    const bottom = Math.min(b.vMin, -CAMPUS_HALF * 0.7);
-    return { hMax: Math.max(b.hMax, CAMPUS_HALF * 0.9), top, bottom, cy: (top + bottom) / 2 / 0.87 };
-  }, [projectCount, height]);
   return (
     <>
       <IsoRig
-        center={[0, frame.cy, 0]}
+        center={[0, height * 0.4, 0]}
         offset={TOWER_CAM}
-        fit={(w, h) => Math.min(h / (frame.top - frame.bottom + 1.5), w / (frame.hMax * 2 + 1))}
+        // Pas d'ascenseur sur la vue de la tour : cadrage sur toute la largeur
+        sidePanel={false}
+        topInset={{ desktop: 70, mobile: 80 }}
+        // La tour et son campus, avec un peu de ville autour
+        fit={(w, h) => Math.min(h / (height * 0.87 + 17), w / 30)}
         minZoom={8}
         maxZoom={120}
         minPolar={Math.PI / 4}
@@ -59,12 +53,7 @@ export function TowerScene({ tower, onEnter, onEnterTower, hovered, onHover }: P
       />
       <fog attach="fog" args={['#e3edf5', 70, 140]} />
       <Lights height={height} />
-      <City
-        projects={tower.floors.map((floor, index) => ({ floor, index })).filter((p) => !p.floor.isLobby && !p.floor.isSelf)}
-        hovered={hovered}
-        onHover={onHover}
-        onEnter={onEnter}
-      />
+      <City />
       <Campus />
       <group position-y={0.12}>
         {shown.map((floor, i) => (

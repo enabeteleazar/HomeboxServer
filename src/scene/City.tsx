@@ -2,8 +2,6 @@
 // Tout est généré de façon déterministe (même ville à chaque visite).
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
-import type { Floor } from '../types';
-import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
 
 /** Demi-côté du campus central (pelouse carrée autour de la tour) : les avenues s'y arrêtent. */
 export const CAMPUS_HALF = 10;
@@ -24,27 +22,27 @@ function rng(seed: number) {
   };
 }
 
-type Kind = 'office' | 'glass' | 'campus' | 'dome' | 'park' | 'parking';
-interface Lot { x: number; z: number; kind: Kind; floors: number; w: number; d: number; tint: number; rot: number; size?: number }
+type Kind = 'office' | 'glass' | 'campus' | 'dome' | 'park';
+interface Lot { x: number; z: number; kind: Kind; floors: number; w: number; d: number; tint: number; rot: number }
 
 function planLots(): Lot[] {
   const r = rng(2026);
   const lots: Lot[] = [];
-  const kinds: Kind[] = ['office', 'office', 'office', 'glass', 'glass', 'campus', 'campus', 'dome', 'park', 'park', 'parking'];
-  for (let x = -39; x <= 39; x += 6.5) {
-    for (let z = -39; z <= 39; z += 6.5) {
+  // Ville allégée : pas de parkings, couronne extérieure retirée, un îlot sur cinq laissé en pelouse.
+  const kinds: Kind[] = ['office', 'office', 'office', 'glass', 'glass', 'campus', 'campus', 'dome', 'park'];
+  for (let x = -32.5; x <= 32.5; x += 6.5) {
+    for (let z = -32.5; z <= 32.5; z += 6.5) {
       const nearAxis = Math.abs(x) < 4 || Math.abs(z) < 4;
       const nearGrid = Math.abs(Math.abs(x) - GRID_ROAD) < 4 || Math.abs(Math.abs(z) - GRID_ROAD) < 4;
       if (nearAxis || nearGrid || Math.max(Math.abs(x), Math.abs(z)) < CAMPUS_HALF + 3) continue;
       const kind = kinds[Math.floor(r() * kinds.length)];
+      const empty = r() < 0.2;
       const floors = kind === 'glass' ? 6 + Math.floor(r() * 6) : kind === 'office' ? 2 + Math.floor(r() * 5) : 2;
-      lots.push({
-        x, z, kind, floors,
-        w: kind === 'campus' ? 5 : 3.4 + r() * 1.6,
-        d: kind === 'campus' ? 3.2 + r() * 0.8 : 3.4 + r() * 1.6,
-        tint: Math.floor(r() * 4),
-        rot: kind === 'campus' && r() < 0.5 ? Math.PI / 2 : 0,
-      });
+      const w = kind === 'campus' ? 5 : 3.4 + r() * 1.6;
+      const d = kind === 'campus' ? 3.2 + r() * 0.8 : 3.4 + r() * 1.6;
+      const tint = Math.floor(r() * 4);
+      const rot = kind === 'campus' && r() < 0.5 ? Math.PI / 2 : 0;
+      if (!empty) lots.push({ x, z, kind, floors, w, d, tint, rot });
     }
   }
   return lots;
@@ -155,7 +153,7 @@ function Dome({ lot }: { lot: Lot }) {
 function Park({ seed }: { seed: number }) {
   const trees = useMemo(() => {
     const r = rng(seed);
-    return Array.from({ length: 5 }, () => [(r() - 0.5) * 4, (r() - 0.5) * 4, 0.7 + r() * 0.5] as const);
+    return Array.from({ length: 3 }, () => [(r() - 0.5) * 3.6, (r() - 0.5) * 3.6, 0.8 + r() * 0.5] as const);
   }, [seed]);
   return (
     <group>
@@ -179,47 +177,15 @@ function Park({ seed }: { seed: number }) {
   );
 }
 
-const CAR_COLORS = ['#ef4444', '#f59e0b', '#3b82f6', '#f8fafc', '#10b981', '#1f2937', '#eab308', '#ec4899'];
-
-function Parking({ seed }: { seed: number }) {
-  const cars = useMemo(() => {
-    const r = rng(seed);
-    const out: [number, number, string][] = [];
-    for (let row = 0; row < 2; row++) for (let k = 0; k < 5; k++) if (r() < 0.7) out.push([-2 + k * 1, row ? 1.2 : -1.2, CAR_COLORS[Math.floor(r() * CAR_COLORS.length)]]);
-    return out;
-  }, [seed]);
-  return (
-    <group>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.07} receiveShadow>
-        <planeGeometry args={[LOT - 0.4, LOT - 0.4]} />
-        <meshStandardMaterial color="#b8bec6" />
-      </mesh>
-      {Array.from({ length: 6 }, (_, k) => [-1, 1].map((side) => (
-        <mesh key={`${k}${side}`} rotation-x={-Math.PI / 2} position={[-2.5 + k, 0.075, side * 1.2]}>
-          <planeGeometry args={[0.04, 1]} />
-          <meshBasicMaterial color="#ffffff" />
-        </mesh>
-      )))}
-      {cars.map(([x, z, c], i) => (
-        <mesh key={i} position={[x, 0.27, z]} castShadow>
-          <boxGeometry args={[0.45, 0.35, 0.85]} />
-          <meshStandardMaterial color={c} roughness={0.4} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
-
 function LotView({ lot, i }: { lot: Lot; i: number }) {
   return (
     <group position={[lot.x, 0, lot.z]}>
       {/* Trottoir de l'îlot */}
       <mesh position-y={0.035} receiveShadow>
-        <boxGeometry args={[lot.size ?? LOT, 0.07, lot.size ?? LOT]} />
+        <boxGeometry args={[LOT, 0.07, LOT]} />
         <meshStandardMaterial color={SIDEWALK} />
       </mesh>
       {lot.kind === 'park' ? <Park seed={i + 1} />
-        : lot.kind === 'parking' ? <Parking seed={i + 7} />
         : lot.kind === 'dome' ? <Dome lot={lot} />
         : <Building lot={lot} />}
     </group>
@@ -269,170 +235,13 @@ function Roads() {
 /* Enseignes des projets sur les toits                                 */
 /* ------------------------------------------------------------------ */
 
-const SIGN_COLORS = ['#2563eb', '#0891b2', '#7c3aed', '#db2777', '#ea580c', '#16a34a', '#ca8a04', '#dc2626'];
-
-function hashColor(name: string) {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return SIGN_COLORS[h % SIGN_COLORS.length];
-}
-
-const roofHeight = (lot: Lot) => lot.floors * FLOOR_H + 0.05;
-
-// Projection isométrique de la caméra (vue depuis +x +z, élévation ≈ 29,5°)
-const COS_EL = 0.87;
-const SIN_EL = 0.493;
-/** Position à l'écran (unités monde) d'un point : horizontale et verticale. */
-export const screenOf = (x: number, y: number, z: number) => ({
-  h: (x - z) / Math.SQRT2,
-  v: y * COS_EL - ((x + z) / Math.SQRT2) * SIN_EL,
-});
-
-/** Un immeuble par projet : les plus proches de la tour à l'écran, hors de la zone qu'elle cache, rangés en tournant. */
-function assignSigns(lots: Lot[], count: number) {
-  return lots
-    .filter((l) => l.kind === 'office' || l.kind === 'glass' || l.kind === 'campus')
-    .filter((l) => !(l.x + l.z < 0 && Math.abs(l.x - l.z) < 12))
-    .map((l) => ({ l, d: Math.hypot(screenOf(l.x, 0, l.z).h, screenOf(l.x, 0, l.z).v) }))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, count)
-    .map(({ l }) => l)
-    .sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
-}
-
-/** Emprise à l'écran des enseignes (pour le cadrage d'ouverture). */
-export function signBounds(count: number) {
-  const signs = assignSigns(planLots(), count);
-  let hMax = 0, vMin = Infinity, vMax = -Infinity;
-  for (const l of signs) {
-    const top = roofHeight(l) + 2.4;
-    const a = screenOf(l.x, top, l.z);
-    const b = screenOf(l.x, 0, l.z);
-    hMax = Math.max(hMax, Math.abs(a.h) + 2.3);
-    vMax = Math.max(vMax, a.v);
-    vMin = Math.min(vMin, b.v);
-  }
-  return { hMax, vMin, vMax };
-}
-
-interface SignProps {
-  lot: Lot;
-  floor: Floor;
-  hovered: boolean;
-  onHover: (h: boolean) => void;
-  onEnter: () => void;
-}
-
-/** Panneau blanc sur deux pieds, tourné vers la caméra : nom du projet et activité. */
-function RoofSign({ lot, floor, hovered, onHover, onEnter }: SignProps) {
-  const accent = hashColor(floor.name);
-  const working = floor.agents.filter((a) => a.status === 'working' || a.status === 'waiting').length;
-  const present = floor.agents.filter((a) => a.status !== 'away').length;
-  const tex = useMemo(() => {
-    const c = document.createElement('canvas');
-    c.width = 1024;
-    c.height = 380;
-    const ctx = c.getContext('2d')!;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, c.width, c.height);
-    ctx.fillStyle = accent;
-    ctx.fillRect(0, 0, 28, c.height);
-    ctx.fillStyle = '#0f172a';
-    ctx.textBaseline = 'alphabetic';
-    let size = 130;
-    ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
-    while (ctx.measureText(floor.name).width > 900 && size > 40) {
-      size -= 4;
-      ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
-    }
-    ctx.fillText(floor.name, 70, 185);
-    // Ligne d'activité
-    ctx.font = '600 76px system-ui, -apple-system, sans-serif';
-    const dot = working ? STATUS_COLOR.working : present ? STATUS_COLOR.idle : '#cbd5e1';
-    ctx.fillStyle = dot;
-    ctx.beginPath();
-    ctx.arc(96, 292, 24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#64748b';
-    const hb = floor.homebox;
-    const parts = [working ? `${working} au travail` : present ? `${present} en pause` : 'calme'];
-    if (hb && hb.status !== 'active') parts.unshift(PROJECT_STATUS_LABEL[hb.status].toLowerCase());
-    if (hb?.up) parts.push('en ligne');
-    const label = parts.join(' · ');
-    let small = 76;
-    while (ctx.measureText(label).width > 860 && small > 36) {
-      small -= 4;
-      ctx.font = `600 ${small}px system-ui, -apple-system, sans-serif`;
-    }
-    ctx.fillText(label, 140, 318);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = 8;
-    return t;
-  }, [floor.name, floor.homebox, accent, working, present]);
-  useEffect(() => () => tex.dispose(), [tex]);
-
-  const y = roofHeight(lot);
-  const w = 3;
-  const h = w * 0.37;
-  return (
-    <group
-      position={[lot.x, y, lot.z]}
-      rotation-y={Math.PI / 4}
-      scale={hovered ? SIGN_SCALE + 0.1 : SIGN_SCALE}
-      onPointerOver={(e) => { e.stopPropagation(); onHover(true); document.body.style.cursor = 'pointer'; }}
-      onPointerOut={() => { onHover(false); document.body.style.cursor = ''; }}
-      onClick={(e) => { e.stopPropagation(); onEnter(); }}
-    >
-      {[-w * 0.32, w * 0.32].map((x) => (
-        <mesh key={x} position={[x, 0.3, -0.05]} castShadow>
-          <boxGeometry args={[0.06, 0.6, 0.06]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.4} />
-        </mesh>
-      ))}
-      <mesh position-y={0.6 + h / 2} castShadow>
-        <boxGeometry args={[w + 0.08, h + 0.08, 0.06]} />
-        <meshStandardMaterial color={hovered ? accent : '#e2e8f0'} />
-      </mesh>
-      <mesh position={[0, 0.6 + h / 2, 0.032]}>
-        <planeGeometry args={[w, h]} />
-        <meshBasicMaterial map={tex} toneMapped={false} />
-      </mesh>
-    </group>
-  );
-}
-
-const SIGN_SCALE = 1.4;
-
-interface CityProps {
-  /** Étages-projets (hors Hall), avec leur index dans la tour. */
-  projects: { floor: Floor; index: number }[];
-  hovered: number | null;
-  onHover: (index: number | null) => void;
-  onEnter: (index: number) => void;
-}
-
-export function City({ projects, hovered, onHover, onEnter }: CityProps) {
+/** La ville autour du campus : routes et îlots, sans enseignes ni circulation. */
+export function City() {
   const lots = useMemo(planLots, []);
-  const signLots = useMemo(() => assignSigns(lots, projects.length), [lots, projects.length]);
   return (
     <group>
       <Roads />
       {lots.map((lot, i) => <LotView key={`${lot.x},${lot.z}`} lot={lot} i={i} />)}
-      {signLots.map((lot, k) => {
-        const p = projects[k];
-        if (!p) return null;
-        return (
-          <RoofSign
-            key={p.floor.id}
-            lot={lot}
-            floor={p.floor}
-            hovered={hovered === p.index}
-            onHover={(h) => { if (h) onHover(p.index); else if (hovered === p.index) onHover(null); }}
-            onEnter={() => onEnter(p.index)}
-          />
-        );
-      })}
     </group>
   );
 }

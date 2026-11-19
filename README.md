@@ -4,11 +4,11 @@ _Dossier, service et dépôt gardent leur nom technique : `NexusTower`, `nexus-t
 
 La tour de la société en 3D isométrique : **chaque étage est un projet** de `/srv/Projects`, et à chaque étage on voit **les agents Claude Code travailler à leur bureau**.
 
-- **Vue tour** : la tour est dessinée sur 10 étages (le Hall au RDC, puis les premiers projets) ; tous les projets restent accessibles par l'ascenseur et par leur enseigne en ville. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'enseigne « DEVSTREAM SOLUTIONS » en lettres pleines est fixée en haut de la façade avant. L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville tech isométrique : avenues, bureaux, dômes, parcs et parkings. Chaque projet (sauf cette application, qui est la tour) a son enseigne sur le toit d'un immeuble voisin, avec son activité ; la toucher mène à son étage. Le cadrage d'ouverture est calculé pour montrer toutes les enseignes.
+- **Vue tour** : la tour est dessinée sur 10 étages (le Hall au RDC, puis les premiers projets) ; tous les projets restent accessibles depuis le plan des étages du Hall. Tour de verre épurée, façon campus tech : dalles blanches, pelouses, bassin, panneaux solaires sur le toit. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'enseigne « DEVSTREAM SOLUTIONS » en lettres pleines est fixée en haut de la façade avant. L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville isométrique allégée (avenues, bureaux, dômes, parcs), sans enseignes ni circulation. Pas d'ascenseur ni de panneau sur cette vue : la tour occupe tout l'écran.
 - **Vue étage** : la pièce est cadrée sous l'en-tête (nom, statut, boutons d'action), pour que les boutons ne la masquent pas.  un open space clair (parquet, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural avec le projet et sa branche, coin café) avec un bureau par session Claude Code. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût.
-- **Entrée par le Hall** : cliquer sur la tour mène toujours au Hall (RDC). Il n'y a pas d'ascenseur affiché au Hall : un **tableau d'orientation** sur pied, à côté des portes d'ascenseur (voyant bleu qui pulse), ouvre au clic la fenêtre du **plan des étages** (statut, activité, point ambre si un agent attend ta réponse ; un clic ouvre l'étage ; ✕, Échap ou clic à côté pour fermer). Les enseignes de la ville mènent directement à leur projet.
-- **Ascenseur** : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).
+- **Entrée par le Hall** : cliquer sur la tour mène toujours au Hall (RDC). Il n'y a pas d'ascenseur affiché au Hall : un **tableau d'orientation** sur pied, à côté des portes d'ascenseur (voyant bleu qui pulse), ouvre au clic la fenêtre du **plan des étages** (statut, activité, point ambre si un agent attend ta réponse ; un clic ouvre l'étage ; ✕, Échap ou clic à côté pour fermer).
+- **Ascenseur** (dans les étages seulement) : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).
 
 ## Application (PWA)
 
@@ -56,7 +56,7 @@ Statut d'un agent :
 La tour lit le registre du dashboard HomeboxServer (`GET /api/v1/projects`, port 5199) :
 - sur chaque étage : statut (actif, en pause, terminé, idée), priorité, service en ligne et son port, et un lien vers la fiche du projet dans le dashboard ;
 - la description du registre remplace celle du `package.json` ;
-- l'ascenseur et les enseignes signalent les projets en pause, terminés ou à l'état d'idée, et les services en ligne ;
+- l'ascenseur et le plan des étages signalent les projets en pause, terminés ou à l'état d'idée, et les services en ligne ;
 - la barre du haut indique si le registre est joignable.
 
 Le jeton de l'API (`DASHBOARD_API_TOKEN`) est relu dans `/srv/.env` à chaque appel, côté serveur uniquement : il n'est jamais envoyé au navigateur. Résultat mis en cache 15 s. Si le dashboard est injoignable, la tour s'affiche sans ces infos.
