@@ -57,7 +57,13 @@ export function App() {
     return (
       <div className="splash">
         <div className="splash__tower" />
-        <p>{error ? `Impossible de joindre la tour (${error}). L'API tourne-t-elle ?` : 'Ouverture des portes…'}</p>
+        <p>
+          {!error
+            ? 'Ouverture des portes…'
+            : !navigator.onLine
+              ? 'Pas de connexion. La tour se mettra à jour dès le retour du réseau.'
+              : `Impossible de joindre la tour (${error}). Le service tourne-t-il ?`}
+        </p>
       </div>
     );
   }

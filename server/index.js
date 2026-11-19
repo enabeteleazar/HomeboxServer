@@ -14,6 +14,7 @@ const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'd
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2',
+  '.webmanifest': 'application/manifest+json',
 };
 
 async function serveStatic(req, res) {
@@ -25,7 +26,11 @@ async function serveStatic(req, res) {
   } catch { file = path.join(DIST, 'index.html'); }
   try {
     const body = await fs.readFile(file);
-    res.writeHead(200, { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' }).end(body);
+    const headers = { 'content-type': MIME[path.extname(file)] ?? 'application/octet-stream' };
+    // Le service worker et la page doivent toujours être revalidés ; les assets versionnés, gardés longtemps.
+    if (file.endsWith('sw.js') || file.endsWith('index.html')) headers['cache-control'] = 'no-cache';
+    else if (file.includes(`${path.sep}assets${path.sep}`)) headers['cache-control'] = 'public, max-age=31536000, immutable';
+    res.writeHead(200, headers).end(body);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Front non compilé : lance `pnpm build`.');
   }

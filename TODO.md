@@ -20,6 +20,8 @@
 - [x] Hall redessiné en deux pièces : salle serveur et accueil du bâtiment
 - [x] Actions depuis un étage (service, build, tests, git push, déploiements) via HomeboxServer, avec confirmation et suivi
 - [x] Étiquettes lisibles sur mobile pour les enseignes (taille fixe, sans chevauchement, appui → étage)
+- [x] Application installable (PWA) : manifeste, icônes (dont masquable et Apple), service worker, mode hors ligne
+- [x] Boutons et étiquettes en verre dépoli, coins légèrement arrondis
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

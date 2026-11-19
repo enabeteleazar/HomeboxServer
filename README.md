@@ -9,6 +9,19 @@ La tour de la société en 3D isométrique : **chaque étage est un projet** de 
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût.
 - **Ascenseur** : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).
 
+## Application (PWA)
+
+La tour s'installe comme une application depuis son adresse HTTPS (`https://homebox-3.<tailnet>.ts.net:8444`) :
+- **Android (Chrome)** : menu ⋮ → « Installer l'application » ;
+- **iPhone (Safari)** : Partager → « Sur l'écran d'accueil » ;
+- **Ordinateur (Chrome, Edge)** : icône d'installation dans la barre d'adresse.
+
+Elle s'ouvre alors en plein écran, sans barre de navigateur, avec son icône (tour de verre sur fond bleu, `public/icons/`, générée depuis `icon.svg`). Le service worker (`public/sw.js`) garde l'interface en cache : elle s'ouvre même sans réseau et se met à jour dès le retour de la connexion. Les données (`/api/*`) ne sont jamais mises en cache. Raccourci « Hall et santé du serveur » par appui long sur l'icône (Android). Les encoches et barres système sont respectées en mode application.
+
+## Style
+
+Toute l'interface utilise les mêmes surfaces de verre dépoli (fond blanc translucide, flou et saturation de l'arrière-plan, liseré clair) et des coins légèrement arrondis : 6 px pour les petites pastilles, 10 px pour les boutons et étiquettes, 16 px pour les panneaux. Les variables sont en tête de `src/styles.css` (`--glass-*`, `--r-*`).
+
 ## Lancer
 
 ```bash
