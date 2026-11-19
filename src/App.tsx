@@ -5,6 +5,7 @@ import { TowerScene } from './scene/TowerScene';
 import { FloorScene } from './scene/FloorScene';
 import { LobbyScene } from './scene/LobbyScene';
 import { Elevator } from './ui/Elevator';
+import { Directory } from './ui/Directory';
 import { AgentPanel } from './ui/AgentPanel';
 import { TopBar } from './ui/TopBar';
 import { HomeboxBadges } from './ui/HomeboxBadges';
@@ -82,7 +83,7 @@ export function App() {
             <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
           )
         ) : (
-          <TowerScene tower={tower} onEnter={goTo} hovered={hoveredFloor} onHover={setHoveredFloor} />
+          <TowerScene tower={tower} onEnter={goTo} onEnterTower={() => goTo(0)} hovered={hoveredFloor} onHover={setHoveredFloor} />
         )}
       </Canvas>
 
@@ -111,7 +112,11 @@ export function App() {
         </header>
       )}
 
-      <Elevator floors={tower.floors} health={tower.health} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
+      {floor?.isLobby ? (
+        <Directory floors={tower.floors} onGo={goTo} onHover={setHoveredFloor} />
+      ) : (
+        <Elevator floors={tower.floors} health={tower.health} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
+      )}
       {selected && <AgentPanel agent={selected} onClose={() => setSelectedId(null)} />}
     </div>
   );

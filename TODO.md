@@ -21,6 +21,7 @@
 - [x] Actions depuis un étage (service, build, tests, git push, déploiements) via HomeboxServer, avec confirmation et suivi
 - [x] Application installable (PWA) : manifeste, icônes (dont masquable et Apple), service worker, mode hors ligne
 - [x] Boutons et étiquettes en verre dépoli, coins légèrement arrondis
+- [x] Clic sur la tour → Hall ; plan des étages au Hall (remplace l'ascenseur au RDC)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

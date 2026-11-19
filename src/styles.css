@@ -66,7 +66,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 /* --------------------------------------------------------------------------
    Surfaces de verre : panneaux, boutons, étiquettes
    -------------------------------------------------------------------------- */
-.topbar, .elevator, .health, .agent-panel, .floor-head__empty, .floor-head__more,
+.topbar, .elevator, .directory, .health, .agent-panel, .floor-head__empty, .floor-head__more,
 .btn, .hb-chip, .actions__status, .actions__error,
 .bubble, .room-label {
   background-color: var(--glass-bg);
@@ -76,7 +76,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-shadow-sm);
 }
-.topbar, .elevator, .health, .agent-panel { box-shadow: var(--glass-shadow); border-radius: var(--r-md); }
+.topbar, .elevator, .directory, .health, .agent-panel { box-shadow: var(--glass-shadow); border-radius: var(--r-md); }
 
 /* Boutons */
 .btn {
@@ -287,6 +287,41 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 .elevator__dots i { width: 7px; height: 7px; border-radius: 50%; }
 
 /* --------------------------------------------------------------------------
+   Plan des étages (Hall) : remplace l'ascenseur au rez-de-chaussée
+   -------------------------------------------------------------------------- */
+.directory {
+  position: absolute; top: calc(16px + var(--safe-top)); right: calc(16px + var(--safe-right)); bottom: calc(16px + var(--safe-bottom)); width: 300px;
+  display: flex; flex-direction: column; overflow: hidden;
+  background-color: var(--glass-bg-strong);
+}
+.directory__head {
+  display: flex; align-items: baseline; justify-content: space-between; padding: 14px 16px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.6);
+}
+.directory__head strong { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; }
+.directory__head span { font-size: 12px; color: var(--muted); }
+.directory__list { list-style: none; margin: 0; padding: 8px; overflow-y: auto; flex: 1; }
+.directory__row {
+  width: 100%; display: grid; grid-template-columns: 38px 1fr 10px; align-items: center; gap: 10px;
+  padding: 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; cursor: pointer; text-align: left;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+.directory__row:hover {
+  background-color: rgba(255, 255, 255, 0.6); border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(37, 99, 235, 0.2);
+}
+.directory__num {
+  display: grid; place-items: center; height: 28px; border-radius: var(--r-xs);
+  font-size: 12px; font-weight: 700; background: rgba(255, 255, 255, 0.6); border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.05);
+}
+.directory__name { display: grid; font-size: 13.5px; font-weight: 600; min-width: 0; }
+.directory__name, .directory__name small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.directory__name small { font-size: 11px; font-weight: 500; color: var(--muted); }
+.directory__row.is-inactive .directory__name { color: var(--muted); }
+.directory__dot { width: 9px; height: 9px; border-radius: 50%; }
+
+/* --------------------------------------------------------------------------
    Fiche agent
    -------------------------------------------------------------------------- */
 .agent-panel {
@@ -336,4 +371,9 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   .elevator__toggle::after { content: ' ▴'; }
   .elevator.is-open .elevator__toggle::after { content: ' ▾'; }
   .agent-panel { bottom: calc(80px + var(--safe-bottom)); max-height: 45vh; }
+  .directory { top: auto; left: calc(16px + var(--safe-left)); width: auto; max-height: 46vh; }
+  .directory__list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .directory__row { grid-template-columns: 30px 1fr 8px; gap: 7px; padding: 6px; }
+  .directory__num { height: 24px; font-size: 11px; }
+  .directory__name { font-size: 12.5px; }
 }

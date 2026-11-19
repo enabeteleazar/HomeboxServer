@@ -27,12 +27,15 @@ const PLAZA = '#eef2f6';
 
 interface Props {
   tower: Tower;
+  /** Clic sur une enseigne de la ville : ouvre l'étage du projet. */
   onEnter: (index: number) => void;
+  /** Clic sur la tour : on entre par le Hall. */
+  onEnterTower: () => void;
   hovered: number | null;
   onHover: (index: number | null) => void;
 }
 
-export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
+export function TowerScene({ tower, onEnter, onEnterTower, hovered, onHover }: Props) {
   const shown = tower.floors.slice(0, VISIBLE_FLOORS);
   const height = shown.length * FLOOR_H;
   const projectCount = tower.floors.filter((f) => !f.isLobby && !f.isSelf).length;
@@ -71,7 +74,7 @@ export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
             index={i}
             hovered={hovered === i}
             onHover={(h) => { if (h) onHover(i); else if (hovered === i) onHover(null); }}
-            onEnter={() => onEnter(i)}
+            onEnter={onEnterTower}
           />
         ))}
         <Roof y={height} />
