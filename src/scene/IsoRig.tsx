@@ -15,6 +15,10 @@ interface Props {
   fit: (width: number, height: number) => number;
   /** Décalage horizontal supplémentaire du contenu à l'écran, en pixels (positif = vers la droite). */
   shiftPx?: { desktop?: number; mobile?: number };
+  /** Hauteur réservée en haut de l'écran (en-tête HTML), en pixels : la scène est cadrée en dessous. */
+  topInset?: { desktop?: number; mobile?: number };
+  /** Panneau latéral (ascenseur) à droite sur desktop, et tiroir en bas sur mobile. */
+  sidePanel?: boolean;
   minZoom: number;
   maxZoom: number;
   minPolar: number;
@@ -25,18 +29,26 @@ interface Props {
  * Caméra orthographique cadrée une fois à l'arrivée, puis libre (rotation, zoom, déplacement).
  * Sur desktop, on décale le contenu pour qu'il ne passe pas sous l'ascenseur.
  */
-export function IsoRig({ center, offset, fit, shiftPx = {}, minZoom, maxZoom, minPolar, maxPolar }: Props) {
+export function IsoRig({ center, offset, fit, shiftPx = {}, topInset = {}, sidePanel = true, minZoom, maxZoom, minPolar, maxPolar }: Props) {
   const { camera, size } = useThree();
 
   const { zoom, target } = useMemo(() => {
     const mobile = size.width <= MOBILE_MAX;
-    const availW = size.width - (mobile ? 32 : PANEL_W);
-    const availH = size.height - (mobile ? 90 : 0);
+    const panel = sidePanel && !mobile ? PANEL_W : 0;
+    const top = (mobile ? topInset.mobile : topInset.desktop) ?? 0;
+    const bottom = mobile ? (sidePanel ? 90 : 16) : 0;
+    const availW = size.width - (mobile ? 32 : panel);
+    const availH = size.height - top - bottom;
     const z = fit(availW, availH);
-    // Contenu décalé de s px vers la droite = cible déplacée vers la gauche de l'écran.
-    const s = (mobile ? 0 : -PANEL_W / 2) + ((mobile ? shiftPx.mobile : shiftPx.desktop) ?? 0);
-    const right = new THREE.Vector3(offset[2], 0, -offset[0]).normalize(); // droite de l'écran, au sol
-    const t = new THREE.Vector3(...center).addScaledVector(right, -s / z);
+    // Repère de l'écran : droite (au sol) et haut, vus depuis la caméra.
+    const dir = new THREE.Vector3(...offset).normalize().negate();
+    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    const up = new THREE.Vector3().crossVectors(right, dir).normalize();
+    // Contenu décalé de sx px vers la droite = cible déplacée vers la gauche.
+    const sx = -panel / 2 + ((mobile ? shiftPx.mobile : shiftPx.desktop) ?? 0);
+    // Contenu descendu de sy px (sous l'en-tête) = cible remontée.
+    const sy = (top - bottom) / 2;
+    const t = new THREE.Vector3(...center).addScaledVector(right, -sx / z).addScaledVector(up, sy / z);
     return { zoom: z, target: t };
     // Cadrage calculé à l'arrivée seulement : redimensionner la fenêtre ne doit pas recadrer.
     // eslint-disable-next-line react-hooks/exhaustive-deps

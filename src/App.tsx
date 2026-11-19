@@ -20,6 +20,7 @@ export function App() {
   });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredFloor, setHoveredFloor] = useState<number | null>(null);
+  const [directoryOpen, setDirectoryOpen] = useState(false);
 
   // Garde l'étage dans l'URL pour pouvoir partager un lien direct ou recharger.
   useEffect(() => {
@@ -29,7 +30,7 @@ export function App() {
     history.replaceState(null, '', url);
   }, [floorIndex]);
 
-  const goTo = (i: number | null) => { setSelectedId(null); setHoveredFloor(null); setFloorIndex(i); };
+  const goTo = (i: number | null) => { setSelectedId(null); setHoveredFloor(null); setDirectoryOpen(false); setFloorIndex(i); };
 
   // Lien direct vers un projet par son nom (?projet=Duolingo), utilisé par le dashboard HomeboxServer.
   useEffect(() => {
@@ -46,13 +47,13 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!tower) return;
-      if (e.key === 'Escape') { if (selectedId) setSelectedId(null); else goTo(null); }
+      if (e.key === 'Escape') { if (directoryOpen) setDirectoryOpen(false); else if (selectedId) setSelectedId(null); else goTo(null); }
       if (floorIndex !== null && e.key === 'ArrowUp') goTo(Math.min(tower.floors.length - 1, floorIndex + 1));
       if (floorIndex !== null && e.key === 'ArrowDown') goTo(Math.max(0, floorIndex - 1));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [tower, floorIndex, selectedId]);
+  }, [tower, floorIndex, selectedId, directoryOpen]);
 
   if (!tower) {
     return (
@@ -78,7 +79,7 @@ export function App() {
         
         {floor ? (
           floor.isLobby ? (
-            <LobbyScene key={floor.id} floor={floor} health={tower.health} selectedId={selectedId} onSelect={setSelectedId} />
+            <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} />
           ) : (
             <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
           )
@@ -112,10 +113,12 @@ export function App() {
         </header>
       )}
 
-      {floor?.isLobby ? (
-        <Directory floors={tower.floors} onGo={goTo} onHover={setHoveredFloor} />
-      ) : (
+      {/* Au Hall, pas d'ascenseur : le plan des étages s'ouvre depuis le tableau à côté des portes. */}
+      {!floor?.isLobby && (
         <Elevator floors={tower.floors} health={tower.health} current={floorIndex} hovered={floor ? null : hoveredFloor} onHover={setHoveredFloor} onGo={goTo} />
+      )}
+      {floor?.isLobby && directoryOpen && (
+        <Directory floors={tower.floors} onGo={goTo} onClose={() => setDirectoryOpen(false)} />
       )}
       {selected && <AgentPanel agent={selected} onClose={() => setSelectedId(null)} />}
     </div>

@@ -1,6 +1,6 @@
 // Le rez-de-chaussée : deux pièces séparées par une cloison vitrée.
 // À gauche (-x) la salle serveur, à droite (+x) l'accueil du bâtiment.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Center, Html, RoundedBox, Text3D } from '@react-three/drei';
 import * as THREE from 'three';
@@ -9,6 +9,7 @@ import { IsoRig } from './IsoRig';
 import { Plant, Workstation } from './FloorScene';
 import type { Floor, ServerHealth } from '../types';
 import { HEALTH_COLOR, HEALTH_LABEL } from '../types';
+import { floorLabel } from '../lib/useTower';
 
 const WALL_H = 2.8;
 const ROOM_CAM: [number, number, number] = [14, 14, 14];
@@ -23,9 +24,13 @@ interface Props {
   health: ServerHealth | null;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** Clic sur le tableau d'orientation : ouvre le plan des étages. */
+  onOpenDirectory: () => void;
+  /** Tous les étages, pour le tableau d'orientation. */
+  floors: Floor[];
 }
 
-export function LobbyScene({ floor, health, selectedId, onSelect }: Props) {
+export function LobbyScene({ floor, floors, health, selectedId, onSelect, onOpenDirectory }: Props) {
   // La banque d'accueil s'allonge avec le nombre d'agents du Hall (2 postes minimum, 5 maximum).
   const seats = Math.min(5, Math.max(2, floor.agents.length));
   const lobbyW = Math.max(10, seats * 2.2 + 5);
@@ -39,6 +44,9 @@ export function LobbyScene({ floor, health, selectedId, onSelect }: Props) {
       <IsoRig
         center={[cx, 0.8, 0]}
         offset={ROOM_CAM}
+        // Pas d'ascenseur au Hall (le plan des étages s'ouvre depuis le tableau) ; en-tête au-dessus
+        sidePanel={false}
+        topInset={{ desktop: 80, mobile: 140 }}
         fit={(w, h) => Math.min(w / ((totalW + D) * 0.74), h / ((totalW + D) * 0.48 + 3.5))}
         minZoom={12}
         maxZoom={200}
@@ -65,7 +73,7 @@ export function LobbyScene({ floor, health, selectedId, onSelect }: Props) {
 
       <ServerRoom x0={left} x1={SPLIT} health={health} />
       <Partition x={SPLIT} />
-      <Reception x0={SPLIT} x1={right} floor={floor} seats={seats} selectedId={selectedId} onSelect={onSelect} />
+      <Reception x0={SPLIT} x1={right} floor={floor} floors={floors} seats={seats} selectedId={selectedId} onSelect={onSelect} onOpenDirectory={onOpenDirectory} />
     </>
   );
 }
@@ -360,9 +368,11 @@ interface ReceptionProps {
   seats: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  floors: Floor[];
+  onOpenDirectory: () => void;
 }
 
-function Reception({ x0, x1, floor, seats, selectedId, onSelect }: ReceptionProps) {
+function Reception({ x0, x1, floor, floors, seats, selectedId, onSelect, onOpenDirectory }: ReceptionProps) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const counterX = x0 + 1.6 + (seats * 2.2) / 2; // banque d'accueil, côté cloison
@@ -408,6 +418,7 @@ function Reception({ x0, x1, floor, seats, selectedId, onSelect }: ReceptionProp
         </Text3D>
       </Center>
       <ElevatorDoors position={[x1 - 2.2, 0, -D / 2 + 0.07]} />
+      <DirectoryStand position={[x1 - 0.55, 0, -D / 2 + 1.7]} floors={floors} onOpen={onOpenDirectory} />
 
       {/* Banque d'accueil : les agents du Hall y sont assis face aux visiteurs */}
       <group position={[counterX, 0, counterZ]}>
@@ -434,9 +445,93 @@ function Reception({ x0, x1, floor, seats, selectedId, onSelect }: ReceptionProp
 
       <Lounge position={[x1 - 2.6, 0, 1.8]} />
       <Plant position={[x0 + 0.7, 0, -D / 2 + 0.7]} tall />
-      <Plant position={[x1 - 0.7, 0, -D / 2 + 0.7]} />
       <Plant position={[x1 - 0.7, 0, D / 2 - 0.8]} tall />
       <RoomLabel position={[x0 + 1, WALL_H + 0.35, -D / 2 + 0.3]} text="Accueil" />
+    </group>
+  );
+}
+
+/**
+ * Tableau d'orientation sur pied, à côté des ascenseurs : la liste des étages en petit.
+ * Un clic ouvre la fenêtre du plan des étages ; un voyant bleu pulse pour inviter à cliquer.
+ */
+function DirectoryStand({ position, floors, onOpen }: { position: [number, number, number]; floors: Floor[]; onOpen: () => void }) {
+  const [hover, setHover] = useState(false);
+  const light = useRef<THREE.MeshStandardMaterial>(null);
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 512;
+    c.height = 760;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#1e3a8a';
+    ctx.fillRect(0, 0, c.width, 110);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 46px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('PLAN DES ÉTAGES', 256, 72);
+    ctx.textAlign = 'left';
+    const rows = floors.map((f, i) => ({ f, i })).filter(({ f }) => !f.isLobby).reverse();
+    const lh = Math.min(34, 560 / Math.max(1, rows.length));
+    rows.forEach(({ f, i }, k) => {
+      const y = 150 + k * lh;
+      ctx.fillStyle = '#2563eb';
+      ctx.font = `700 ${Math.round(lh * 0.66)}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(floorLabel(i), 36, y);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `500 ${Math.round(lh * 0.66)}px system-ui, -apple-system, sans-serif`;
+      ctx.fillText(f.name, 100, y, 380);
+    });
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 30px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Touchez pour ouvrir', 256, 735);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [floors]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  useFrame(({ clock }) => {
+    if (light.current) light.current.emissiveIntensity = 0.6 + Math.sin(clock.elapsedTime * 3) * 0.5;
+  });
+
+  return (
+    <group
+      position={position}
+      rotation-y={Math.PI / 4} // face à la caméra
+      scale={hover ? 1.38 : 1.3}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { setHover(false); document.body.style.cursor = ''; }}
+      onClick={(e) => { e.stopPropagation(); onOpen(); }}
+    >
+      {/* Zone cliquable élargie (invisible), pratique au doigt sur mobile */}
+      <mesh position-y={1} visible={false}>
+        <boxGeometry args={[1.4, 2.2, 0.6]} />
+      </mesh>
+      {/* Socle et pied */}
+      <mesh position-y={0.02} castShadow receiveShadow>
+        <boxGeometry args={[0.5, 0.04, 0.3]} />
+        <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.3} />
+      </mesh>
+      <mesh position-y={0.32} castShadow>
+        <boxGeometry args={[0.05, 0.6, 0.05]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} />
+      </mesh>
+      {/* Panneau */}
+      <RoundedBox args={[0.82, 1.2, 0.05]} radius={0.02} position-y={1.2} castShadow>
+        <meshStandardMaterial color={hover ? '#2563eb' : '#e2e8f0'} />
+      </RoundedBox>
+      <mesh position={[0, 1.2, 0.027]}>
+        <planeGeometry args={[0.76, 1.13]} />
+        <meshBasicMaterial map={tex} />
+      </mesh>
+      {/* Voyant qui invite à cliquer */}
+      <mesh position={[0, 1.86, 0]}>
+        <sphereGeometry args={[0.05, 16, 12]} />
+        <meshStandardMaterial ref={light} color="#3b82f6" emissive="#3b82f6" emissiveIntensity={1} />
+      </mesh>
     </group>
   );
 }

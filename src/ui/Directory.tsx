@@ -5,17 +5,19 @@ import { floorLabel } from '../lib/useTower';
 interface Props {
   floors: Floor[];
   onGo: (index: number) => void;
-  onHover: (index: number | null) => void;
+  onClose: () => void;
 }
 
-/** Plan des étages affiché au Hall, comme le panneau d'orientation d'un immeuble. Remplace l'ascenseur au RDC. */
-export function Directory({ floors, onGo, onHover }: Props) {
+/** Fenêtre du plan des étages, ouverte depuis le tableau d'orientation du Hall. */
+export function Directory({ floors, onGo, onClose }: Props) {
   const rows = floors.map((f, i) => ({ f, i })).filter(({ f }) => !f.isLobby).reverse();
   return (
-    <nav className="directory" aria-label="Plan des étages">
+    <div className="directory-backdrop" onClick={onClose}>
+    <nav className="directory" aria-label="Plan des étages" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
       <header className="directory__head">
         <strong>Plan des étages</strong>
         <span>{rows.length} projets</span>
+        <button className="btn btn--icon" onClick={onClose} aria-label="Fermer">✕</button>
       </header>
       <ol className="directory__list">
         {rows.map(({ f, i }) => {
@@ -34,8 +36,6 @@ export function Directory({ floors, onGo, onHover }: Props) {
               <button
                 className={`directory__row${inactive ? ' is-inactive' : ''}`}
                 onClick={() => onGo(i)}
-                onMouseEnter={() => onHover(i)}
-                onMouseLeave={() => onHover(null)}
               >
                 <span className="directory__num">{floorLabel(i)}</span>
                 <span className="directory__name">
@@ -53,5 +53,6 @@ export function Directory({ floors, onGo, onHover }: Props) {
         })}
       </ol>
     </nav>
+    </div>
   );
 }

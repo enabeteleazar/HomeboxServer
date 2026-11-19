@@ -49,6 +49,8 @@ export function FloorScene({ floor, selectedId, onSelect }: Props) {
       <IsoRig
         center={[0, 0.6, 0]}
         offset={ROOM_CAM}
+        // En-tête de l'étage (nom, statut, boutons d'action) : la pièce est cadrée en dessous.
+        topInset={{ desktop: 215, mobile: 235 }}
         fit={(w, h) => Math.min(w / ((roomW + roomD) * 0.78), h / ((roomW + roomD) * 0.5 + 3.5))}
         minZoom={15}
         maxZoom={200}
