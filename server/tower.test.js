@@ -1,0 +1,56 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { summarizeSession, describeTool, encodePath } from './tower.js';
+
+const now = Date.parse('2026-11-19T12:00:00Z');
+const ts = (minAgo) => new Date(now - minAgo * 60_000).toISOString();
+const base = { sessionId: 'abc123', mtimeMs: 0, now };
+
+test('encodePath suit le format de Claude Code', () => {
+  assert.equal(encodePath('/srv/Projects/StackMonsters'), '-srv-Projects-StackMonsters');
+});
+
+test('un outil en cours = au travail, avec une activité lisible', () => {
+  const a = summarizeSession([
+    { type: 'user', timestamp: ts(2), message: { content: 'Ajoute un bouton' } },
+    { type: 'assistant', timestamp: ts(1), message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'Edit', input: { file_path: '/x/App.tsx' } }] } },
+  ], base);
+  assert.equal(a.status, 'working');
+  assert.equal(a.activity, 'Modifie App.tsx');
+  assert.equal(a.lastPrompt, 'Ajoute un bouton');
+});
+
+test('un résultat d’outil en dernier = l’agent réfléchit', () => {
+  const a = summarizeSession([
+    { type: 'assistant', timestamp: ts(1), message: { content: [{ type: 'tool_use', name: 'Bash', input: {} }] } },
+    { type: 'user', timestamp: ts(0.5), message: { content: [{ type: 'tool_result', content: 'ok' }] } },
+  ], base);
+  assert.equal(a.status, 'working');
+  assert.equal(a.activity, 'Réfléchit…');
+});
+
+test('tour terminé = en pause ; vieux = absent', () => {
+  const ended = [{ type: 'assistant', timestamp: ts(10), message: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Fini' }] } }];
+  assert.equal(summarizeSession(ended, base).status, 'idle');
+  const old = [{ type: 'assistant', timestamp: ts(60 * 5), message: { stop_reason: 'end_turn', content: [] } }];
+  assert.equal(summarizeSession(old, base).status, 'away');
+});
+
+test('une question posée = attend ta réponse', () => {
+  const a = summarizeSession([
+    { type: 'assistant', timestamp: ts(20), message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'AskUserQuestion', input: {} }] } },
+  ], base);
+  assert.equal(a.status, 'waiting');
+});
+
+test('titre personnalisé et nom stable', () => {
+  const ev = [{ type: 'custom-title', customTitle: 'Refonte' }];
+  const a = summarizeSession(ev, base);
+  assert.equal(a.title, 'Refonte');
+  assert.equal(a.name, summarizeSession(ev, base).name);
+});
+
+test('describeTool', () => {
+  assert.equal(describeTool('Bash', { description: 'Lance les tests' }), 'Lance les tests');
+  assert.equal(describeTool('mcp__notion__search'), 'Outil search');
+});

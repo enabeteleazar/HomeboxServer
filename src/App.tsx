@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { useTower, floorLabel } from './lib/useTower';
+import { TowerScene } from './scene/TowerScene';
+import { FloorScene } from './scene/FloorScene';
+import { Elevator } from './ui/Elevator';
+import { AgentPanel } from './ui/AgentPanel';
+import { TopBar } from './ui/TopBar';
+
+export function App() {
+  const { tower, error } = useTower();
+  const [floorIndex, setFloorIndex] = useState<number | null>(() => {
+    const n = Number(new URLSearchParams(location.search).get('etage'));
+    return Number.isInteger(n) && location.search.includes('etage') ? n : null;
+  });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Garde l'étage dans l'URL pour pouvoir partager un lien direct ou recharger.
+  useEffect(() => {
+    const url = new URL(location.href);
+    if (floorIndex === null) url.searchParams.delete('etage');
+    else url.searchParams.set('etage', String(floorIndex));
+    history.replaceState(null, '', url);
+  }, [floorIndex]);
+
+  const goTo = (i: number | null) => { setSelectedId(null); setFloorIndex(i); };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!tower) return;
+      if (e.key === 'Escape') { if (selectedId) setSelectedId(null); else goTo(null); }
+      if (floorIndex !== null && e.key === 'ArrowUp') goTo(Math.min(tower.floors.length - 1, floorIndex + 1));
+      if (floorIndex !== null && e.key === 'ArrowDown') goTo(Math.max(0, floorIndex - 1));
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tower, floorIndex, selectedId]);
+
+  if (!tower) {
+    return (
+      <div className="splash">
+        <div className="splash__tower" />
+        <p>{error ? `Impossible de joindre la tour (${error}). L'API tourne-t-elle ?` : 'Ouverture des portes…'}</p>
+      </div>
+    );
+  }
+
+  const floor = floorIndex !== null ? tower.floors[floorIndex] : null;
+  const selected = floor?.agents.find((a) => a.id === selectedId) ?? null;
+
+  return (
+    <div className={`app${floor ? ' app--floor' : ''}`}>
+      <Canvas orthographic camera={{ position: [30, 30, 30], zoom: 30, near: -200, far: 400 }} dpr={[1, 2]}>
+        <color attach="background" args={[floor ? '#0f172a' : '#0b1020']} />
+        {floor ? (
+          <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} />
+        ) : (
+          <TowerScene tower={tower} onEnter={goTo} />
+        )}
+      </Canvas>
+
+      <TopBar tower={tower} error={error} />
+
+      {floor && floorIndex !== null && (
+        <header className="floor-head">
+          <button className="btn" onClick={() => goTo(null)}>← La tour</button>
+          <div className="floor-head__info">
+            <span className="floor-head__num">Étage {floorLabel(floorIndex)}</span>
+            <h2>{floor.name}</h2>
+            <p>
+              {floor.branch && <code>{floor.branch}</code>}
+              {floor.description && <span>{floor.description}</span>}
+            </p>
+          </div>
+          {floor.agents.length === 0 && (
+            <p className="floor-head__empty">Personne à cet étage. Lance une session Claude Code dans <code>{floor.path}</code> pour y installer un agent.</p>
+          )}
+          {floor.totalAgents > floor.agents.length && (
+            <p className="floor-head__more">+{floor.totalAgents - floor.agents.length} sessions plus anciennes non affichées</p>
+          )}
+        </header>
+      )}
+
+      <Elevator floors={tower.floors} current={floorIndex} onGo={goTo} />
+      {selected && <AgentPanel agent={selected} onClose={() => setSelectedId(null)} />}
+    </div>
+  );
+}

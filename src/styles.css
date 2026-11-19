@@ -1,0 +1,183 @@
+:root {
+  --bg: #0b1020;
+  --panel: rgba(15, 23, 42, 0.86);
+  --panel-solid: #0f172a;
+  --line: rgba(148, 163, 184, 0.22);
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --working: #4ade80;
+  --radius: 12px;
+  color-scheme: dark;
+  font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.app { position: fixed; inset: 0; }
+.app canvas { touch-action: none; }
+
+.btn {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 12px;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn:hover:not(:disabled) { background: #1e293b; border-color: var(--accent); }
+.btn:disabled { opacity: 0.35; cursor: default; }
+.btn--icon { padding: 4px 9px; }
+
+/* Barre du haut */
+.topbar {
+  position: absolute; top: 16px; left: 16px;
+  display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap;
+  pointer-events: none;
+}
+.topbar h1 {
+  margin: 0; font-size: 22px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  background: linear-gradient(90deg, #38bdf8, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.topbar__stats { display: flex; gap: 14px; font-size: 13px; color: var(--muted); }
+.topbar__live { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.topbar__live i { width: 8px; height: 8px; border-radius: 50%; background: var(--working); box-shadow: 0 0 8px var(--working); animation: pulse 2s infinite; }
+.topbar__live i.is-down { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+.app--floor .topbar { display: none; }
+
+/* Étiquettes d'étage sur la tour */
+.floor-tag {
+  transform: translate(-100%, -50%);
+  display: flex; align-items: center; gap: 8px;
+  padding: 3px 10px 3px 4px; margin-right: 10px;
+  white-space: nowrap; font-size: 12px;
+  background: rgba(15, 23, 42, 0.75); border: 1px solid var(--line); border-radius: 999px;
+  transition: background 0.15s, transform 0.15s;
+}
+.floor-tag.is-hovered { background: #1d4ed8; border-color: #93c5fd; }
+.floor-tag__num { min-width: 30px; text-align: center; font-weight: 700; font-size: 11px; background: rgba(255, 255, 255, 0.1); border-radius: 999px; padding: 2px 6px; }
+.floor-tag__name { font-weight: 600; }
+.floor-tag__count { color: var(--muted); font-size: 11px; font-weight: 700; }
+
+/* En-tête d'étage */
+.floor-head {
+  position: absolute; top: 16px; left: 16px; right: 290px;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px;
+  pointer-events: none;
+}
+.floor-head > * { pointer-events: auto; }
+.floor-head__info h2 { margin: 2px 0 4px; font-size: 24px; }
+.floor-head__num { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+.floor-head__info p { margin: 0; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+.floor-head__info code { background: rgba(56, 189, 248, 0.12); color: var(--accent); padding: 2px 7px; border-radius: 6px; }
+.floor-head__empty, .floor-head__more {
+  flex-basis: 100%; margin: 0; max-width: 520px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; font-size: 13px; color: var(--muted);
+}
+
+/* Bulles au-dessus des agents */
+.bubble {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 5px 10px; min-width: 90px; max-width: 190px;
+  background: rgba(15, 23, 42, 0.9); border: 1px solid var(--line); border-radius: 10px;
+  font-size: 11px; text-align: center; white-space: nowrap;
+  position: relative;
+}
+.bubble::after {
+  content: ''; position: absolute; bottom: -6px; left: 50%; translate: -50% 0;
+  border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(15, 23, 42, 0.9);
+}
+.bubble strong { font-size: 12px; display: flex; align-items: center; gap: 5px; }
+.bubble__dot { position: absolute; top: 7px; left: 7px; width: 7px; height: 7px; border-radius: 50%; }
+.bubble__activity { color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+.bubble--working .bubble__activity { color: #bbf7d0; }
+.bubble--waiting { border-color: #fbbf24; animation: bob 1.2s ease-in-out infinite; }
+.bubble--waiting .bubble__activity { color: #fde68a; }
+.bubble--away { opacity: 0.55; }
+.bubble.is-selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35); }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+
+/* Ascenseur */
+.elevator {
+  position: absolute; top: 16px; right: 16px; bottom: 16px; width: 258px;
+  display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+.elevator__toggle {
+  border: 0; background: none; text-align: left; padding: 12px 14px;
+  font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 700; color: var(--muted);
+  border-bottom: 1px solid var(--line); cursor: default;
+}
+.elevator__shaft { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+.elevator__arrows { display: flex; gap: 6px; padding: 10px 10px 0; }
+.elevator__arrows .btn { flex: 1; }
+.elevator ol { list-style: none; margin: 0; padding: 8px; }
+.elevator__btn {
+  width: 100%; display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 8px;
+  padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; background: none; cursor: pointer; text-align: left;
+}
+.elevator__btn:hover { background: rgba(148, 163, 184, 0.1); }
+.elevator__btn.is-current { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.5); }
+.elevator__num {
+  display: grid; place-items: center; height: 26px; border-radius: 50%;
+  font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: #1e293b;
+}
+.elevator__btn.is-current .elevator__num { background: var(--accent); color: #0b1020; border-color: var(--accent); }
+.elevator__name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elevator__dots { display: flex; gap: 3px; }
+.elevator__dots i { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Fiche agent */
+.agent-panel {
+  position: absolute; left: 16px; bottom: 16px; width: min(400px, calc(100vw - 32px)); max-height: 55vh; overflow-y: auto;
+  background: var(--panel-solid); border: 1px solid var(--line); border-left: 4px solid; border-radius: var(--radius);
+  padding: 14px 16px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  animation: rise 0.18s ease-out;
+}
+@keyframes rise { from { transform: translateY(12px); opacity: 0; } }
+.agent-panel header { display: flex; align-items: center; gap: 12px; }
+.agent-panel header > div { flex: 1; }
+.agent-panel h3 { margin: 0; font-size: 18px; }
+.agent-panel__avatar { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #0b1020; }
+.agent-panel__status { margin: 2px 0 0; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.agent-panel__status i { width: 8px; height: 8px; border-radius: 50%; }
+.agent-panel__title { margin: 12px 0 0; font-weight: 600; }
+.agent-panel dl { margin: 12px 0; display: grid; gap: 4px; }
+.agent-panel dt { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-top: 6px; }
+.agent-panel dd { margin: 0; font-size: 14px; line-height: 1.45; }
+.agent-panel .quote { white-space: pre-wrap; background: rgba(148, 163, 184, 0.08); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.agent-panel footer { display: flex; gap: 6px; flex-wrap: wrap; }
+.agent-panel footer code { background: rgba(148, 163, 184, 0.12); padding: 3px 8px; border-radius: 6px; color: var(--muted); }
+
+/* Écran de chargement */
+.splash { height: 100%; display: grid; place-content: center; justify-items: center; gap: 20px; color: var(--muted); text-align: center; padding: 16px; }
+.splash__tower { width: 40px; height: 90px; border-radius: 4px; background: repeating-linear-gradient(#1e3a8a 0 10px, #fbbf24 10px 12px); animation: pulse 1.4s infinite; }
+
+/* Mobile : l'ascenseur devient un tiroir en bas */
+@media (max-width: 720px) {
+  .topbar { top: 12px; left: 16px; right: 16px; gap: 6px 14px; }
+  .topbar h1 { font-size: 18px; }
+  .floor-head { top: 12px; left: 16px; right: 16px; }
+  .floor-head__info h2 { font-size: 20px; }
+  .floor-head__info p span { display: none; }
+  .elevator {
+    top: auto; left: 16px; right: 16px; bottom: 16px; width: auto; max-height: 52px;
+    transition: max-height 0.25s ease;
+  }
+  .elevator.is-open { max-height: 60vh; }
+  .elevator__toggle { cursor: pointer; padding: 16px; border-bottom: 0; }
+  .elevator__toggle::after { content: ' ▴'; }
+  .elevator.is-open .elevator__toggle::after { content: ' ▾'; }
+  .agent-panel { bottom: 80px; max-height: 45vh; }
+  .floor-tag { font-size: 11px; }
+  .floor-tag__name { max-width: 90px; overflow: hidden; text-overflow: ellipsis; }
+}

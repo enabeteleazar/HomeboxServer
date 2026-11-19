@@ -1,0 +1,18 @@
+# TODO — Nexus Tower
+
+## Fait (v0.1)
+- [x] Serveur : scan des projets + lecture des sessions Claude Code (fin de fichier, cache)
+- [x] Vue tour 3D isométrique, étiquettes, fenêtres allumées par agent
+- [x] Vue étage : bureaux, agents animés selon leur statut, bulles d'activité
+- [x] Fiche agent, ascenseur (desktop + mobile), navigation clavier, étage dans l'URL
+- [x] Tests du parseur de sessions
+
+## Idées pour la suite
+- [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s
+- [ ] Animation d'ascenseur entre la tour et l'étage
+- [ ] Sous-agents : petits stagiaires à côté du bureau de l'agent principal
+- [ ] Salle de réunion quand plusieurs agents travaillent sur le même projet
+- [ ] Personnaliser étages (ordre, couleur, masquer) via un `tower.config.json`
+- [ ] Afficher les worktrees comme des bureaux annexes
+- [ ] Authentification si exposé hors du réseau local
+- [ ] Découper le bundle (three.js ≈ 1 Mo)

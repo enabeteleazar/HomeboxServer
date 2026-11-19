@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Floor } from '../types';
+import { STATUS_COLOR } from '../types';
+import { floorLabel } from '../lib/useTower';
+
+interface Props {
+  floors: Floor[];
+  current: number | null;
+  onGo: (i: number | null) => void;
+}
+
+/** Le panneau de l'ascenseur : du dernier étage au rez-de-chaussée. */
+export function Elevator({ floors, current, onGo }: Props) {
+  const [open, setOpen] = useState(false);
+  const activeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { activeRef.current?.scrollIntoView({ block: 'nearest' }); }, [current]);
+
+  return (
+    <nav className={`elevator${open ? ' is-open' : ''}`} aria-label="Ascenseur">
+      <button className="elevator__toggle" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        Ascenseur {current !== null ? `· ${floorLabel(current)}` : ''}
+      </button>
+      <div className="elevator__shaft">
+        {current !== null && (
+          <div className="elevator__arrows">
+            <button className="btn" disabled={current >= floors.length - 1} onClick={() => onGo(current + 1)} aria-label="Monter">▲</button>
+            <button className="btn" disabled={current <= 0} onClick={() => onGo(current - 1)} aria-label="Descendre">▼</button>
+          </div>
+        )}
+        <ol>
+          {floors.map((f, i) => ({ f, i })).reverse().map(({ f, i }) => {
+            const working = f.agents.filter((a) => a.status === 'working' || a.status === 'waiting').length;
+            return (
+              <li key={f.id}>
+                <button
+                  ref={i === current ? activeRef : undefined}
+                  className={`elevator__btn${i === current ? ' is-current' : ''}`}
+                  onClick={() => { onGo(i); setOpen(false); }}
+                >
+                  <span className="elevator__num">{floorLabel(i)}</span>
+                  <span className="elevator__name">{f.name}</span>
+                  <span className="elevator__dots">
+                    {f.agents.slice(0, 6).map((a) => (
+                      <i key={a.id} style={{ background: STATUS_COLOR[a.status] }} title={a.name} />
+                    ))}
+                  </span>
+                  {working > 0 && <span className="sr-only">{working} au travail</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </nav>
+  );
+}

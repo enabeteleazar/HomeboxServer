@@ -1,0 +1,251 @@
+// Construit l'état de la tour : un étage par projet de PROJECTS_ROOT,
+// et un agent par session Claude Code trouvée dans ~/.claude/projects.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+
+export const config = {
+  projectsRoot: process.env.PROJECTS_ROOT ?? '/srv/Projects',
+  claudeDir: process.env.CLAUDE_PROJECTS_DIR ?? path.join(os.homedir(), '.claude', 'projects'),
+  // Sessions plus anciennes que ça : on ne les affiche pas.
+  maxAgeDays: Number(process.env.MAX_AGE_DAYS ?? 30),
+  maxAgentsPerFloor: Number(process.env.MAX_AGENTS_PER_FLOOR ?? 12),
+};
+
+const TAIL_BYTES = 512 * 1024;
+const WORKING_MS = 5 * 60 * 1000; // activité récente sans fin de tour = au travail
+const IDLE_MS = 3 * 60 * 60 * 1000; // au-delà : parti du bureau
+
+/** Encodage utilisé par Claude Code pour nommer les dossiers de projets. */
+export const encodePath = (p) => p.replace(/[^a-zA-Z0-9]/g, '-');
+
+const AGENT_NAMES = [
+  'Ada', 'Alan', 'Grace', 'Linus', 'Margaret', 'Dennis', 'Barbara', 'Ken', 'Hedy', 'Edsger',
+  'Frances', 'Tim', 'Radia', 'John', 'Katherine', 'Donald', 'Sophie', 'Guido', 'Anita', 'Niklaus',
+];
+const AGENT_COLORS = [
+  '#f97316', '#22d3ee', '#a78bfa', '#f472b6', '#34d399', '#facc15', '#60a5fa', '#fb7185', '#4ade80', '#c084fc',
+];
+
+function hash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/** Lit la fin d'un fichier JSONL sans charger le fichier entier (les sessions dépassent souvent 30 Mo). */
+async function readTailLines(file, size) {
+  const fh = await fs.open(file, 'r');
+  try {
+    const start = Math.max(0, size - TAIL_BYTES);
+    const buf = Buffer.alloc(size - start);
+    await fh.read(buf, 0, buf.length, start);
+    const lines = buf.toString('utf8').split('\n');
+    if (start > 0) lines.shift(); // première ligne probablement tronquée
+    const out = [];
+    for (const line of lines) {
+      if (!line) continue;
+      try { out.push(JSON.parse(line)); } catch { /* ligne partielle */ }
+    }
+    return out;
+  } finally {
+    await fh.close();
+  }
+}
+
+/** Résumé court d'un appel d'outil, pour la bulle au-dessus de l'agent. */
+export function describeTool(name, input = {}) {
+  const file = input.file_path ?? input.path ?? input.notebook_path;
+  const base = file ? path.basename(String(file)) : null;
+  switch (name) {
+    case 'Read': return base ? `Lit ${base}` : 'Lit un fichier';
+    case 'Edit': case 'MultiEdit': return base ? `Modifie ${base}` : 'Modifie du code';
+    case 'Write': return base ? `Écrit ${base}` : 'Écrit un fichier';
+    case 'Bash': return input.description ? String(input.description) : 'Lance une commande';
+    case 'Grep': case 'Glob': return 'Cherche dans le code';
+    case 'WebSearch': case 'WebFetch': return 'Cherche sur le web';
+    case 'Agent': case 'Task': return 'Délègue à un sous-agent';
+    case 'TodoWrite': return 'Planifie ses tâches';
+    case 'AskUserQuestion': return 'Attend ta réponse';
+    default: return name?.startsWith('mcp__') ? `Outil ${name.split('__').pop()}` : `Utilise ${name}`;
+  }
+}
+
+const clip = (s, n) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s ?? null);
+
+function textOf(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+  return '';
+}
+
+/** Analyse les dernières lignes d'une session et en déduit l'état de l'agent. */
+export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() }) {
+  let title = null, lastPrompt = null, model = null, branch = null, cost = null, lastTs = 0;
+  let lastAssistant = null, lastConversational = null, lastTool = null;
+
+  for (const e of events) {
+    if (e.type === 'custom-title' && e.customTitle) title = e.customTitle;
+    if (e.type === 'agent-name' && e.agentName && !title) title = e.agentName;
+    if (e.type === 'last-prompt' && e.lastPrompt) lastPrompt = e.lastPrompt;
+    if (e.type === 'cost-state' && typeof e.totalCostUSD === 'number') cost = e.totalCostUSD;
+    if (e.gitBranch) branch = e.gitBranch;
+    if (e.timestamp) lastTs = Math.max(lastTs, Date.parse(e.timestamp) || 0);
+    if (e.isSidechain) continue; // activité des sous-agents : on garde l'agent principal
+    if (e.type === 'assistant' && e.message) {
+      lastAssistant = e;
+      lastConversational = e;
+      if (e.message.model && !e.message.model.startsWith('<')) model = e.message.model;
+      const tools = (e.message.content ?? []).filter((c) => c.type === 'tool_use');
+      if (tools.length) lastTool = tools.at(-1);
+    }
+    if (e.type === 'user' && e.message) {
+      lastConversational = e;
+      const txt = textOf(e.message.content);
+      const isToolResult = Array.isArray(e.message.content) && e.message.content.some((c) => c.type === 'tool_result');
+      if (!isToolResult && txt && !txt.startsWith('<') && e.origin?.kind !== 'system') lastPrompt = txt;
+    }
+  }
+
+  const lastActivity = Math.max(lastTs, mtimeMs);
+  const age = now - lastActivity;
+  const turnEnded = lastConversational?.type === 'assistant' && lastConversational.message.stop_reason === 'end_turn';
+  const waitingOnUser = lastTool?.name === 'AskUserQuestion' && lastConversational === lastAssistant;
+
+  let status;
+  if (age > IDLE_MS) status = 'away';
+  else if (waitingOnUser) status = 'waiting';
+  else if (!turnEnded && age < WORKING_MS) status = 'working';
+  else status = 'idle';
+
+  let activity;
+  if (status === 'working') {
+    activity = lastConversational === lastAssistant && lastTool
+      ? describeTool(lastTool.name, lastTool.input)
+      : 'Réfléchit…';
+  } else if (status === 'waiting') activity = 'Attend ta réponse';
+  else if (status === 'idle') activity = 'En pause café';
+  else activity = 'Parti du bureau';
+
+  const h = hash(sessionId);
+  return {
+    id: sessionId,
+    name: AGENT_NAMES[h % AGENT_NAMES.length],
+    color: AGENT_COLORS[(h >>> 8) % AGENT_COLORS.length],
+    title: clip(title, 60),
+    status,
+    activity: clip(activity, 70),
+    lastPrompt: clip(lastPrompt?.trim(), 280),
+    lastMessage: clip(lastAssistant ? textOf(lastAssistant.message.content).trim() || null : null, 280),
+    model,
+    branch,
+    costUSD: cost,
+    lastActivity: new Date(lastActivity).toISOString(),
+  };
+}
+
+const sessionCache = new Map(); // fichier -> { key, agent }
+
+async function loadSession(file) {
+  const st = await fs.stat(file);
+  const key = `${st.size}:${st.mtimeMs}`;
+  const cached = sessionCache.get(file);
+  // Le statut dépend de l'heure : on recalcule tout de même toutes les 30 s.
+  if (cached && cached.key === key && Date.now() - cached.at < 30_000) return cached.agent;
+  const events = await readTailLines(file, st.size);
+  const agent = summarizeSession(events, { sessionId: path.basename(file, '.jsonl'), mtimeMs: st.mtimeMs });
+  sessionCache.set(file, { key, agent, at: Date.now() });
+  return agent;
+}
+
+async function listSessions(claudeProjectDir) {
+  let entries;
+  try { entries = await fs.readdir(claudeProjectDir, { withFileTypes: true }); } catch { return []; }
+  const cutoff = Date.now() - config.maxAgeDays * 86_400_000;
+  const files = [];
+  for (const e of entries) {
+    if (!e.isFile() || !e.name.endsWith('.jsonl')) continue;
+    const file = path.join(claudeProjectDir, e.name);
+    const st = await fs.stat(file);
+    if (st.mtimeMs >= cutoff) files.push({ file, mtime: st.mtimeMs });
+  }
+  files.sort((a, b) => b.mtime - a.mtime);
+  return files.map((f) => f.file);
+}
+
+async function readBranch(dir) {
+  try {
+    const head = (await fs.readFile(path.join(dir, '.git', 'HEAD'), 'utf8')).trim();
+    return head.startsWith('ref: refs/heads/') ? head.slice(16) : head.slice(0, 7);
+  } catch { return null; }
+}
+
+async function readDescription(dir) {
+  try {
+    const pkg = JSON.parse(await fs.readFile(path.join(dir, 'package.json'), 'utf8'));
+    return pkg.description || null;
+  } catch { return null; }
+}
+
+const STATUS_ORDER = { working: 0, waiting: 1, idle: 2, away: 3 };
+
+async function buildFloor({ id, name, dir, claudeDirs, isLobby = false }) {
+  const files = (await Promise.all(claudeDirs.map(listSessions))).flat();
+  const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
+  agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
+  return {
+    id,
+    name,
+    path: dir,
+    isLobby,
+    branch: isLobby ? null : await readBranch(dir),
+    description: isLobby ? 'Le hall : les sessions lancées à la racine des projets.' : await readDescription(dir),
+    agents: agents.slice(0, config.maxAgentsPerFloor),
+    totalAgents: agents.length,
+  };
+}
+
+export async function buildTower() {
+  const root = config.projectsRoot;
+  const dirents = await fs.readdir(root, { withFileTypes: true });
+  const projects = dirents
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules')
+    .map((d) => d.name)
+    .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
+
+  let claudeDirs = [];
+  try {
+    claudeDirs = (await fs.readdir(config.claudeDir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name);
+  } catch { /* pas de sessions Claude Code sur cette machine */ }
+
+  // Un dossier de sessions appartient à un projet si son nom encodé commence par celui du projet
+  // (ça couvre aussi les worktrees). On prend la correspondance la plus longue.
+  const encoded = projects.map((p) => ({ name: p, enc: encodePath(path.join(root, p)) }));
+  const byProject = new Map(projects.map((p) => [p, []]));
+  const rootEnc = encodePath(root);
+  const lobbyDirs = [];
+  for (const cd of claudeDirs) {
+    if (cd === rootEnc) { lobbyDirs.push(path.join(config.claudeDir, cd)); continue; }
+    const match = encoded
+      .filter((p) => cd === p.enc || cd.startsWith(`${p.enc}-`))
+      .sort((a, b) => b.enc.length - a.enc.length)[0];
+    if (match) byProject.get(match.name).push(path.join(config.claudeDir, cd));
+  }
+
+  const floors = await Promise.all([
+    buildFloor({ id: '__lobby__', name: 'Hall', dir: root, claudeDirs: lobbyDirs, isLobby: true }),
+    ...projects.map((p) => buildFloor({ id: p, name: p, dir: path.join(root, p), claudeDirs: byProject.get(p) })),
+  ]);
+
+  const all = floors.flatMap((f) => f.agents);
+  return {
+    name: process.env.TOWER_NAME ?? 'Nexus Tower',
+    generatedAt: new Date().toISOString(),
+    stats: {
+      floors: floors.length - 1,
+      agents: all.length,
+      working: all.filter((a) => a.status === 'working' || a.status === 'waiting').length,
+    },
+    floors,
+  };
+}
