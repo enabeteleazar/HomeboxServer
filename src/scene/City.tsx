@@ -1,7 +1,6 @@
-// La ville autour de la tour : rond-point, avenues, îlots de bureaux, parcs, parkings
-// et voitures qui circulent. Tout est généré de façon déterministe (même ville à chaque visite).
-import { useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+// La ville autour de la tour : avenues, îlots de bureaux, parcs et parkings.
+// Tout est généré de façon déterministe (même ville à chaque visite).
+import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Floor } from '../types';
 import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
@@ -228,7 +227,7 @@ function LotView({ lot, i }: { lot: Lot; i: number }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Routes et circulation                                               */
+/* Routes                                               */
 /* ------------------------------------------------------------------ */
 
 function Roads() {
@@ -265,73 +264,6 @@ function Roads() {
   );
 }
 
-type Path = { axis: 'x' | 'z'; offset: number; lane: number; dir: 1 | -1; side: 1 | -1 };
-
-/** Voitures : un seul InstancedMesh, positions recalculées à chaque image. */
-function Traffic() {
-  const COUNT = 46;
-  const body = useRef<THREE.InstancedMesh>(null);
-  const cabin = useRef<THREE.InstancedMesh>(null);
-  const cars = useMemo(() => {
-    const r = rng(77);
-    return Array.from({ length: COUNT }, (_, i) => {
-      const dir = (r() < 0.5 ? 1 : -1) as 1 | -1;
-      const axis = r() < 0.5 ? 'x' : 'z';
-      const offsets = [0, 0, GRID_ROAD, -GRID_ROAD];
-      const side = (r() < 0.5 ? 1 : -1) as 1 | -1;
-      const path: Path = { axis, offset: offsets[(i + Math.floor(r() * 4)) % offsets.length], lane: dir * 0.55, dir, side };
-      return { path, t: r(), speed: 0.012 + r() * 0.012, color: new THREE.Color(CAR_COLORS[Math.floor(r() * CAR_COLORS.length)]) };
-    });
-  }, []);
-
-  useEffect(() => {
-    cars.forEach((c, i) => body.current?.setColorAt(i, c.color));
-    if (body.current?.instanceColor) body.current.instanceColor.needsUpdate = true;
-  }, [cars]);
-
-  const m = useMemo(() => new THREE.Matrix4(), []);
-  const q = useMemo(() => new THREE.Quaternion(), []);
-  const up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
-  const pos = useMemo(() => new THREE.Vector3(), []);
-  const one = useMemo(() => new THREE.Vector3(1, 1, 1), []);
-
-  useFrame((_, dt) => {
-    if (!body.current || !cabin.current) return;
-    cars.forEach((c, i) => {
-      c.t = (c.t + c.speed * dt * c.path.dir + 1) % 1;
-      let heading: number;
-      const p = c.path;
-      // Les avenues centrales s'arrêtent au campus : on n'y roule que d'un côté.
-      const s = p.offset === 0
-        ? p.side * (CAMPUS_HALF + 0.5 + c.t * (EXTENT - CAMPUS_HALF))
-        : (c.t * 2 - 1) * EXTENT;
-      if (p.axis === 'x') { pos.set(s, 0, p.offset + p.lane); heading = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
-      else { pos.set(p.offset + p.lane, 0, s); heading = p.dir > 0 ? 0 : Math.PI; }
-      q.setFromAxisAngle(up, heading);
-      pos.y = 0.2;
-      m.compose(pos, q, one);
-      body.current!.setMatrixAt(i, m);
-      pos.y = 0.42;
-      m.compose(pos, q, one);
-      cabin.current!.setMatrixAt(i, m);
-    });
-    body.current.instanceMatrix.needsUpdate = true;
-    cabin.current.instanceMatrix.needsUpdate = true;
-  });
-
-  return (
-    <group>
-      <instancedMesh ref={body} args={[undefined, undefined, COUNT]} castShadow>
-        <boxGeometry args={[0.42, 0.24, 0.85]} />
-        <meshStandardMaterial roughness={0.35} />
-      </instancedMesh>
-      <instancedMesh ref={cabin} args={[undefined, undefined, COUNT]}>
-        <boxGeometry args={[0.36, 0.2, 0.45]} />
-        <meshStandardMaterial color="#dbeafe" roughness={0.1} metalness={0.3} />
-      </instancedMesh>
-    </group>
-  );
-}
 
 /* ------------------------------------------------------------------ */
 /* Enseignes des projets sur les toits                                 */
@@ -501,7 +433,6 @@ export function City({ projects, hovered, onHover, onEnter }: CityProps) {
           />
         );
       })}
-      <Traffic />
     </group>
   );
 }

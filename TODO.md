@@ -10,7 +10,7 @@
 
 - [x] Tour au style campus tech épuré : verre clair, dalles blanches, ombres douces, pelouses, bassin, panneaux solaires, ascenseur vitré qui rejoint l'étage survolé ; interface claire sur la vue tour
 - [x] Intérieur épuré : parquet clair, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural du projet, plantes, coin café
-- [x] Ville tech autour de la tour : avenues, îlots de bureaux, dômes, parcs, parkings, voitures qui circulent (sans logos de marques réelles)
+- [x] Ville tech autour de la tour : avenues, îlots de bureaux, dômes, parcs, parkings (sans logos de marques réelles, sans circulation)
 - [x] Enseignes des projets sur les immeubles les plus proches de la tour à l'écran, cadrage d'ouverture calculé pour les montrer toutes (desktop) : nom, activité, survol synchronisé avec l'ascenseur, clic → étage du projet
 - [x] Tour dessinée sur 10 étages ; les projets suivants restent accessibles par l'ascenseur et leur enseigne
 - [x] Connexion à HomeboxServer : statut, priorité, service en ligne et lien vers la fiche sur chaque étage ; inscription de la tour dans le registre et liens depuis le dashboard
