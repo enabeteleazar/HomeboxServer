@@ -11,6 +11,19 @@ import { launcherConfig, launchesOf } from './launcher.js';
 /** Dossier de l'application elle-même : son étage existe, mais pas d'enseigne en ville (c'est la tour). */
 const SELF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+/**
+ * Dossiers hors de PROJECTS_ROOT rattachés à un étage (sessions, coûts) :
+ * { "<étage>": ["/chemin", …] }. Par défaut, HomeboxServer partage l'étage NexusTower.
+ */
+const FLOOR_EXTRA_DIRS = JSON.parse(process.env.FLOOR_EXTRA_DIRS ?? '{"NexusTower":["/srv/HomeboxServer"]}');
+
+/** Étage auquel un dossier hors des projets est rattaché (FLOOR_EXTRA_DIRS), ou null. */
+export function extraFloorOf(cwd) {
+  if (!cwd) return null;
+  const hit = Object.entries(FLOOR_EXTRA_DIRS).find(([, dirs]) => dirs.some((d) => cwd === d || cwd.startsWith(`${d}/`)));
+  return hit?.[0] ?? null;
+}
+
 export const config = {
   projectsRoot: process.env.PROJECTS_ROOT ?? '/srv/Projects',
   claudeDir: process.env.CLAUDE_PROJECTS_DIR ?? path.join(os.homedir(), '.claude', 'projects'),
@@ -203,7 +216,7 @@ export async function findSession(sessionId) {
       .filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name);
     // Dossier de lancement : un dossier de travail dont l'encodage donne le nom du dossier de sessions.
     const launchCwd = [...agent.cwds, ...projects.map((p) => path.join(root, p)), root].find((c) => encodePath(c) === d.name) ?? null;
-    const project = agent.cwds.map((c) => projectOf(c, root, projects)).find(Boolean) ?? projectOf(launchCwd, root, projects);
+    const project = agent.cwds.map((c) => projectOf(c, root, projects) ?? extraFloorOf(c)).find(Boolean) ?? projectOf(launchCwd, root, projects) ?? extraFloorOf(launchCwd);
     return { agent, launchCwd, project };
   }
   return null;
@@ -262,6 +275,8 @@ export function projectOf(cwd, root, projects) {
 }
 
 async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = null, cost = null }) {
+  /** Autres dossiers qui partagent cet étage (ex. HomeboxServer avec NexusTower). */
+  const sharedWith = (FLOOR_EXTRA_DIRS[name] ?? []).map((d) => path.basename(d));
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
   return {
     id,
@@ -275,6 +290,7 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = nu
     homebox,
     /** Agents lancés depuis la tour à cet étage (en cours et derniers terminés), et combien peuvent travailler en même temps. */
     launches: isLobby ? [] : launchesOf(name),
+    sharedWith: isLobby ? [] : sharedWith,
     /** Coût estimé (tarif API) : mois en cours et historique. */
     cost,
     launchLimit: launcherConfig.maxPerFloor,
@@ -298,7 +314,21 @@ export async function buildTower() {
 
   // Un dossier de sessions appartient à un projet si son nom encodé commence par celui du projet
   // (ça couvre aussi les worktrees). On prend la correspondance la plus longue.
-  const encoded = projects.map((p) => ({ name: p, enc: encodePath(path.join(root, p)) }));
+  const extras = Object.entries(FLOOR_EXTRA_DIRS).filter(([floor]) => projects.includes(floor));
+  const encoded = [
+    ...projects.map((p) => ({ name: p, enc: encodePath(path.join(root, p)) })),
+    ...extras.flatMap(([floor, dirs]) => dirs.map((d) => ({ name: floor, enc: encodePath(d) }))),
+  ];
+  /** Étage d'un dossier de travail : le projet qui le contient, ou l'étage auquel il est rattaché. */
+  const floorOfCwd = (cwd) => {
+    const p = projectOf(cwd, root, projects);
+    if (p || !cwd) return p;
+    const hit = extras.find(([, dirs]) => dirs.some((d) => cwd === d || cwd.startsWith(`${d}/`)));
+    return hit?.[0] ?? null;
+  };
+  // Dossiers de sessions sans étage (ex. lancées depuis /srv) : leurs agents ne sont placés
+  // que s'ils travaillent dans un projet ou un dossier rattaché.
+  const strayDirs = [];
   const byProject = new Map(projects.map((p) => [p, []]));
   const rootEnc = encodePath(root);
   const lobbyDirs = [];
@@ -308,6 +338,7 @@ export async function buildTower() {
       .filter((p) => cd === p.enc || cd.startsWith(`${p.enc}-`))
       .sort((a, b) => b.enc.length - a.enc.length)[0];
     if (match) byProject.get(match.name).push(path.join(config.claudeDir, cd));
+    else strayDirs.push(path.join(config.claudeDir, cd));
   }
   /** Étage « maison » d'un dossier de sessions Claude Code (celui où elles ont été lancées). */
   const homeOfClaudeDir = (cd) => {
@@ -320,14 +351,14 @@ export async function buildTower() {
   // le dossier courant alterne souvent entre la racine et le projet). À défaut, à l'étage du dossier
   // où elle a été lancée ; sinon au Hall.
   const LOBBY = '__lobby__';
-  const sources = [[LOBBY, lobbyDirs], ...projects.map((p) => [p, byProject.get(p)])];
+  const sources = [[LOBBY, lobbyDirs], ...projects.map((p) => [p, byProject.get(p)]), [null, strayDirs]];
   const placed = new Map([[LOBBY, []], ...projects.map((p) => [p, []])]);
   await Promise.all(sources.map(async ([home, dirs]) => {
     const files = (await Promise.all(dirs.map(listSessions))).flat();
     const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
     for (const a of agents) {
-      const project = a.cwds.map((c) => projectOf(c, root, projects)).find(Boolean);
-      placed.get(project ?? home).push(a);
+      const project = a.cwds.map(floorOfCwd).find(Boolean);
+      if (project ?? home) placed.get(project ?? home).push(a);
     }
   }));
 
@@ -349,7 +380,7 @@ export async function buildTower() {
   const thisMonth = monthKey(new Date());
   const costBy = new Map(); // étage -> Map(mois -> dollars)
   for (const r of costRows) {
-    const floor = projectOf(r.cwd, root, projects) ?? homeOfClaudeDir(r.claudeDirName) ?? LOBBY;
+    const floor = floorOfCwd(r.cwd) ?? homeOfClaudeDir(r.claudeDirName) ?? LOBBY;
     const m = costBy.get(floor) ?? new Map();
     m.set(r.month, (m.get(r.month) ?? 0) + r.usd);
     costBy.set(floor, m);

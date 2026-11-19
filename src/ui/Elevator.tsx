@@ -1,3 +1,4 @@
+import { floorTitle } from '../types';
 import { useEffect, useRef, useState } from 'react';
 import type { Floor } from '../types';
 import { HEALTH_COLOR, HEALTH_LABEL, PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
@@ -45,7 +46,7 @@ export function Elevator({ floors, health, current, hovered, onHover, onGo }: Pr
                 >
                   <span className="elevator__num">{floorLabel(i, f)}</span>
                   <span className="elevator__name">
-                    {f.name}
+                    {floorTitle(f)}
                     {f.isLobby && health && (
                       <small className="elevator__health" style={{ color: HEALTH_COLOR[health.level] }}>
                         ● Serveur : {HEALTH_LABEL[health.level].toLowerCase()}

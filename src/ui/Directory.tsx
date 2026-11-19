@@ -1,3 +1,4 @@
+import { floorTitle } from '../types';
 import type { Floor } from '../types';
 import { PROJECT_STATUS_LABEL, STATUS_COLOR } from '../types';
 import { floorLabel } from '../lib/useTower';
@@ -39,7 +40,7 @@ export function Directory({ floors, onGo, onClose }: Props) {
               >
                 <span className="directory__num">{floorLabel(i, f)}</span>
                 <span className="directory__name">
-                  {f.name}
+                  {floorTitle(f)}
                   {sub && <small>{sub}</small>}
                 </span>
                 <span

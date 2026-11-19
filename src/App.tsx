@@ -1,3 +1,4 @@
+import { floorTitle } from './types';
 import { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { useTower, floorLabel } from './lib/useTower';
@@ -120,7 +121,7 @@ export function App() {
           <button className="btn" onClick={() => goTo(null)}>← La tour</button>
           <div className="floor-head__info">
             <span className="floor-head__num">Étage {floorLabel(floorIndex, floor)}</span>
-            <h2>{floor.name}</h2>
+            <h2>{floorTitle(floor)}</h2>
             <p>
               {floor.branch && <code>{floor.branch}</code>}
               {floor.description && <span>{floor.description}</span>}

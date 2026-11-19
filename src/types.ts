@@ -72,6 +72,8 @@ export interface Floor {
   /** Agents lancés depuis la tour à cet étage, du plus récent au plus ancien (en cours et derniers terminés). */
   launches?: AgentLaunch[];
   cost?: CostSummary | null;
+  /** Autres dossiers qui partagent cet étage (ex. HomeboxServer avec NexusTower). */
+  sharedWith?: string[];
   /** Nombre d'agents lancés depuis la tour qui peuvent travailler en même temps à cet étage. */
   launchLimit?: number;
 }
@@ -172,3 +174,6 @@ export const formatMonth = (key: string) => {
  * « actif » → allumé, « en pause » → éteint. Hall, Direction et projets hors registre restent allumés.
  */
 export const isFloorLit = (floor: Floor) => floor.homebox?.status !== 'paused';
+
+/** Nom affiché d'un étage : « NexusTower + HomeboxServer » si d'autres dossiers le partagent. */
+export const floorTitle = (f: Floor) => [f.name, ...(f.sharedWith ?? [])].join(' + ');

@@ -1,3 +1,4 @@
+import { floorTitle } from '../types';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, RoundedBox } from '@react-three/drei';
@@ -159,11 +160,11 @@ function WallScreen({ position, floor, active, onOpen }: { position: [number, nu
     ctx.textBaseline = 'alphabetic';
     let size = 120;
     ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
-    while (ctx.measureText(floor.name).width > 900 && size > 40) {
+    while (ctx.measureText(floorTitle(floor)).width > 900 && size > 40) {
       size -= 4;
       ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
     }
-    ctx.fillText(floor.name, 64, 190);
+    ctx.fillText(floorTitle(floor), 64, 190);
     ctx.font = '500 44px system-ui, -apple-system, sans-serif';
     ctx.fillStyle = '#64748b';
     const sub = [floor.branch ? `branche ${floor.branch}` : null, `${active} agent${active > 1 ? 's' : ''} présent${active > 1 ? 's' : ''}`]
