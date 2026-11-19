@@ -231,15 +231,14 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
   border: 6px solid transparent; border-bottom: 0; border-top-color: rgba(255, 255, 255, 0.8);
 }
 .bubble strong { font-size: 12px; display: flex; align-items: center; gap: 5px; }
-.bubble__dot { position: absolute; top: 8px; left: 8px; width: 7px; height: 7px; border-radius: 50%; }
+.bubble__dot { position: absolute; top: 50%; left: 9px; translate: 0 -50%; width: 7px; height: 7px; border-radius: 50%; }
+/* Plus de prénom dans la bulle : seule l'activité, précédée du point d'état */
+.bubble { padding-left: 26px; min-width: 0; }
 .bubble__activity { color: var(--muted); overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
 .bubble--working .bubble__activity { color: #0e7490; }
 .bubble--waiting { border-color: rgba(251, 191, 36, 0.9); animation: bob 1.2s ease-in-out infinite; }
 .bubble--waiting .bubble__activity { color: #b45309; }
 .bubble--away { opacity: 0.6; }
-.bubble--mini { min-width: 0; padding: 3px 9px 3px 18px; }
-.bubble--mini .bubble__dot { top: 50%; left: 7px; translate: 0 -50%; }
-.bubble--mini strong { font-size: 11px; }
 .bubble.is-selected { box-shadow: var(--glass-shadow-sm), 0 0 0 2px rgba(37, 99, 235, 0.35); }
 @keyframes bob { 50% { transform: translateY(-4px); } }
 

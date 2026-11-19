@@ -299,7 +299,6 @@ export function Workstation({ position, agent, selected, onSelect, decor = false
         <Html position={[0, 2.25, 0.7]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div className={`bubble bubble--${status}${selected ? ' is-selected' : ''}`}>
             <span className="bubble__dot" style={{ background: STATUS_COLOR[status] }} />
-            <strong>{agent.name}</strong>
             <span className="bubble__activity">{status === 'idle' ? 'En salle de repos' : agent.activity}</span>
           </div>
         </Html>

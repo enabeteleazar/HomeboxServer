@@ -9,7 +9,7 @@ import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { IsoRig } from './IsoRig';
 import { Person, Plant, Workstation } from './FloorScene';
 import type { Agent, Floor, ServerHealth } from '../types';
-import { HEALTH_COLOR, HEALTH_LABEL, STATUS_COLOR } from '../types';
+import { HEALTH_COLOR, HEALTH_LABEL } from '../types';
 import { floorLabel } from '../lib/useTower';
 
 const WALL_H = 2.8;
@@ -553,7 +553,7 @@ function BreakRoom({ x0, x1, resting, selectedId, onSelect }: BreakRoomProps) {
       <Plant position={[x1 - 0.6, 0, D / 2 - 0.7]} tall />
 
       {/* Les agents en pause */}
-      {resting.slice(0, seats.length).map(({ agent, floorName }, i) => {
+      {resting.slice(0, seats.length).map(({ agent }, i) => {
         const [x, z, rot] = seats[i];
         const selected = agent.id === selectedId;
         return (
@@ -575,13 +575,6 @@ function BreakRoom({ x0, x1, resting, selectedId, onSelect }: BreakRoomProps) {
                 <meshBasicMaterial color={agent.color} />
               </mesh>
             )}
-            {/* Bulle compacte (prénom seul, hauteurs alternées) : le détail s'ouvre au clic */}
-            <Html position={[0, 1.75 + (i % 2) * 0.45, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-              <div className={`bubble bubble--mini${selected ? ' is-selected' : ''}`} title={`Pause · ${floorName}`}>
-                <span className="bubble__dot" style={{ background: STATUS_COLOR.idle }} />
-                <strong>{agent.name}</strong>
-              </div>
-            </Html>
           </group>
         );
       })}
@@ -702,7 +695,7 @@ function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
       ))}
 
       {/* Les absents, assis sur les bancs face aux casiers */}
-      {absent.slice(0, seats.length).map(({ agent, floorName }, i) => {
+      {absent.slice(0, seats.length).map(({ agent }, i) => {
         const [x, z] = seats[i];
         const selected = agent.id === selectedId;
         return (
@@ -722,12 +715,6 @@ function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
                 <meshBasicMaterial color={agent.color} />
               </mesh>
             )}
-            <Html position={[0, 1.75 + (i % 2) * 0.45, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-              <div className={`bubble bubble--mini bubble--away${selected ? ' is-selected' : ''}`} title={`Absent · ${floorName}`}>
-                <span className="bubble__dot" style={{ background: STATUS_COLOR.away }} />
-                <strong>{agent.name}</strong>
-              </div>
-            </Html>
           </group>
         );
       })}
