@@ -195,3 +195,12 @@ test('coûts : tarif Opus 5.5 et cumul mensuel', async () => {
   assert.deepEqual(s.history[1], { month: '2026-10', usd: 3 });
   assert.equal(summarizeCost(new Map([['2026-11', 50]]), '2026-12').month, 0); // remise à zéro au 1er du mois
 });
+
+test('commande longue sans résultat : toujours au travail', () => {
+  const ev = [{ type: 'assistant', timestamp: ts(40), message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'Bash', input: { description: 'Lance le build' } }] } }];
+  assert.equal(summarizeSession(ev, base).status, 'working'); // 40 min de build : pas en pause
+  const thinking = [{ type: 'user', timestamp: ts(8), message: { content: [{ type: 'tool_result', content: 'ok' }] } }];
+  assert.equal(summarizeSession(thinking, base).status, 'working'); // 8 min de réflexion
+  const stale = [{ type: 'assistant', timestamp: ts(150), message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'Bash', input: {} }] } }];
+  assert.equal(summarizeSession(stale, base).status, 'idle'); // plus de 2 h : session sans doute coupée
+});

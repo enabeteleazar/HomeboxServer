@@ -23,7 +23,8 @@ export const config = {
 };
 
 const TAIL_BYTES = 512 * 1024;
-const WORKING_MS = 5 * 60 * 1000; // activité récente sans fin de tour = au travail
+const WORKING_MS = 10 * 60 * 1000; // activité récente sans fin de tour = au travail (le modèle réfléchit)
+const TOOL_RUNNING_MS = 2 * 60 * 60 * 1000; // outil en cours sans résultat : au travail jusqu'à 2 h
 const IDLE_MS = 24 * 60 * 60 * 1000; // au-delà de 24 h sans activité : absent (au vestiaire)
 
 /** Encodage utilisé par Claude Code pour nommer les dossiers de projets. */
@@ -124,10 +125,14 @@ export function summarizeSession(events, { sessionId, mtimeMs, now = Date.now() 
   const turnEnded = lastConversational?.type === 'assistant' && lastConversational.message.stop_reason === 'end_turn';
   const waitingOnUser = lastTool?.name === 'AskUserQuestion' && lastConversational === lastAssistant;
 
+  // Un outil lancé sans résultat encore (commande longue : build, tests, installation…) n'écrit
+  // rien dans le journal pendant qu'il tourne : on laisse jusqu'à TOOL_RUNNING_MS avant de conclure.
+  const toolRunning = !turnEnded && lastConversational === lastAssistant
+    && lastAssistant?.message?.stop_reason === 'tool_use' && lastTool && lastTool.name !== 'AskUserQuestion';
   let status;
   if (age > IDLE_MS) status = 'away';
   else if (waitingOnUser) status = 'waiting';
-  else if (!turnEnded && age < WORKING_MS) status = 'working';
+  else if (!turnEnded && age < (toolRunning ? TOOL_RUNNING_MS : WORKING_MS)) status = 'working';
   else status = 'idle';
 
   let activity;
@@ -321,6 +326,18 @@ export async function buildTower() {
 
   // Coûts : chaque réponse du modèle est rattachée au projet de son dossier de travail,
   // sinon à l'étage où la session a été lancée. Le mois en cours repart de zéro chaque mois.
+  // Un agent dont le processus lancé depuis la tour tourne encore est au travail, quoi que dise son
+  // journal (une commande longue n'y écrit rien) : même source que la notification « travail en cours ».
+  const runningIds = new Set(projects.flatMap((p) => launchesOf(p)).filter((l) => l.status === 'running').map((l) => l.sessionId));
+  for (const list of placed.values()) {
+    for (const a of list) {
+      if (runningIds.has(a.id) && a.status !== 'working' && a.status !== 'waiting') {
+        a.status = 'working';
+        a.activity = 'Au travail…';
+      }
+    }
+  }
+
   const [hb, health, costRows] = await Promise.all([loadHomebox(), loadServerHealth(), loadCosts(config.claudeDir)]);
   const thisMonth = monthKey(new Date());
   const costBy = new Map(); // étage -> Map(mois -> dollars)
