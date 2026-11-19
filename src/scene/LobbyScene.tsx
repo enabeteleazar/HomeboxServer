@@ -3,7 +3,7 @@
 // à droite, l'accueil, avec le vestiaire des absents dans son coin avant.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Center, Html, RoundedBox, Text3D } from '@react-three/drei';
+import { Center, RoundedBox, Text3D } from '@react-three/drei';
 import * as THREE from 'three';
 import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
 import { IsoRig } from './IsoRig';
@@ -152,7 +152,6 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
       {health && <HealthWall position={[cx, 1.65, -D / 2 + 0.08]} health={health} onOpen={onOpenHealth} />}
       <StatusBeacon position={[x0 + 0.1, 2.3, -D / 2 + 1.2]} level={level} />
       <RackRows x0={x0} x1={x1} level={level} />
-      <RoomLabel position={[x0 + 1.6, WALL_H + 0.35, -D / 2 + 0.3]} text="Salle serveur" />
       {/* Climatiseur de salle, au bout de l'allée */}
       <RoundedBox args={[0.7, 1.9, 0.9]} radius={0.04} position={[x0 + 0.5, 0.95 + 0.06, AISLE_Z]} castShadow>
         <meshStandardMaterial color="#f1f5f9" />
@@ -578,12 +577,6 @@ function BreakRoom({ x0, x1, resting, selectedId, onSelect }: BreakRoomProps) {
           </group>
         );
       })}
-      {resting.length > seats.length && (
-        <Html position={[cx, 2.6, D / 2 - 0.5]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="room-label">+{resting.length - seats.length} en pause</div>
-        </Html>
-      )}
-      <RoomLabel position={[x0 + 1.6, WALL_H + 0.35, 0.2]} text="Salle de repos" />
     </group>
   );
 }
@@ -718,13 +711,7 @@ function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
           </group>
         );
       })}
-      {absent.length > seats.length && (
-        <Html position={[cx, 2.6, D / 2 - 0.4]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="room-label">+{absent.length - seats.length} absents</div>
-        </Html>
-      )}
       <Plant position={[x1 - 0.5, 0, D / 2 - 0.6]} />
-      <RoomLabel position={[cx, WALL_H + 0.35, z0 + 0.2]} text="Vestiaire" />
     </group>
   );
 }
@@ -837,7 +824,6 @@ function Reception({ x0, x1, workers, floors, seats, selectedId, onSelect, onOpe
       </group>
 
       <Plant position={[x0 + 0.7, 0, -D / 2 + 0.7]} tall />
-      <RoomLabel position={[x0 + 1, WALL_H + 0.35, -D / 2 + 0.3]} text="Accueil" />
     </group>
   );
 }
@@ -957,11 +943,3 @@ function ElevatorDoors({ position }: { position: [number, number, number] }) {
   );
 }
 
-/** Nom de la pièce, au-dessus de son mur du fond. */
-function RoomLabel({ position, text }: { position: [number, number, number]; text: string }) {
-  return (
-    <Html position={position} center zIndexRange={[15, 0]} style={{ pointerEvents: 'none' }}>
-      <div className="room-label">{text}</div>
-    </Html>
-  );
-}

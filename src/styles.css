@@ -68,7 +68,7 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
    -------------------------------------------------------------------------- */
 .topbar, .elevator, .directory, .health, .agent-panel, .floor-head__empty, .floor-head__more,
 .btn, .hb-chip, .actions__status, .actions__error,
-.bubble, .room-label {
+.bubble {
   background-color: var(--glass-bg);
   background-image: var(--glass-sheen);
   border: 1px solid var(--glass-border);
@@ -210,12 +210,6 @@ code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em
 /* --------------------------------------------------------------------------
    Étiquettes dans la scène 3D
    -------------------------------------------------------------------------- */
-
-/* Nom des pièces (Hall) */
-.room-label {
-  white-space: nowrap; font-size: 11.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
-  color: var(--text); padding: 5px 11px; border-radius: var(--r-sm);
-}
 
 /* Bulles au-dessus des agents */
 .bubble {
