@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
-import { City, RING_IN } from './City';
+import { City, CAMPUS_HALF, signBounds } from './City';
 import type { Floor, Tower } from '../types';
 import { STATUS_COLOR } from '../types';
 import { makeLabelTexture } from '../lib/textures';
@@ -34,12 +34,20 @@ interface Props {
 export function TowerScene({ tower, onEnter, hovered, onHover }: Props) {
   const shown = tower.floors.slice(0, VISIBLE_FLOORS);
   const height = shown.length * FLOOR_H;
+  const projectCount = tower.floors.filter((f) => !f.isLobby).length;
+  // Cadrage : la tour et toutes les enseignes doivent tenir à l'écran dès l'ouverture.
+  const frame = useMemo(() => {
+    const b = signBounds(projectCount);
+    const top = Math.max(b.vMax, (height + 1) * 0.87);
+    const bottom = Math.min(b.vMin, -CAMPUS_HALF * 0.7);
+    return { hMax: Math.max(b.hMax, CAMPUS_HALF * 0.9), top, bottom, cy: (top + bottom) / 2 / 0.87 };
+  }, [projectCount, height]);
   return (
     <>
       <IsoRig
-        center={[0, 2, 0]}
+        center={[0, frame.cy, 0]}
         offset={TOWER_CAM}
-        fit={(w, h) => Math.min(h / (height * 0.87 + 13), w / 38)}
+        fit={(w, h) => Math.min(h / (frame.top - frame.bottom + 1.5), w / (frame.hMax * 2 + 1))}
         minZoom={8}
         maxZoom={120}
         minPolar={Math.PI / 4}
@@ -102,16 +110,18 @@ function Lights({ height }: { height: number }) {
 
 function Campus() {
   const trees = useMemo(
-    () => [[-7.8, -2.5], [-7.6, 3.2], [-2.8, -7.8], [3.2, -7.6], [7.9, -2.2], [-6.2, -6.2], [6, -5.8]] as const,
+    () => [[-8, -2.5], [-8, 3.5], [-2.8, -8], [3.5, -8], [8, -2.5], [-8, -8], [8, -8], [-8, 8], [8, 8]] as const,
     [],
   );
   return (
     <group>
-      {/* Pelouse ronde à l'intérieur du rond-point */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.02} receiveShadow>
-        <circleGeometry args={[RING_IN - 0.1, 64]} />
+      {/* Pelouse carrée du campus, bordée d'un trottoir */}
+      <RoundedBox args={[CAMPUS_HALF * 2 + 0.6, 0.06, CAMPUS_HALF * 2 + 0.6]} radius={0.03} position-y={0.02} receiveShadow>
+        <meshStandardMaterial color="#e7e9ec" />
+      </RoundedBox>
+      <RoundedBox args={[CAMPUS_HALF * 2 - 0.4, 0.07, CAMPUS_HALF * 2 - 0.4]} radius={0.03} position-y={0.03} receiveShadow>
         <meshStandardMaterial color={LAWN} />
-      </mesh>
+      </RoundedBox>
       {/* Esplanade */}
       <RoundedBox args={[W + 5, 0.1, D + 5]} radius={0.05} position-y={0.04} receiveShadow>
         <meshStandardMaterial color={PLAZA} />
@@ -121,8 +131,8 @@ function Campus() {
         <meshStandardMaterial color="#7cc3e6" metalness={0.2} roughness={0.05} />
       </RoundedBox>
       {/* Allée vers le rond-point */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.095, (D / 2 + 2.5 + RING_IN) / 2]} receiveShadow>
-        <planeGeometry args={[1.4, RING_IN - D / 2 - 2.5]} />
+      <mesh rotation-x={-Math.PI / 2} position={[0, 0.095, (D / 2 + 2.5 + CAMPUS_HALF) / 2]} receiveShadow>
+        <planeGeometry args={[1.4, CAMPUS_HALF - D / 2 - 2.5]} />
         <meshStandardMaterial color="#e2e8f0" />
       </mesh>
       {trees.map(([x, z], i) => <Tree key={i} position={[x, 0.02, z]} scale={0.75 + (i % 3) * 0.12} />)}

@@ -6,10 +6,8 @@ import * as THREE from 'three';
 import type { Floor } from '../types';
 import { STATUS_COLOR } from '../types';
 
-export const RING_IN = 9.6;
-const RING_OUT = 11.6;
-const PAVILION_R = 15.2; // couronne des pavillons à enseigne, juste après le rond-point
-const PAVILION = 2.8;
+/** Demi-côté du campus central (pelouse carrée autour de la tour) : les avenues s'y arrêtent. */
+export const CAMPUS_HALF = 10;
 const ROAD_W = 2.4;
 const GRID_ROAD = 28; // avenues parallèles aux axes, à ±28
 const EXTENT = 44;
@@ -38,7 +36,7 @@ function planLots(): Lot[] {
     for (let z = -39; z <= 39; z += 6.5) {
       const nearAxis = Math.abs(x) < 4 || Math.abs(z) < 4;
       const nearGrid = Math.abs(Math.abs(x) - GRID_ROAD) < 4 || Math.abs(Math.abs(z) - GRID_ROAD) < 4;
-      if (nearAxis || nearGrid || Math.hypot(x, z) < 21.5) continue;
+      if (nearAxis || nearGrid || Math.max(Math.abs(x), Math.abs(z)) < CAMPUS_HALF + 3) continue;
       const kind = kinds[Math.floor(r() * kinds.length)];
       const floors = kind === 'glass' ? 6 + Math.floor(r() * 6) : kind === 'office' ? 2 + Math.floor(r() * 5) : 2;
       lots.push({
@@ -235,10 +233,10 @@ function LotView({ lot, i }: { lot: Lot; i: number }) {
 
 function Roads() {
   const straight: [number, number, number, number][] = [];
-  // Avenues radiales depuis le rond-point
+  // Avenues qui partent du campus
   for (const s of [-1, 1]) {
-    const len = EXTENT - RING_IN + 2;
-    const c = s * (RING_IN + len / 2 - 0.5);
+    const len = EXTENT - CAMPUS_HALF + 2;
+    const c = s * (CAMPUS_HALF + len / 2);
     straight.push([c, 0, len, ROAD_W], [0, c, ROAD_W, len]);
   }
   // Avenues parallèles
@@ -263,20 +261,11 @@ function Roads() {
           <meshBasicMaterial color="#f8fafc" transparent opacity={0.7} />
         </mesh>
       ))}
-      {/* Rond-point */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.01} receiveShadow>
-        <ringGeometry args={[RING_IN, RING_OUT, 96]} />
-        <meshStandardMaterial color={ASPHALT} />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.014}>
-        <ringGeometry args={[(RING_IN + RING_OUT) / 2 - 0.03, (RING_IN + RING_OUT) / 2 + 0.03, 96]} />
-        <meshBasicMaterial color="#f8fafc" transparent opacity={0.7} />
-      </mesh>
     </group>
   );
 }
 
-type Path = { kind: 'ring'; lane: number; dir: 1 | -1 } | { kind: 'line'; axis: 'x' | 'z'; offset: number; lane: number; dir: 1 | -1 };
+type Path = { axis: 'x' | 'z'; offset: number; lane: number; dir: 1 | -1; side: 1 | -1 };
 
 /** Voitures : un seul InstancedMesh, positions recalculées à chaque image. */
 function Traffic() {
@@ -287,13 +276,10 @@ function Traffic() {
     const r = rng(77);
     return Array.from({ length: COUNT }, (_, i) => {
       const dir = (r() < 0.5 ? 1 : -1) as 1 | -1;
-      let path: Path;
-      if (i < 14) path = { kind: 'ring', lane: dir > 0 ? RING_OUT - 0.55 : RING_IN + 0.55, dir };
-      else {
-        const axis = r() < 0.5 ? 'x' : 'z';
-        const offsets = [0, GRID_ROAD, -GRID_ROAD];
-        path = { kind: 'line', axis, offset: offsets[Math.floor(r() * offsets.length)], lane: dir * 0.55, dir };
-      }
+      const axis = r() < 0.5 ? 'x' : 'z';
+      const offsets = [0, 0, GRID_ROAD, -GRID_ROAD];
+      const side = (r() < 0.5 ? 1 : -1) as 1 | -1;
+      const path: Path = { axis, offset: offsets[(i + Math.floor(r() * 4)) % offsets.length], lane: dir * 0.55, dir, side };
       return { path, t: r(), speed: 0.012 + r() * 0.012, color: new THREE.Color(CAR_COLORS[Math.floor(r() * CAR_COLORS.length)]) };
     });
   }, []);
@@ -315,17 +301,12 @@ function Traffic() {
       c.t = (c.t + c.speed * dt * c.path.dir + 1) % 1;
       let heading: number;
       const p = c.path;
-      if (p.kind === 'ring') {
-        const a = c.t * Math.PI * 2;
-        pos.set(Math.cos(a) * p.lane, 0, Math.sin(a) * p.lane);
-        heading = -a + (p.dir > 0 ? 0 : Math.PI);
-      } else {
-        // Le long d'une avenue, en évitant le rond-point pour les avenues centrales
-        let s = (c.t * 2 - 1) * EXTENT;
-        if (p.offset === 0 && Math.abs(s) < RING_OUT) s = Math.sign(s || 1) * RING_OUT;
-        if (p.axis === 'x') { pos.set(s, 0, p.offset + p.lane); heading = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
-        else { pos.set(p.offset + p.lane, 0, s); heading = p.dir > 0 ? 0 : Math.PI; }
-      }
+      // Les avenues centrales s'arrêtent au campus : on n'y roule que d'un côté.
+      const s = p.offset === 0
+        ? p.side * (CAMPUS_HALF + 0.5 + c.t * (EXTENT - CAMPUS_HALF))
+        : (c.t * 2 - 1) * EXTENT;
+      if (p.axis === 'x') { pos.set(s, 0, p.offset + p.lane); heading = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2; }
+      else { pos.set(p.offset + p.lane, 0, s); heading = p.dir > 0 ? 0 : Math.PI; }
       q.setFromAxisAngle(up, heading);
       pos.y = 0.2;
       m.compose(pos, q, one);
@@ -366,34 +347,40 @@ function hashColor(name: string) {
 
 const roofHeight = (lot: Lot) => lot.floors * FLOOR_H + 0.05;
 
-/**
- * Pavillons à enseigne : répartis régulièrement sur une couronne autour du rond-point,
- * en évitant les avenues et le secteur caché derrière la tour (vue depuis +x +z).
- */
-function planPavilions(count: number): Lot[] {
-  if (count === 0) return [];
-  const allowed: number[] = [];
-  for (let deg = 0; deg < 360; deg += 0.5) {
-    const onAvenue = [0, 90, 180, 270, 360].some((a) => Math.abs(deg - a) < 11);
-    const hidden = Math.abs(deg - 225) < 25;
-    if (!onAvenue && !hidden) allowed.push(deg);
+// Projection isométrique de la caméra (vue depuis +x +z, élévation ≈ 29,5°)
+const COS_EL = 0.87;
+const SIN_EL = 0.493;
+/** Position à l'écran (unités monde) d'un point : horizontale et verticale. */
+export const screenOf = (x: number, y: number, z: number) => ({
+  h: (x - z) / Math.SQRT2,
+  v: y * COS_EL - ((x + z) / Math.SQRT2) * SIN_EL,
+});
+
+/** Un immeuble par projet : les plus proches de la tour à l'écran, hors de la zone qu'elle cache, rangés en tournant. */
+function assignSigns(lots: Lot[], count: number) {
+  return lots
+    .filter((l) => l.kind === 'office' || l.kind === 'glass' || l.kind === 'campus')
+    .filter((l) => !(l.x + l.z < 0 && Math.abs(l.x - l.z) < 12))
+    .map((l) => ({ l, d: Math.hypot(screenOf(l.x, 0, l.z).h, screenOf(l.x, 0, l.z).v) }))
+    .sort((a, b) => a.d - b.d)
+    .slice(0, count)
+    .map(({ l }) => l)
+    .sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
+}
+
+/** Emprise à l'écran des enseignes (pour le cadrage d'ouverture). */
+export function signBounds(count: number) {
+  const signs = assignSigns(planLots(), count);
+  let hMax = 0, vMin = Infinity, vMax = -Infinity;
+  for (const l of signs) {
+    const top = roofHeight(l) + 2.4;
+    const a = screenOf(l.x, top, l.z);
+    const b = screenOf(l.x, 0, l.z);
+    hMax = Math.max(hMax, Math.abs(a.h) + 2.3);
+    vMax = Math.max(vMax, a.v);
+    vMin = Math.min(vMin, b.v);
   }
-  const r = rng(99);
-  return Array.from({ length: count }, (_, k) => {
-    const deg = allowed[Math.floor((k + 0.5) * (allowed.length / count))];
-    const a = (deg * Math.PI) / 180;
-    return {
-      x: Math.cos(a) * PAVILION_R,
-      z: Math.sin(a) * PAVILION_R,
-      kind: 'office' as const,
-      floors: 2, // même hauteur pour que les enseignes s'étagent sans se chevaucher
-      w: PAVILION,
-      d: PAVILION,
-      tint: Math.floor(r() * 4),
-      rot: -a,
-      size: PAVILION + 0.8,
-    };
-  });
+  return { hMax, vMin, vMax };
 }
 
 interface SignProps {
@@ -451,7 +438,7 @@ function RoofSign({ lot, floor, hovered, onHover, onEnter }: SignProps) {
     <group
       position={[lot.x, y, lot.z]}
       rotation-y={Math.PI / 4}
-      scale={hovered ? 1.08 : 1}
+      scale={hovered ? 1.5 : 1.4}
       onPointerOver={(e) => { e.stopPropagation(); onHover(true); document.body.style.cursor = 'pointer'; }}
       onPointerOut={() => { onHover(false); document.body.style.cursor = ''; }}
       onClick={(e) => { e.stopPropagation(); onEnter(); }}
@@ -484,12 +471,11 @@ interface CityProps {
 
 export function City({ projects, hovered, onHover, onEnter }: CityProps) {
   const lots = useMemo(planLots, []);
-  const signLots = useMemo(() => planPavilions(projects.length), [projects.length]);
+  const signLots = useMemo(() => assignSigns(lots, projects.length), [lots, projects.length]);
   return (
     <group>
       <Roads />
       {lots.map((lot, i) => <LotView key={`${lot.x},${lot.z}`} lot={lot} i={i} />)}
-      {signLots.map((lot, i) => <LotView key={`p${i}`} lot={lot} i={i + 500} />)}
       {signLots.map((lot, k) => {
         const p = projects[k];
         if (!p) return null;
