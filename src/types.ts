@@ -64,6 +64,10 @@ export interface Floor {
   isSelf: boolean;
   /** Dernier étage : la direction (bureau du directeur et son assistant), ajouté côté client. */
   isDirection?: boolean;
+  /** Étage laboratoire (R&D), rattaché à un dossier hors des projets (ex. /srv/Neron). */
+  isLab?: boolean;
+  /** Laboratoire : ses modules (sous-dossiers) et leur dernière modification. */
+  modules?: { name: string; updatedAt: string }[];
   branch: string | null;
   description: string | null;
   agents: Agent[];

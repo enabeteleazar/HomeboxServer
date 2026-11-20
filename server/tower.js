@@ -18,6 +18,31 @@ const SELF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
 const FLOOR_EXTRA_DIRS = JSON.parse(process.env.FLOOR_EXTRA_DIRS ?? '{"NexusTower":["/srv/HomeboxServer"]}');
 
 /** Étage auquel un dossier hors des projets est rattaché (FLOOR_EXTRA_DIRS), ou null. */
+/**
+ * Étages laboratoire : un dossier hors de /srv/Projects, avec son propre design (R&D).
+ * LAB_FLOORS={"<nom de l'étage>": "/chemin"} ; par défaut, Neron → /srv/Neron.
+ */
+export const LAB_FLOORS = JSON.parse(process.env.LAB_FLOORS ?? '{"Neron":"/srv/Neron"}');
+
+/** Étage laboratoire qui contient ce dossier de travail, ou null. */
+export function labFloorOf(cwd) {
+  if (!cwd) return null;
+  const hit = Object.entries(LAB_FLOORS).find(([, d]) => cwd === d || cwd.startsWith(`${d}/`));
+  return hit?.[0] ?? null;
+}
+
+/** Modules d'un laboratoire : ses sous-dossiers, du plus récemment modifié au plus ancien. */
+async function readModules(dir) {
+  try {
+    const entries = (await fs.readdir(dir, { withFileTypes: true })).filter((e) => e.isDirectory() && !e.name.startsWith('.'));
+    const out = await Promise.all(entries.map(async (e) => {
+      const st = await fs.stat(path.join(dir, e.name));
+      return { name: e.name, updatedAt: new Date(st.mtimeMs).toISOString() };
+    }));
+    return out.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  } catch { return []; }
+}
+
 export function extraFloorOf(cwd) {
   if (!cwd) return null;
   const hit = Object.entries(FLOOR_EXTRA_DIRS).find(([, dirs]) => dirs.some((d) => cwd === d || cwd.startsWith(`${d}/`)));
@@ -216,8 +241,9 @@ export async function findSession(sessionId) {
       .filter((e) => e.isDirectory() && !e.name.startsWith('.')).map((e) => e.name);
     // Dossier de lancement : un dossier de travail dont l'encodage donne le nom du dossier de sessions.
     const launchCwd = [...agent.cwds, ...projects.map((p) => path.join(root, p)), root].find((c) => encodePath(c) === d.name) ?? null;
-    const project = agent.cwds.map((c) => projectOf(c, root, projects) ?? extraFloorOf(c)).find(Boolean) ?? projectOf(launchCwd, root, projects) ?? extraFloorOf(launchCwd);
-    return { agent, launchCwd, project };
+    const launchCwd2 = launchCwd ?? Object.values(LAB_FLOORS).find((dir) => encodePath(dir) === d.name) ?? null;
+    const project = agent.cwds.map((c) => projectOf(c, root, projects) ?? extraFloorOf(c) ?? labFloorOf(c)).find(Boolean) ?? projectOf(launchCwd2, root, projects) ?? extraFloorOf(launchCwd2) ?? labFloorOf(launchCwd2);
+    return { agent, launchCwd: launchCwd2, project };
   }
   return null;
 }
@@ -274,7 +300,7 @@ export function projectOf(cwd, root, projects) {
   return projects.includes(top) ? top : null;
 }
 
-async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = null, cost = null }) {
+async function buildFloor({ id, name, dir, agents, isLobby = false, isLab = false, homebox = null, cost = null }) {
   /** Autres dossiers qui partagent cet étage (ex. HomeboxServer avec NexusTower). */
   const sharedWith = (FLOOR_EXTRA_DIRS[name] ?? []).map((d) => path.basename(d));
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
@@ -283,6 +309,9 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, homebox = nu
     name,
     path: dir,
     isLobby,
+    isLab,
+    /** Laboratoire : ses modules (sous-dossiers), les plus récemment modifiés d'abord. */
+    modules: isLab ? await readModules(dir) : undefined,
     isSelf: !isLobby && path.resolve(dir) === SELF_DIR,
     branch: isLobby ? null : await readBranch(dir),
     // La description du registre HomeboxServer prime sur celle du package.json.
@@ -326,10 +355,17 @@ export async function buildTower() {
     const hit = extras.find(([, dirs]) => dirs.some((d) => cwd === d || cwd.startsWith(`${d}/`)));
     return hit?.[0] ?? null;
   };
+  // Étages laboratoire (dossiers hors des projets, ex. /srv/Neron)
+  const labs = [];
+  for (const [name, dir] of Object.entries(LAB_FLOORS)) {
+    try { if ((await fs.stat(dir)).isDirectory() && !projects.includes(name)) labs.push({ name, dir }); } catch { /* absent */ }
+  }
+  for (const l of labs) encoded.push({ name: l.name, enc: encodePath(l.dir) });
+  const floorOf = (cwd) => floorOfCwd(cwd) ?? (labs.find((l) => cwd && (cwd === l.dir || cwd.startsWith(`${l.dir}/`)))?.name ?? null);
   // Dossiers de sessions sans étage (ex. lancées depuis /srv) : leurs agents ne sont placés
   // que s'ils travaillent dans un projet ou un dossier rattaché.
   const strayDirs = [];
-  const byProject = new Map(projects.map((p) => [p, []]));
+  const byProject = new Map([...projects, ...labs.map((l) => l.name)].map((p) => [p, []]));
   const rootEnc = encodePath(root);
   const lobbyDirs = [];
   for (const cd of claudeDirs) {
@@ -351,13 +387,14 @@ export async function buildTower() {
   // le dossier courant alterne souvent entre la racine et le projet). À défaut, à l'étage du dossier
   // où elle a été lancée ; sinon au Hall.
   const LOBBY = '__lobby__';
-  const sources = [[LOBBY, lobbyDirs], ...projects.map((p) => [p, byProject.get(p)]), [null, strayDirs]];
-  const placed = new Map([[LOBBY, []], ...projects.map((p) => [p, []])]);
+  const floorNames = [...projects, ...labs.map((l) => l.name)];
+  const sources = [[LOBBY, lobbyDirs], ...floorNames.map((p) => [p, byProject.get(p)]), [null, strayDirs]];
+  const placed = new Map([[LOBBY, []], ...floorNames.map((p) => [p, []])]);
   await Promise.all(sources.map(async ([home, dirs]) => {
     const files = (await Promise.all(dirs.map(listSessions))).flat();
     const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
     for (const a of agents) {
-      const project = a.cwds.map(floorOfCwd).find(Boolean);
+      const project = a.cwds.map(floorOf).find(Boolean);
       if (project ?? home) placed.get(project ?? home).push(a);
     }
   }));
@@ -366,7 +403,7 @@ export async function buildTower() {
   // sinon à l'étage où la session a été lancée. Le mois en cours repart de zéro chaque mois.
   // Un agent dont le processus lancé depuis la tour tourne encore est au travail, quoi que dise son
   // journal (une commande longue n'y écrit rien) : même source que la notification « travail en cours ».
-  const runningIds = new Set(projects.flatMap((p) => launchesOf(p)).filter((l) => l.status === 'running').map((l) => l.sessionId));
+  const runningIds = new Set(floorNames.flatMap((p) => launchesOf(p)).filter((l) => l.status === 'running').map((l) => l.sessionId));
   for (const list of placed.values()) {
     for (const a of list) {
       if (runningIds.has(a.id) && a.status !== 'working' && a.status !== 'waiting') {
@@ -380,7 +417,7 @@ export async function buildTower() {
   const thisMonth = monthKey(new Date());
   const costBy = new Map(); // étage -> Map(mois -> dollars)
   for (const r of costRows) {
-    const floor = floorOfCwd(r.cwd) ?? homeOfClaudeDir(r.claudeDirName) ?? LOBBY;
+    const floor = floorOf(r.cwd) ?? homeOfClaudeDir(r.claudeDirName) ?? LOBBY;
     const m = costBy.get(floor) ?? new Map();
     m.set(r.month, (m.get(r.month) ?? 0) + r.usd);
     costBy.set(floor, m);
@@ -392,6 +429,8 @@ export async function buildTower() {
       const dir = path.join(root, p);
       return buildFloor({ id: p, name: p, dir, agents: placed.get(p), homebox: hb.byPath.get(dir) ?? null, cost: costOf(p) });
     }),
+    // Laboratoires : au-dessus des projets, sous la Direction
+    ...labs.map((l) => buildFloor({ id: `__lab__${l.name}`, name: l.name, dir: l.dir, agents: placed.get(l.name), isLab: true, cost: costOf(l.name) })),
   ]);
   const allMonths = new Map();
   for (const m of costBy.values()) for (const [k, v] of m) allMonths.set(k, (allMonths.get(k) ?? 0) + v);

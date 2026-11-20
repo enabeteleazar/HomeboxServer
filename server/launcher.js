@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { config, findSession } from './tower.js';
+import { config, findSession, LAB_FLOORS } from './tower.js';
 
 export const launcherConfig = {
   claudeBin: process.env.CLAUDE_BIN ?? path.join(os.homedir(), '.local', 'bin', 'claude'),
@@ -75,7 +75,8 @@ const runningCount = (project) => (launches.get(project) ?? []).filter((l) => l.
 
 async function projectDir(name) {
   if (!/^[A-Za-z0-9._-]+$/.test(name) || name.startsWith('.')) return null;
-  const dir = path.join(config.projectsRoot, name);
+  // Étage laboratoire (dossier hors des projets) ou projet de /srv/Projects
+  const dir = Object.hasOwn(LAB_FLOORS, name) ? LAB_FLOORS[name] : path.join(config.projectsRoot, name);
   try {
     return (await fs.stat(dir)).isDirectory() ? dir : null;
   } catch {

@@ -45,4 +45,4 @@ export function timeAgo(iso: string, now = Date.now()) {
 }
 
 export const floorLabel = (index: number, floor?: Floor | null) =>
-  floor?.isDirection ? 'DIR' : index === 0 ? 'RDC' : String(index);
+  floor?.isDirection ? 'DIR' : floor?.isLab ? 'LAB' : index === 0 ? 'RDC' : String(index);

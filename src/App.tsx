@@ -6,6 +6,7 @@ import { TowerScene } from './scene/TowerScene';
 import { FloorScene } from './scene/FloorScene';
 import { LobbyScene } from './scene/LobbyScene';
 import { DirectionScene } from './scene/DirectionScene';
+import { LabScene } from './scene/LabScene';
 import { Elevator } from './ui/Elevator';
 import { Directory } from './ui/Directory';
 import { AgentPanel } from './ui/AgentPanel';
@@ -103,7 +104,9 @@ export function App() {
           floor.isLobby ? (
             <LobbyScene key={floor.id} floor={floor} floors={tower.floors} health={tower.health} resting={resting} absent={absent} selectedId={selectedId} onSelect={setSelectedId} onOpenDirectory={() => setDirectoryOpen(true)} onOpenHealth={() => setHealthOpen(true)} />
           ) : (
-            floor.isDirection ? (
+            floor.isLab ? (
+              <LabScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} onOpenCost={() => setCostOpen(true)} />
+            ) : floor.isDirection ? (
               <DirectionScene key={floor.id} tower={tower} onOpenCost={() => setCostOpen(true)} />
             ) : (
               <FloorScene key={floor.id} floor={floor} selectedId={selectedId} onSelect={setSelectedId} onOpenCost={() => setCostOpen(true)} />

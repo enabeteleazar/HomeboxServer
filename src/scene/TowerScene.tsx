@@ -69,7 +69,8 @@ export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
         ))}
         {direction && <Penthouse y={shown.length * FLOOR_H} onEnter={onEnterTower} />}
         <Roof y={height} />
-        <FacadeSign top={shown.length * FLOOR_H} />
+        {/* Sous les étages laboratoire, pour ne pas masquer leur façade */}
+        <FacadeSign top={(shown.length - shown.filter((f) => f.isLab).length) * FLOOR_H} />
         <GlassElevator height={height} target={hovered !== null && hovered < shown.length ? hovered : null} />
         <Signage name={tower.name} />
       </group>
@@ -204,7 +205,12 @@ function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
       {/* Volume vitré, en retrait */}
       <mesh position-y={0.05 + glassH / 2} castShadow>
         <boxGeometry args={[W - 0.1, glassH, D - 0.1]} />
-        <meshStandardMaterial color={hovered ? GLASS_HOVER : lobby ? '#d3e5f1' : lit ? GLASS : '#5d6b7a'} metalness={0.15} roughness={0.12} emissive={hovered ? '#1d4ed8' : lit ? '#ffe7b0' : '#000000'} emissiveIntensity={hovered ? 0.25 : lit ? 0.22 : 0} />
+        {floor.isLab ? (
+          // Laboratoire R&D : verre bleu pétrole, plus sombre que les étages de bureaux
+          <meshStandardMaterial color={hovered ? GLASS_HOVER : '#1f4e5f'} metalness={0.3} roughness={0.1} emissive={hovered ? '#1d4ed8' : '#0e7490'} emissiveIntensity={hovered ? 0.25 : 0.35} />
+        ) : (
+          <meshStandardMaterial color={hovered ? GLASS_HOVER : lobby ? '#d3e5f1' : lit ? GLASS : '#5d6b7a'} metalness={0.15} roughness={0.12} emissive={hovered ? '#1d4ed8' : lit ? '#ffe7b0' : '#000000'} emissiveIntensity={hovered ? 0.25 : lit ? 0.22 : 0} />
+        )}
       </mesh>
       {/* Travées occupées : un voile coloré derrière le verre */}
       {panes.map((p, i) => (
@@ -214,6 +220,18 @@ function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
         </mesh>
       ))}
       <Mullions glassH={glassH} />
+      {floor.isLab && (
+        <>
+          <mesh position={[0, 0.05 + glassH * 0.5, D / 2 - 0.02]}>
+            <boxGeometry args={[W - 0.1, 0.07, 0.02]} />
+            <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={1.2} />
+          </mesh>
+          <mesh position={[W / 2 - 0.02, 0.05 + glassH * 0.5, 0]}>
+            <boxGeometry args={[0.02, 0.07, D - 0.1]} />
+            <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={1.2} />
+          </mesh>
+        </>
+      )}
       {lobby && <Entrance />}
     </group>
   );
