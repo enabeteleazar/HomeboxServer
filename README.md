@@ -8,6 +8,7 @@ La tour de la société en 3D isométrique : **chaque étage est un projet** de 
 - **Vue étage** : la pièce est cadrée sous l'en-tête (nom, statut, boutons d'action), pour que les boutons ne la masquent pas.  un open space clair (parquet, bureaux blancs au plateau en chêne, baie sur des collines ensoleillées, écran mural avec le projet et sa branche, coin café) avec toujours 6 bureaux (3 × 2) : 6 agents au plus par étage, les plus actifs d'abord. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût, et un champ **« Envoyer une demande »** : l'agent reprend sa session (il garde son contexte) au lieu de créer un nouvel agent. Indisponible s'il travaille déjà ou attend une réponse dans son terminal. Fonctionne aussi depuis la salle de repos et le vestiaire.
 - **Direction** (dernier étage, « DIR ») : un penthouse en verre fumé bronze au sommet de la tour. À l'intérieur, l'antichambre de l'assistant (bureau, fauteuils d'attente, « DIRECTION » en lettres dorées) et, derrière une cloison vitrée, le bureau du directeur : grand bureau en noyer, fauteuil en cuir, fauteuils visiteurs, bibliothèque, coin salon chesterfield, globe, baie panoramique, et un écran de pilotage (projets, agents au travail / en pause / au vestiaire, services en ligne, état du serveur). Directeur et assistant sont décoratifs ; l'étage n'est lié à aucun projet.
+- **Laboratoire Neron** (« LAB », sous la Direction) : un étage rattaché à `/srv/Neron` (hors de `/srv/Projects`), au design de laboratoire R&D : sol époxy et bandes de sécurité, noyau IA lumineux au centre, six paillasses pour les agents, bras robotisé, imprimante 3D, baie de calcul, tableau d'équations, et un grand écran listant les modules Neron (sous-dossiers, dernière modification) avec le coût du mois (clic → suivi des coûts). Façade en verre bleu pétrole avec une bande cyan. Les sessions lancées dans `/srv/Neron` ou ses modules y travaillent ; « + Nouvel agent » y lance un agent dans `/srv/Neron`. Configurable : `LAB_FLOORS={"Neron":"/srv/Neron"}`.
 - **Entrée par le Hall** : cliquer sur la tour mène toujours au Hall (RDC). Il n'y a pas d'ascenseur affiché au Hall : un **tableau d'orientation** sur pied, à côté des portes d'ascenseur (voyant bleu qui pulse), ouvre au clic la fenêtre du **plan des étages** (statut, activité, point ambre si un agent attend ta réponse ; un clic ouvre l'étage ; ✕, Échap ou clic à côté pour fermer).
 - **Ascenseur** (dans les étages seulement) : panneau à droite (tiroir en bas sur mobile), flèches ↑/↓ du clavier, Échap pour ressortir. L'étage est dans l'URL (`?etage=15`).
 
@@ -109,6 +110,7 @@ Limites : c'est une estimation au tarif API (avec un abonnement Claude, ce n'est
 | `MAX_AGENTS_PER_FLOOR` | `6` (un étage = 6 bureaux, 6 au plus) |
 | `MAX_AGENTS_IN_LOBBY` | `12` |
 | `TOWER_NAME` | `Devstream Solutions` |
+| `LAB_FLOORS` | `{"Neron":"/srv/Neron"}` (étages laboratoire) |
 | `CLAUDE_BIN` | `~/.local/bin/claude` |
 | `AGENT_MAX_BUDGET_USD` | `2` |
 | `AGENT_MAX_MINUTES` | `30` |

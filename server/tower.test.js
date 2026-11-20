@@ -204,3 +204,12 @@ test('commande longue sans résultat : toujours au travail', () => {
   const stale = [{ type: 'assistant', timestamp: ts(150), message: { stop_reason: 'tool_use', content: [{ type: 'tool_use', name: 'Bash', input: {} }] } }];
   assert.equal(summarizeSession(stale, base).status, 'idle'); // plus de 2 h : session sans doute coupée
 });
+
+test('laboratoire : rattachement des dossiers de /srv/Neron', async () => {
+  const { labFloorOf, LAB_FLOORS } = await import('./tower.js');
+  assert.equal(LAB_FLOORS.Neron, '/srv/Neron');
+  assert.equal(labFloorOf('/srv/Neron'), 'Neron');
+  assert.equal(labFloorOf('/srv/Neron/neronOS/src'), 'Neron');
+  assert.equal(labFloorOf('/srv/NeronBis'), null);
+  assert.equal(labFloorOf('/srv/Projects/Duolingo'), null);
+});

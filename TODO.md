@@ -35,6 +35,7 @@
 - [x] Éclairage des étages selon le statut HomeboxServer (actif allumé, en pause éteint)
 - [x] Bouton actif / en pause sur chaque étage (statut HomeboxServer, pilote l'éclairage)
 - [x] Envoyer une demande à l'agent sélectionné depuis sa fiche (reprise de sa session)
+- [x] Étage laboratoire R&D pour /srv/Neron (design propre, modules, noyau IA, lancement d'agents)
 
 ## Idées pour la suite
 - [ ] Temps réel par SSE (surveiller les fichiers .jsonl) au lieu du polling 4 s

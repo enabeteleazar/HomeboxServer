@@ -85,7 +85,7 @@ export function LobbyScene({ floor, floors, health, resting, absent, selectedId,
         <planeGeometry args={[totalW, D]} />
       </mesh>
 
-      <ServerRoom x0={left} x1={SPLIT} health={health} onOpenHealth={onOpenHealth} />
+      <ServerRoom x0={left} x1={SPLIT} health={health} onOpenHealth={onOpenHealth} rackUrl={rackUrl(floors)} />
       <InnerPartition x0={left} x1={SPLIT} />
       <BreakRoom x0={left} x1={SPLIT} resting={resting} selectedId={selectedId} onSelect={onSelect} />
       <Partition x={SPLIT} />
@@ -103,7 +103,13 @@ export function LobbyScene({ floor, floors, health, resting, absent, selectedId,
 /* Salle serveur                                                       */
 /* ------------------------------------------------------------------ */
 
-function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; health: ServerHealth | null; onOpenHealth: () => void }) {
+/** Adresse de la baie 3D (projet HomelabServer), d'après le port du registre HomeboxServer. */
+function rackUrl(floors: Floor[]): string | null {
+  const port = floors.find((f) => f.name === 'HomelabServer')?.homebox?.port;
+  return port ? `http://${window.location.hostname}:${port}/` : null;
+}
+
+function ServerRoom({ x0, x1, health, onOpenHealth, rackUrl }: { x0: number; x1: number; health: ServerHealth | null; onOpenHealth: () => void; rackUrl: string | null }) {
   const w = x1 - x0;
   const cx = (x0 + x1) / 2;
   const level = health?.level ?? 'off';
@@ -155,7 +161,7 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
 
       {health && <HealthWall position={[cx, 1.65, -D / 2 + 0.08]} health={health} onOpen={onOpenHealth} />}
       <StatusBeacon position={[x0 + 0.1, 2.3, -D / 2 + 1.2]} level={level} />
-      <RackRows x0={x0} x1={x1} level={level} />
+      <RackRows x0={x0} x1={x1} level={level} url={rackUrl} />
       {/* Climatiseur de salle, au bout de l'allée */}
       <RoundedBox args={[0.7, 1.9, 0.9]} radius={0.04} position={[x0 + 0.5, 0.95 + 0.06, AISLE_Z]} castShadow>
         <meshStandardMaterial color="#f1f5f9" />
@@ -169,7 +175,7 @@ function ServerRoom({ x0, x1, health, onOpenHealth }: { x0: number; x1: number; 
 }
 
 /** Deux rangées de baies face à face (allée froide au milieu), diodes en un seul InstancedMesh. */
-function RackRows({ x0, x1, level }: { x0: number; x1: number; level: ServerHealth['level'] }) {
+function RackRows({ x0, x1, level, url }: { x0: number; x1: number; level: ServerHealth['level']; url: string | null }) {
   const RACK_W = 0.62;
   const rows = RACK_ROWS;
   const racks = useMemo(() => {
@@ -222,13 +228,24 @@ function RackRows({ x0, x1, level }: { x0: number; x1: number; level: ServerHeal
     if (leds.current.instanceColor) leds.current.instanceColor.needsUpdate = true;
   });
 
+  // Clic sur une baie : ouvre la baie 3D (HomelabServer) avec les données réelles de la tour et du serveur
+  const [hover, setHover] = useState(false);
+  useEffect(() => {
+    document.body.style.cursor = hover && url ? 'pointer' : '';
+    return () => { document.body.style.cursor = ''; };
+  }, [hover, url]);
+
   return (
-    <group>
+    <group
+      onClick={url ? (e) => { e.stopPropagation(); window.open(url, 'homelab-rack'); } : undefined}
+      onPointerOver={(e) => { e.stopPropagation(); setHover(true); }}
+      onPointerOut={() => setHover(false)}
+    >
       {racks.map((rk, i) => (
         <group key={i} position={[rk.x, 0.06, rk.z]}>
           <mesh position-y={1} castShadow receiveShadow>
             <boxGeometry args={[RACK_W, 2, 0.8]} />
-            <meshStandardMaterial color="#1f2937" roughness={0.45} metalness={0.3} />
+            <meshStandardMaterial color={hover && url ? '#334155' : '#1f2937'} roughness={0.45} metalness={0.3} />
           </mesh>
           {/* Porte vitrée fumée */}
           <mesh position={[0, 1, rk.face * 0.402]} rotation-y={rk.face > 0 ? 0 : Math.PI}>

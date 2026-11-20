@@ -51,7 +51,7 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
 body {
-  background: linear-gradient(180deg, #d6e6f5 0%, #eef3f8 55%, #e6ede8 100%) fixed;
+  background: linear-gradient(180deg, #b8cbe0 0%, #cdd7e2 55%, #c6d1ca 100%) fixed;
   color: var(--text); overflow: hidden; -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -59,8 +59,8 @@ button { font: inherit; color: inherit; }
 code { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 0.82em; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
-.app { position: fixed; inset: 0; color: var(--text); background: linear-gradient(180deg, #d6e6f5 0%, #eef3f8 55%, #e6ede8 100%); }
-.app--floor { background: linear-gradient(180deg, #e8eef4 0%, #f5f7fa 60%, #eceff3 100%); }
+.app { position: fixed; inset: 0; color: var(--text); background: linear-gradient(180deg, #b8cbe0 0%, #cdd7e2 55%, #c6d1ca 100%); }
+.app--floor { background: linear-gradient(180deg, #c9d3de 0%, #d6dde5 60%, #ccd3db 100%); }
 .app canvas { touch-action: none; }
 
 /* --------------------------------------------------------------------------
