@@ -13,6 +13,8 @@ export interface Agent {
   branch: string | null;
   costUSD: number | null;
   lastActivity: string;
+  /** Aile de l'étage où il travaille (autre projet installé derrière la cloison), sinon null. */
+  wing?: string | null;
 }
 
 export type ProjectStatus = 'active' | 'paused' | 'done' | 'idea';
@@ -80,6 +82,8 @@ export interface Floor {
   sharedWith?: string[];
   /** Dossiers « <étage>-<suffixe> » rangés à cet étage (ex. StackMonsters-donald). */
   variants?: string[];
+  /** Ailes : autre projet installé dans un coin de l'étage, derrière une cloison vitrée. */
+  wings?: { name: string; path: string; totalAgents: number }[];
   /** Nombre d'agents lancés depuis la tour qui peuvent travailler en même temps à cet étage. */
   launchLimit?: number;
 }
@@ -182,4 +186,4 @@ export const formatMonth = (key: string) => {
 export const isFloorLit = (floor: Floor) => floor.homebox?.status !== 'paused';
 
 /** Nom affiché d'un étage : « NexusTower + HomeboxServer » si d'autres dossiers le partagent. */
-export const floorTitle = (f: Floor) => [f.name, ...(f.sharedWith ?? [])].join(' + ');
+export const floorTitle = (f: Floor) => [f.name, ...(f.sharedWith ?? []), ...(f.wings ?? []).map((w) => w.name)].join(' + ');

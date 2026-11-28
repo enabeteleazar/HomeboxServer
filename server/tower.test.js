@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeSession, describeTool, encodePath, withSubagents, groupFolders } from './tower.js';
+import { summarizeSession, describeTool, encodePath, withSubagents, groupFolders, floorGroups } from './tower.js';
 
 const now = Date.parse('2026-11-19T12:00:00Z');
 const ts = (minAgo) => new Date(now - minAgo * 60_000).toISOString();
@@ -239,4 +239,20 @@ test('dossiers <Projet>-<suffixe> rangés à l’étage du projet', () => {
   assert.equal(g.has('devstream-solutions'), false); // pas de projet « devstream »
   assert.equal(g.has('StackMonsters'), false);
   assert.equal(g.get('A-b-c'), 'A');
+});
+
+test('dossier rattaché à un autre étage (HomeboxServer → NexusTower)', () => {
+  const g = floorGroups(['HomeboxServer', 'NexusTower', 'StackMonsters', 'StackMonsters-donald'], '/srv/Projects',
+    { NexusTower: ['/srv/Projects/HomeboxServer', '/srv/HomeboxServer'] });
+  assert.equal(g.get('HomeboxServer'), 'NexusTower');
+  assert.equal(g.get('StackMonsters-donald'), 'StackMonsters');
+  assert.equal(g.has('NexusTower'), false);
+});
+
+test('aile : un autre projet rejoint l’étage hôte, avec ses propres dossiers', () => {
+  const g = floorGroups(['StackMonsters', 'StackMonsters-donald', 'DashboardStackMonster', 'DashboardStackMonster-x'], '/srv/Projects', {},
+    { StackMonsters: ['DashboardStackMonster'] });
+  assert.equal(g.get('DashboardStackMonster'), 'StackMonsters');
+  assert.equal(g.get('DashboardStackMonster-x'), 'StackMonsters');
+  assert.equal(g.get('StackMonsters-donald'), 'StackMonsters');
 });

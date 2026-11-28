@@ -14,6 +14,10 @@ const DESK_DZ = 3.2;
 const DESKS = 6;
 const COLS = 3;
 const WALL_H = 2.8;
+/** Aile (autre projet de l'étage) : 2 × 2 bureaux derrière une cloison vitrée, à droite. */
+const WING_COLS = 2;
+const WING_DESKS = 4;
+const WING_GAP = 1.6; // passage de part et d'autre de la cloison
 const ROOM_CAM: [number, number, number] = [14, 14, 14];
 
 // Palette claire, façon campus tech
@@ -35,8 +39,25 @@ export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
   const lit = isFloorLit(floor);
   const desks = DESKS;
   const rows = Math.ceil(desks / COLS);
-  const roomW = COLS * DESK_DX + 2.5;
+  const mainW = COLS * DESK_DX + 2.5;
   const roomD = rows * DESK_DZ + 3;
+  const wing = floor.wings?.[0] ?? null;
+  const wingW = wing ? WING_COLS * DESK_DX + WING_GAP : 0;
+  const roomW = mainW + wingW;
+  /** La pièce principale reste centrée en 0 : l'aile prolonge la pièce vers +x. */
+  const cx = wingW / 2;
+  const sepX = mainW / 2 - 0.4;
+  const mainAgents = wing ? floor.agents.filter((a) => a.wing !== wing.name) : floor.agents;
+  const wingAgents = wing ? floor.agents.filter((a) => a.wing === wing.name) : [];
+  const wingSlots = useMemo(
+    () =>
+      Array.from({ length: wing ? WING_DESKS : 0 }, (_, i) => {
+        const c = i % WING_COLS;
+        const r = Math.floor(i / WING_COLS);
+        return [sepX + WING_GAP / 2 + (c + 0.5) * DESK_DX, 0, (r - (rows - 1) / 2) * DESK_DZ + 0.8] as [number, number, number];
+      }),
+    [wing, sepX, rows],
+  );
 
   const slots = useMemo(
     () =>
@@ -51,7 +72,7 @@ export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
   return (
     <>
       <IsoRig
-        center={[0, 0.6, 0]}
+        center={[cx, 0.6, 0]}
         offset={ROOM_CAM}
         // En-tête de l'étage (nom, statut, boutons d'action) : la pièce est cadrée en dessous.
         topInset={{ desktop: 215, mobile: 235 }}
@@ -75,17 +96,29 @@ export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
         shadow-camera-top={14}
         shadow-camera-bottom={-14}
       />
-      <Room w={roomW} d={roomD} floor={floor} onOpenCost={onOpenCost} />
+      <group position-x={cx}>
+        <Room w={roomW} d={roomD} floor={floor} onOpenCost={onOpenCost} />
+      </group>
+      {wing && <WingPartition x={sepX} d={roomD} right={cx + roomW / 2} name={wing.name} count={wingAgents.filter((a) => a.status !== 'away').length} />}
       {/* Clic dans le vide : on ferme la fiche de l'agent */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.001} onClick={() => onSelect(null)} visible={false}>
+      <mesh rotation-x={-Math.PI / 2} position={[cx, 0.001, 0]} onClick={() => onSelect(null)} visible={false}>
         <planeGeometry args={[roomW, roomD]} />
       </mesh>
       {slots.map((pos, i) => (
         <Workstation
-          key={floor.agents[i]?.id ?? `empty-${i}`}
+          key={mainAgents[i]?.id ?? `empty-${i}`}
           position={pos}
-          agent={floor.agents[i] ?? null}
-          selected={floor.agents[i]?.id === selectedId}
+          agent={mainAgents[i] ?? null}
+          selected={mainAgents[i]?.id === selectedId}
+          onSelect={onSelect}
+        />
+      ))}
+      {wingSlots.map((pos, i) => (
+        <Workstation
+          key={wingAgents[i]?.id ?? `wing-empty-${i}`}
+          position={pos}
+          agent={wingAgents[i] ?? null}
+          selected={wingAgents[i]?.id === selectedId}
           onSelect={onSelect}
         />
       ))}
@@ -140,6 +173,87 @@ function Room({ w, d, floor, onOpenCost }: { w: number; d: number; floor: Floor;
       <Plant position={[-w / 2 + 0.6, 0, -d / 2 + 0.6]} tall />
       <Plant position={[w / 2 - 0.6, 0, -d / 2 + 0.6]} />
       <CoffeeBar position={[-w / 2 + 0.45, 0, d / 2 - 1.1]} />
+    </group>
+  );
+}
+
+/**
+ * Séparation de l'aile : sol bleuté, cloison vitrée basse (avec un passage côté entrée)
+ * et un panneau au nom du projet installé derrière.
+ */
+function WingPartition({ x, d, right, name, count }: { x: number; d: number; right: number; name: string; count: number }) {
+  const len = d - 2.2; // la cloison s'arrête avant l'avant de la pièce : on peut passer
+  const z0 = -d / 2 + len / 2;
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1024;
+    c.height = 256;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fillRect(0, 0, 18, c.height);
+    let size = 96;
+    ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
+    while (ctx.measureText(name).width > 900 && size > 36) {
+      size -= 4;
+      ctx.font = `700 ${size}px system-ui, -apple-system, sans-serif`;
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name, 60, 110);
+    ctx.font = '500 40px system-ui, -apple-system, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText(`${count} agent${count > 1 ? 's' : ''} présent${count > 1 ? 's' : ''}`, 60, 200);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    return t;
+  }, [name, count]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  const floorW = right - x - 0.8;
+  const posts = Math.max(2, Math.round(len / 1.6) + 1);
+  return (
+    <group>
+      {/* Sol de l'aile : tapis bleuté, distinct de celui de l'étage */}
+      <mesh rotation-x={-Math.PI / 2} position={[x + 0.4 + floorW / 2, 0.006, 0]} receiveShadow>
+        <planeGeometry args={[floorW, d - 1.8]} />
+        <meshStandardMaterial color="#c9dcf2" roughness={1} />
+      </mesh>
+      {/* Cloison : socle en chêne, vitre dépolie, montants blancs */}
+      <mesh position={[x, 0.08, z0]} castShadow receiveShadow>
+        <boxGeometry args={[0.16, 0.16, len]} />
+        <meshStandardMaterial color={OAK} roughness={0.6} />
+      </mesh>
+      <mesh position={[x, 0.16 + 0.6, z0]}>
+        <boxGeometry args={[0.04, 1.2, len]} />
+        <meshPhysicalMaterial color="#e0f2fe" transparent opacity={0.35} roughness={0.15} metalness={0} />
+      </mesh>
+      {Array.from({ length: posts }, (_, i) => (
+        <mesh key={i} position={[x, 0.76, -d / 2 + (i / (posts - 1)) * len]} castShadow>
+          <boxGeometry args={[0.07, 1.36, 0.07]} />
+          <meshStandardMaterial color={WHITE} />
+        </mesh>
+      ))}
+      <mesh position={[x, 1.38, z0]}>
+        <boxGeometry args={[0.09, 0.05, len]} />
+        <meshStandardMaterial color={WHITE} />
+      </mesh>
+      {/* Panneau au nom du projet, au bout de la cloison, face à l'entrée */}
+      <group position={[x, 0, -d / 2 + len + 0.05]} rotation-y={Math.PI / 4} scale={1.7}>
+        <mesh position-y={0.8}>
+          <boxGeometry args={[0.06, 1.6, 0.06]} />
+          <meshStandardMaterial color="#1f2937" />
+        </mesh>
+        <mesh position={[0.9, 1.75, 0]} castShadow>
+          <boxGeometry args={[2, 0.5, 0.05]} />
+          <meshStandardMaterial color="#1f2937" />
+        </mesh>
+        <mesh position={[0.9, 1.75, 0.03]}>
+          <planeGeometry args={[1.94, 0.44]} />
+          <meshBasicMaterial map={tex} />
+        </mesh>
+      </group>
     </group>
   );
 }

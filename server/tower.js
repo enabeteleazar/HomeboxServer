@@ -15,7 +15,15 @@ const SELF_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'
  * Dossiers hors de PROJECTS_ROOT rattachés à un étage (sessions, coûts) :
  * { "<étage>": ["/chemin", …] }. Par défaut, HomeboxServer partage l'étage NexusTower.
  */
-const FLOOR_EXTRA_DIRS = JSON.parse(process.env.FLOOR_EXTRA_DIRS ?? '{"NexusTower":["/srv/HomeboxServer"]}');
+const FLOOR_EXTRA_DIRS = JSON.parse(process.env.FLOOR_EXTRA_DIRS ?? '{"NexusTower":["/srv/Projects/HomeboxServer","/srv/HomeboxServer"]}');
+
+/**
+ * Ailes : un autre projet de PROJECTS_ROOT installé dans un coin de l'étage, derrière une cloison
+ * vitrée : { "<étage>": ["<projet>", …] }. Par défaut, DashboardStackMonster dans l'étage StackMonsters.
+ */
+export const FLOOR_WINGS = JSON.parse(process.env.FLOOR_WINGS ?? '{"StackMonsters":["DashboardStackMonster"]}');
+/** Bureaux par aile (2 × 2). */
+const WING_DESKS = 4;
 
 /** Étage auquel un dossier hors des projets est rattaché (FLOOR_EXTRA_DIRS), ou null. */
 /**
@@ -285,7 +293,7 @@ export async function findSession(sessionId) {
     // Dossier de lancement : un dossier de travail dont l'encodage donne le nom du dossier de sessions.
     const launchCwd = [...agent.cwds, ...projects.map((p) => path.join(root, p)), root].find((c) => encodePath(c) === d.name) ?? null;
     const launchCwd2 = launchCwd ?? Object.values(LAB_FLOORS).find((dir) => encodePath(dir) === d.name) ?? null;
-    const groups = groupFolders(projects);
+    const groups = floorGroups(projects, root);
     const floorOfDir = (c) => { const p = projectOf(c, root, projects); return p ? groups.get(p) ?? p : extraFloorOf(c) ?? labFloorOf(c); };
     const project = agent.cwds.map(floorOfDir).find(Boolean) ?? floorOfDir(launchCwd2);
     return { agent, launchCwd: launchCwd2, project };
@@ -354,6 +362,31 @@ export function groupFolders(names) {
   return out;
 }
 
+/**
+ * Regroupements d'étages pour les dossiers de `root` : « <Projet>-<suffixe> » (groupFolders)
+ * et dossiers rattachés à un autre étage par FLOOR_EXTRA_DIRS (ex. HomeboxServer → NexusTower).
+ */
+export function floorGroups(names, root, extraDirs = FLOOR_EXTRA_DIRS, wings = FLOOR_WINGS) {
+  const out = groupFolders(names);
+  // Ailes : le projet (et ses dossiers « <projet>-<suffixe> ») rejoint l'étage hôte.
+  for (const [floor, list] of Object.entries(wings)) {
+    if (!names.includes(floor)) continue;
+    for (const w of list) {
+      if (!names.includes(w) || w === floor) continue;
+      out.set(w, floor);
+      for (const [n, b] of out) if (b === w) out.set(n, floor);
+    }
+  }
+  for (const [floor, dirs] of Object.entries(extraDirs)) {
+    if (!names.includes(floor)) continue;
+    for (const d of dirs) {
+      const n = path.basename(d);
+      if (path.resolve(path.dirname(d)) === path.resolve(root) && names.includes(n) && n !== floor) out.set(n, out.get(floor) ?? floor);
+    }
+  }
+  return out;
+}
+
 /** Projet (nom de dossier) qui contient `cwd`, ou null s'il est à la racine ou ailleurs. */
 export function projectOf(cwd, root, projects) {
   if (!cwd) return null;
@@ -363,10 +396,17 @@ export function projectOf(cwd, root, projects) {
   return projects.includes(top) ? top : null;
 }
 
-async function buildFloor({ id, name, dir, agents, isLobby = false, isLab = false, homebox = null, cost = null, variants = [] }) {
+async function buildFloor({ id, name, dir, agents, isLobby = false, isLab = false, homebox = null, cost = null, variants = [], wings = [] }) {
   /** Autres dossiers qui partagent cet étage (ex. HomeboxServer avec NexusTower). */
-  const sharedWith = (FLOOR_EXTRA_DIRS[name] ?? []).map((d) => path.basename(d));
+  const sharedWith = [...new Set((FLOOR_EXTRA_DIRS[name] ?? []).map((d) => path.basename(d)))];
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
+  // Les ailes ont leurs propres bureaux : 6 pour l'étage, WING_DESKS par aile.
+  const wingNames = new Set(wings.map((w) => w.name));
+  const main = agents.filter((a) => !wingNames.has(a.wing));
+  const shown = [
+    ...main.slice(0, isLobby ? config.maxAgentsInLobby : config.maxAgentsPerFloor),
+    ...wings.flatMap((w) => agents.filter((a) => a.wing === w.name).slice(0, WING_DESKS)),
+  ];
   return {
     id,
     name,
@@ -388,7 +428,9 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, isLab = fals
     /** Coût estimé (tarif API) : mois en cours et historique. */
     cost,
     launchLimit: launcherConfig.maxPerFloor,
-    agents: agents.slice(0, isLobby ? config.maxAgentsInLobby : config.maxAgentsPerFloor).map(({ cwds: _cwds, lastPromptFull: _p, lastMessageFull: _m, ...a }) => a),
+    /** Ailes : autre projet installé dans un coin de l'étage (ex. DashboardStackMonster chez StackMonsters). */
+    wings: wings.map((w) => ({ ...w, totalAgents: agents.filter((a) => a.wing === w.name).length })),
+    agents: shown.map(({ cwds: _cwds, lastPromptFull: _p, lastMessageFull: _m, ...a }) => a),
     totalAgents: agents.length,
   };
 }
@@ -401,10 +443,21 @@ export async function buildTower() {
     .map((d) => d.name)
     .sort((a, b) => a.localeCompare(b, 'fr', { sensitivity: 'base' }));
   // Les dossiers « <Projet>-<suffixe> » n'ont pas d'étage à eux : ils sont rangés à celui du projet.
-  const groups = groupFolders(allDirs);
+  const groups = floorGroups(allDirs, root);
   const canon = (p) => (p ? groups.get(p) ?? p : p);
   const projects = allDirs.filter((p) => !groups.has(p));
-  const variantsOf = (p) => [...groups].filter(([, b]) => b === p).map(([n]) => n);
+  const sharedNames = new Set(Object.values(FLOOR_EXTRA_DIRS).flat().map((d) => path.basename(d)));
+  // Aile d'un dossier : le projet-aile lui-même ou l'un de ses dossiers « <aile>-<suffixe> ».
+  const wingOfDir = new Map();
+  for (const [floor, list] of Object.entries(FLOOR_WINGS)) {
+    if (!projects.includes(floor)) continue;
+    for (const w of list) {
+      if (!allDirs.includes(w)) continue;
+      for (const n of allDirs) if (n === w || n.toLowerCase().startsWith(`${w.toLowerCase()}-`)) wingOfDir.set(n, w);
+    }
+  }
+  const wingsOf = (p) => (FLOOR_WINGS[p] ?? []).filter((w) => allDirs.includes(w)).map((w) => ({ name: w, path: path.join(root, w) }));
+  const variantsOf = (p) => [...groups].filter(([n, b]) => b === p && !sharedNames.has(n) && !wingOfDir.has(n)).map(([n]) => n);
 
   let claudeDirs = [];
   try {
@@ -415,7 +468,7 @@ export async function buildTower() {
   // (ça couvre aussi les worktrees). On prend la correspondance la plus longue.
   const extras = Object.entries(FLOOR_EXTRA_DIRS).filter(([floor]) => projects.includes(floor));
   const encoded = [
-    ...allDirs.map((p) => ({ name: canon(p), enc: encodePath(path.join(root, p)) })),
+    ...allDirs.map((p) => ({ name: canon(p), raw: p, enc: encodePath(path.join(root, p)) })),
     ...extras.flatMap(([floor, dirs]) => dirs.map((d) => ({ name: floor, enc: encodePath(d) }))),
   ];
   /** Étage d'un dossier de travail : le projet qui le contient, ou l'étage auquel il est rattaché. */
@@ -460,13 +513,21 @@ export async function buildTower() {
   const floorNames = [...projects, ...labs.map((l) => l.name)];
   const sources = [[LOBBY, lobbyDirs], ...floorNames.map((p) => [p, byProject.get(p)]), [null, strayDirs]];
   const placed = new Map([[LOBBY, []], ...floorNames.map((p) => [p, []])]);
+  /** Dossier de projet d'origine (non regroupé) d'un dossier de sessions, pour savoir s'il est d'une aile. */
+  const rawOfClaudeDir = (cd) => encoded.filter((p) => p.raw && (cd === p.enc || cd.startsWith(`${p.enc}-`))).sort((a, b) => b.enc.length - a.enc.length)[0]?.raw ?? null;
   await Promise.all(sources.map(async ([home, dirs]) => {
-    const files = (await Promise.all(dirs.map(listSessions))).flat();
-    const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
-    for (const a of agents) {
-      const project = a.cwds.map(floorOf).find(Boolean);
-      if (project ?? home) placed.get(project ?? home).push(a);
-    }
+    await Promise.all(dirs.map(async (d) => {
+      const files = await listSessions(d);
+      const rawHome = rawOfClaudeDir(path.basename(d));
+      const agents = (await Promise.all(files.map((f) => loadSession(f).catch(() => null)))).filter(Boolean);
+      for (const a of agents) {
+        const cwd = a.cwds.find((c) => floorOf(c));
+        const project = cwd ? floorOf(cwd) : null;
+        if (!(project ?? home)) continue;
+        const raw = cwd ? projectOf(cwd, root, allDirs) : rawHome;
+        placed.get(project ?? home).push({ ...a, wing: wingOfDir.get(raw) ?? null });
+      }
+    }));
   }));
 
   // Coûts : chaque réponse du modèle est rattachée au projet de son dossier de travail,
@@ -497,7 +558,7 @@ export async function buildTower() {
     buildFloor({ id: LOBBY, name: 'Hall', dir: root, agents: placed.get(LOBBY), isLobby: true, cost: costOf(LOBBY) }),
     ...projects.map((p) => {
       const dir = path.join(root, p);
-      return buildFloor({ id: p, name: p, dir, agents: placed.get(p), homebox: hb.byPath.get(dir) ?? null, cost: costOf(p), variants: variantsOf(p) });
+      return buildFloor({ id: p, name: p, dir, agents: placed.get(p), homebox: hb.byPath.get(dir) ?? null, cost: costOf(p), variants: variantsOf(p), wings: wingsOf(p) });
     }),
     // Laboratoires : au-dessus des projets, sous la Direction
     ...labs.map((l) => buildFloor({ id: `__lab__${l.name}`, name: l.name, dir: l.dir, agents: placed.get(l.name), isLab: true, cost: costOf(l.name) })),
