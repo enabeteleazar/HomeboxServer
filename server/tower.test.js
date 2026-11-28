@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarizeSession, describeTool, encodePath } from './tower.js';
+import { summarizeSession, describeTool, encodePath, withSubagents, groupFolders } from './tower.js';
 
 const now = Date.parse('2026-11-19T12:00:00Z');
 const ts = (minAgo) => new Date(now - minAgo * 60_000).toISOString();
@@ -212,4 +212,31 @@ test('laboratoire : rattachement des dossiers de /srv/Neron', async () => {
   assert.equal(labFloorOf('/srv/Neron/neronOS/src'), 'Neron');
   assert.equal(labFloorOf('/srv/NeronBis'), null);
   assert.equal(labFloorOf('/srv/Projects/Duolingo'), null);
+});
+
+test('sous-agent en arrière-plan encore actif : l’agent reste au travail', () => {
+  const idle = summarizeSession([
+    { type: 'assistant', timestamp: ts(8), message: { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Je délègue.' }] } },
+  ], base);
+  assert.equal(idle.status, 'idle');
+  const busy = withSubagents(idle, [
+    { agentType: 'hedy', description: 'Audit', finished: true, mtimeMs: now - 60_000 },
+    { agentType: 'donald', description: 'Fix #38 then #39', finished: false, mtimeMs: now - 30_000 },
+  ], now);
+  assert.equal(busy.status, 'working');
+  assert.equal(busy.activity, 'Délègue à donald : Fix #38 then #39');
+  assert.equal(busy.lastActivity, new Date(now - 30_000).toISOString());
+  // Terminé, ou silencieux depuis trop longtemps : plus au travail.
+  assert.equal(withSubagents(idle, [{ agentType: 'donald', finished: true, mtimeMs: now }], now).status, 'idle');
+  assert.equal(withSubagents(idle, [{ agentType: 'donald', finished: false, mtimeMs: now - 3_600_000 }], now).status, 'idle');
+});
+
+test('dossiers <Projet>-<suffixe> rangés à l’étage du projet', () => {
+  const g = groupFolders(['StackMonsters', 'StackMonsters-donald', 'StackMonsters-recette', 'DashboardStackMonster', 'devstream-solutions', 'A', 'A-b', 'A-b-c']);
+  assert.equal(g.get('StackMonsters-donald'), 'StackMonsters');
+  assert.equal(g.get('StackMonsters-recette'), 'StackMonsters');
+  assert.equal(g.has('DashboardStackMonster'), false);
+  assert.equal(g.has('devstream-solutions'), false); // pas de projet « devstream »
+  assert.equal(g.has('StackMonsters'), false);
+  assert.equal(g.get('A-b-c'), 'A');
 });

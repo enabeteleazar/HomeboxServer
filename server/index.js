@@ -7,6 +7,9 @@ import { agentDetails, buildTower } from './tower.js';
 import { getActivity, runProjectAction, setProjectStatus } from './homebox.js';
 import { launchAgent, resumeAgent, stopAgent, stopAll } from './launcher.js';
 
+// PORT imposé (service systemd) : on s'y tient. Sinon, si 8791 est déjà pris (le service tourne),
+// on prend le port libre suivant plutôt que de planter.
+const PORT_FIXED = process.env.PORT !== undefined;
 const PORT = Number(process.env.PORT ?? 8791);
 // Par défaut on n'écoute qu'en local : l'API expose le contenu de tes prompts.
 const HOST = process.env.HOST ?? '127.0.0.1';
@@ -156,6 +159,22 @@ const server = http.createServer(async (req, res) => {
 
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { stopAll(); process.exit(0); });
 
-server.listen(PORT, HOST, () => {
-  console.log(`Tour Devstream Solutions : API sur http://${HOST}:${PORT}`);
+function listen(port, triesLeft) {
+  server.once('error', (err) => {
+    if (err.code === 'EADDRINUSE' && !PORT_FIXED && triesLeft > 0) {
+      console.warn(`Port ${port} déjà utilisé (service nexus-tower ?), essai sur ${port + 1}…`);
+      listen(port + 1, triesLeft - 1);
+      return;
+    }
+    if (err.code === 'EADDRINUSE') {
+      console.error(`Port ${port} déjà utilisé. Arrête l'autre instance (systemctl --user stop nexus-tower) ou choisis un autre PORT.`);
+      process.exit(1);
+    }
+    throw err;
+  });
+  server.listen(port, HOST);
+}
+server.on('listening', () => {
+  console.log(`Tour Devstream Solutions : API sur http://${HOST}:${server.address().port}`);
 });
+listen(PORT, 10);

@@ -78,6 +78,8 @@ export interface Floor {
   cost?: CostSummary | null;
   /** Autres dossiers qui partagent cet étage (ex. HomeboxServer avec NexusTower). */
   sharedWith?: string[];
+  /** Dossiers « <étage>-<suffixe> » rangés à cet étage (ex. StackMonsters-donald). */
+  variants?: string[];
   /** Nombre d'agents lancés depuis la tour qui peuvent travailler en même temps à cet étage. */
   launchLimit?: number;
 }
