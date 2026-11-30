@@ -62,3 +62,15 @@ Puis `http://homebox:5199/overview` (réseau local ou Tailscale).
   externe, pare-feu, SSH, SMART, alertes ntfy, mises à jour des conteneurs.
 - [dashboard/README.md](dashboard/README.md) : pages, registre des projets, API pour Neron,
   connexion, historique.
+
+## Agent JARVIS
+
+Le dépôt inclut un agent Claude Code dédié à l'administration et à la fiabilité de Homebox :
+- `.claude/agents/jarvis.md` : rôle, six responsabilités, protocole d'intervention et garde-fous.
+- `docs/jarvis/README.md` : architecture fonctionnelle.
+- `docs/jarvis/OPERATING-POLICY.md` : matrice d'autorisations et règles de sécurité.
+- `docs/jarvis/RUNBOOK.md` : procédures de diagnostic et de reprise.
+- `docs/jarvis/MEMORY.md` : mémoire opérationnelle sans secrets.
+- `docs/jarvis/AGENT-OPERATIONS.md` : contrat de délégation multi-agents.
+
+Cette définition configure le comportement de l'agent dans Claude Code. Elle ne déploie pas à elle seule un service résident, une télémétrie temps réel ou un failover automatique ; ces automatisations doivent être implémentées et activées séparément.
