@@ -15,6 +15,7 @@ import { HomeboxBadges } from './ui/HomeboxBadges';
 import { HealthPanel } from './ui/HealthPanel';
 import { CostHistory } from './ui/CostHistory';
 import { ProjectActions } from './ui/ProjectActions';
+import { Dashboard } from './ui/Dashboard';
 
 export function App() {
   const { tower, error } = useTower();
@@ -27,6 +28,7 @@ export function App() {
   const [directoryOpen, setDirectoryOpen] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
+  const [page, setPage] = useState<'tour' | 'dashboard'>(() => new URLSearchParams(location.search).get('page') === 'dashboard' ? 'dashboard' : 'tour');
 
   // Garde l'étage dans l'URL pour pouvoir partager un lien direct ou recharger.
   useEffect(() => {
@@ -77,6 +79,23 @@ export function App() {
   }
 
   const floor = floorIndex !== null ? tower.floors[floorIndex] : null;
+  const changePage = (next: 'tour' | 'dashboard') => {
+    setPage(next);
+    const url = new URL(location.href);
+    if (next === 'dashboard') { url.searchParams.set('page', 'dashboard'); url.searchParams.delete('etage'); setFloorIndex(null); }
+    else url.searchParams.delete('page');
+    history.replaceState(null, '', url);
+  };
+
+  if (page === 'dashboard') {
+    return <div className="app dashboard-app">
+      <nav className="page-nav" aria-label="Navigation principale">
+        <button className="page-nav__brand" onClick={() => changePage('tour')}>NEXUSTOWER</button>
+        <div className="page-nav__links"><button onClick={() => changePage('tour')}>Tour</button><button className="is-active" aria-current="page">Dashboard</button></div>
+      </nav>
+      <Dashboard tower={tower} error={error} onOpenFloor={(index) => { setFloorIndex(index); changePage('tour'); }} />
+    </div>;
+  }
   // Agents en pause, tous étages confondus : ils sont en salle de repos (au Hall).
   const resting = tower.floors.flatMap((f) =>
     f.agents.filter((a) => a.status === 'idle').map((agent) => ({ agent, floorName: f.isLobby ? 'Hall' : f.name })),
@@ -98,6 +117,10 @@ export function App() {
 
   return (
     <div className={`app${floor ? ' app--floor' : ''}`}>
+      <nav className="page-nav" aria-label="Navigation principale">
+        <button className="page-nav__brand" onClick={() => { goTo(null); changePage('tour'); }}>NEXUSTOWER</button>
+        <div className="page-nav__links"><button className="is-active" aria-current="page">Tour</button><button onClick={() => changePage('dashboard')}>Dashboard</button></div>
+      </nav>
       <Canvas orthographic shadows camera={{ position: [30, 30, 30], zoom: 30, near: -200, far: 400 }} dpr={[1, 2]} gl={{ alpha: true }}>
         
         {floor ? (
