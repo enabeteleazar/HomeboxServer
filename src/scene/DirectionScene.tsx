@@ -20,9 +20,9 @@ const ROOM_CAM: [number, number, number] = [14, 14, 14];
 const WALNUT = '#6b4a32';
 const WALNUT_DARK = '#4a3222';
 const LEATHER = '#2b2420';
-const CREAM = '#f6f1e8';
-const WHITE = '#f8fafc';
-const OAK = '#d9b98f';
+const CREAM = '#142333';
+const WHITE = '#26394b';
+const OAK = '#624b38';
 const GOLD = '#c9a24a';
 
 const decor = (id: string, name: string, color: string, status: Agent['status']): Agent => ({
@@ -47,11 +47,11 @@ export function DirectionScene({ tower, onOpenCost }: { tower: Tower; onOpenCost
         minPolar={Math.PI / 5}
         maxPolar={Math.PI / 2.4}
       />
-      <hemisphereLight args={['#fff8ef', '#d6cfc2', 1.35]} />
+      <hemisphereLight args={['#9cc7d8', '#101722', 0.78]} />
       <directionalLight
         position={[6, 12, 9]}
         intensity={1.7}
-        color="#fff3e0"
+        color="#b5a17b"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
@@ -88,7 +88,7 @@ function DirectorOffice({ tower, onOpenCost }: { tower: Tower; onOpenCost?: () =
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[deskX, 0.004, deskZ + 0.4]} receiveShadow>
         <planeGeometry args={[5.2, 4.4]} />
-        <meshStandardMaterial color="#d8cbb4" roughness={1} />
+        <meshStandardMaterial color="#17283a" roughness={1} />
       </mesh>
 
       {/* Mur du fond : baie panoramique sur les collines */}
@@ -457,7 +457,7 @@ function Antechamber() {
     <group>
       <mesh rotation-x={-Math.PI / 2} position={[cx, 0, 0]} receiveShadow>
         <planeGeometry args={[w, D]} />
-        <meshStandardMaterial color="#efe9df" roughness={0.45} />
+        <meshStandardMaterial color="#203447" roughness={0.45} />
       </mesh>
       <mesh position={[cx, WALL_H / 2, -D / 2]} receiveShadow>
         <boxGeometry args={[w, WALL_H, 0.12]} />
