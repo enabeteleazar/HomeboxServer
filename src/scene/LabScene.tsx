@@ -16,8 +16,8 @@ const D = 11;
 const WALL_H = 3;
 const ROOM_CAM: [number, number, number] = [14, 14, 14];
 const CYAN = '#22d3ee';
-const LAB_WHITE = '#f4f7fb';
-const STEEL = '#94a3b8';
+const LAB_WHITE = '#1b2d3e';
+const STEEL = '#526b80';
 
 /** Postes des agents : deux rangées de trois paillasses dans la moitié gauche. */
 const SLOTS: [number, number, number][] = [
@@ -47,11 +47,11 @@ export function LabScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
         maxPolar={Math.PI / 2.4}
       />
       {/* Éclairage froid de laboratoire, et la lueur du noyau */}
-      <hemisphereLight args={['#eef6ff', '#2a3442', 1.3]} />
+      <hemisphereLight args={['#9dd9e8', '#07111e', 0.8]} />
       <directionalLight
         position={[6, 12, 9]}
         intensity={1.6}
-        color="#f1f7ff"
+        color="#8ebdce"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
@@ -299,7 +299,7 @@ function RobotArmBench({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
       <RoundedBox args={[2.4, 0.08, 1.1]} radius={0.02} position-y={0.86} castShadow receiveShadow>
-        <meshStandardMaterial color="#e5e7eb" />
+        <meshStandardMaterial color="#263b4e" />
       </RoundedBox>
       {[[-1.1, -0.45], [1.1, -0.45], [-1.1, 0.45], [1.1, 0.45]].map(([x, z], i) => (
         <mesh key={i} position={[x, 0.42, z]}>
@@ -355,11 +355,11 @@ function Printer3D({ position }: { position: [number, number, number] }) {
     <group position={position} rotation-y={-Math.PI / 2}>
       <mesh position-y={0.4} castShadow receiveShadow>
         <boxGeometry args={[1, 0.8, 0.9]} />
-        <meshStandardMaterial color="#e5e7eb" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
       <mesh position-y={1.2} castShadow>
         <boxGeometry args={[0.9, 0.8, 0.8]} />
-        <meshStandardMaterial color="#cbd5e1" transparent opacity={0.35} roughness={0.05} depthWrite={false} />
+        <meshStandardMaterial color="#263b4e" transparent opacity={0.35} roughness={0.05} depthWrite={false} />
       </mesh>
       <mesh position-y={0.83}>
         <boxGeometry args={[0.7, 0.02, 0.6]} />
@@ -460,7 +460,7 @@ function Whiteboard({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
       <RoundedBox args={[3.3, 1.7, 0.05]} radius={0.02} castShadow>
-        <meshStandardMaterial color="#cbd5e1" />
+        <meshStandardMaterial color="#263b4e" />
       </RoundedBox>
       <mesh position-z={0.03}>
         <planeGeometry args={[3.18, 1.58]} />
