@@ -13,6 +13,13 @@ Faire évoluer NexusTower vers un campus de supervision immersif, haut de gamme 
 - Matériaux 3D : façades bleu profond, ossature anthracite, espaces intérieurs sombres, bois noyer et métal brossé.
 - Typographie claire, hiérarchie compacte, panneaux translucides à contraste élevé.
 
+## Architecture des pages
+
+- **Tour** : expérience immersive 3D du campus, du Hall, des étages projets, de la Direction et du laboratoire.
+- **Dashboard** : page indépendante de supervision avec indicateurs, état de connexion, coût mensuel et liste des étages/projets ouvrant directement la scène correspondante.
+- Navigation persistante entre Tour et Dashboard, avec état actif explicite et prise en charge du paramètre `?page=dashboard`.
+- Les données du Dashboard proviennent exclusivement du même objet `Tower` alimenté par l'API ; aucun statut ni chiffre fictif n'est ajouté.
+
 ## Principes UX
 
 1. La scène 3D est la scène principale ; les panneaux HTML servent à lire et agir.
@@ -60,7 +67,9 @@ pnpm build
 ```
 
 Puis vérifier manuellement :
-- Vue tour : lisibilité de l'enseigne, niveaux, façades et ville.
+- Vue tour : lisibilité de l'enseigne, niveaux, façades et ville dans la palette nocturne Midnight Glass.
+- Navigation : bascule Tour / Dashboard, URL `?page=dashboard`, retour direct à un étage depuis une carte projet.
+- Dashboard : indicateurs, coûts, connexion, état serveur, liste des étages et affichage responsive.
 - Survol/clic d'étage : synchronisation et navigation inchangées.
 - Hall : salle serveur, accueil, salle de repos, vestiaire et plan des étages.
 - Étage projet : 6 postes, écrans d'agents, bulles d'activité, coût et actions Homebox.
