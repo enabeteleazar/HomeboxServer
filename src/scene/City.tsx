@@ -12,9 +12,9 @@ const PITCH = 6; // écart entre deux îlots : 0,4 m de joint seulement, les imm
 const LOT_POS = [4.3, 4.3 + PITCH, 4.3 + 2 * PITCH, 4.3 + 3 * PITCH].flatMap((v) => [-v, v]);
 const EXTENT = 4.3 + 3 * PITCH + LOT / 2 + 1; // bord de la ville
 
-const ASPHALT = '#9aa3ad';
-const GROUND = '#cfe3c6';
-const SIDEWALK = '#e7e9ec';
+const ASPHALT = '#17283a';
+const GROUND = '#102b2b';
+const SIDEWALK = '#263849';
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -60,7 +60,7 @@ const FACADES = [
   { wall: '#e5e7eb', win: '#5f8fb3' }, // gris
   { wall: '#fdf6ec', win: '#9ec5dd' }, // crème
 ];
-const GLASS_FACADES = ['#8fc1e3', '#7aa9cc', '#a6cfe0', '#94b8d9'];
+const GLASS_FACADES = ['#17445a', '#1b354d', '#155064', '#203e58'];
 const facadeCanvas = new Map<string, HTMLCanvasElement>();
 
 function facadeTexture(style: number, glass: boolean, bays: number, floors: number) {
@@ -110,7 +110,7 @@ function Building({ lot }: { lot: Lot }) {
     const side = (len: number) => new THREE.MeshStandardMaterial({ map: facadeTexture(lot.tint, glass, Math.max(2, Math.round(len / 0.9)), lot.floors), roughness: glass ? 0.2 : 0.7, metalness: glass ? 0.2 : 0 });
     const sx = side(lot.d);
     const sz = side(lot.w);
-    const roof = new THREE.MeshStandardMaterial({ color: lot.kind === 'campus' ? '#9fcf8f' : '#e2e8f0', roughness: 0.8 });
+    const roof = new THREE.MeshStandardMaterial({ color: lot.kind === 'campus' ? '#183c39' : '#17283a', roughness: 0.8 });
     return [sx, sx, roof, roof, sz, sz];
   }, [lot, glass]);
   useEffect(() => () => { new Set(mats).forEach((m) => { m.map?.dispose(); m.dispose(); }); }, [mats]);
