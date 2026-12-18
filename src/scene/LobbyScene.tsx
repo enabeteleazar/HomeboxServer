@@ -17,14 +17,14 @@ const ROOM_CAM: [number, number, number] = [14, 14, 14];
 const D = 11; // profondeur commune
 const SERVER_W = 8; // largeur de la salle serveur
 const SPLIT = -1; // x de la cloison vitrée
-const WHITE = '#f8fafc';
+const WHITE = '#1d3042';
 /** Salle serveur : deux rangées de baies dans la moitié du fond, allée froide entre les deux. */
 const RACK_ROWS = [-3.6, -1.1];
 const AISLE_Z = (RACK_ROWS[0] + RACK_ROWS[1]) / 2;
 /** Vestiaire : coin avant droit de l'accueil. */
 const LOCKER_W = 4.8;
 const LOCKER_Z0 = 0.4; // cloison du fond du vestiaire
-const OAK = '#d9b98f';
+const OAK = '#594431';
 
 interface Props {
   floor: Floor;
@@ -67,11 +67,11 @@ export function LobbyScene({ floor, floors, health, resting, absent, selectedId,
         minPolar={Math.PI / 5}
         maxPolar={Math.PI / 2.4}
       />
-      <hemisphereLight args={['#ffffff', '#d6cfc2', 1.45]} />
+      <hemisphereLight args={['#9bc7d9', '#091421', 0.78]} />
       <directionalLight
         position={[6, 12, 9]}
         intensity={1.7}
-        color="#fff8ec"
+        color="#9dc8d9"
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
@@ -145,11 +145,11 @@ function ServerRoom({ x0, x1, health, onOpenHealth, rackUrl }: { x0: number; x1:
       {/* Murs : fond (-z) et gauche (-x), gris technique */}
       <mesh position={[cx, WALL_H / 2, -D / 2]} receiveShadow>
         <boxGeometry args={[w, WALL_H, 0.12]} />
-        <meshStandardMaterial color="#e5e9ef" />
+        <meshStandardMaterial color="#1a2b3c" />
       </mesh>
       <mesh position={[x0, WALL_H / 2, -D / 4]} receiveShadow>
         <boxGeometry args={[0.12, WALL_H, D / 2]} />
-        <meshStandardMaterial color="#e5e9ef" />
+        <meshStandardMaterial color="#1a2b3c" />
       </mesh>
       {/* Chemin de câbles au plafond, au-dessus des baies */}
       {RACK_ROWS.map((z) => (
@@ -164,7 +164,7 @@ function ServerRoom({ x0, x1, health, onOpenHealth, rackUrl }: { x0: number; x1:
       <RackRows x0={x0} x1={x1} level={level} url={rackUrl} />
       {/* Climatiseur de salle, au bout de l'allée */}
       <RoundedBox args={[0.7, 1.9, 0.9]} radius={0.04} position={[x0 + 0.5, 0.95 + 0.06, AISLE_Z]} castShadow>
-        <meshStandardMaterial color="#f1f5f9" />
+        <meshStandardMaterial color="#203448" />
       </RoundedBox>
       <mesh position={[x0 + 0.86, 1.4, AISLE_Z]} rotation-y={Math.PI / 2}>
         <planeGeometry args={[0.5, 0.9]} />
@@ -379,7 +379,7 @@ function Partition({ x }: { x: number }) {
           {[z0, z1].map((z) => (
             <mesh key={z} position={[x, WALL_H / 2, z]}>
               <boxGeometry args={[0.08, WALL_H, 0.08]} />
-              <meshStandardMaterial color="#e2e8f0" />
+              <meshStandardMaterial color="#263b4e" />
             </mesh>
           ))}
         </group>
@@ -387,11 +387,11 @@ function Partition({ x }: { x: number }) {
       {/* Traverse haute et linteau de porte */}
       <mesh position={[x, WALL_H, 0]}>
         <boxGeometry args={[0.1, 0.08, D]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
       <mesh position={[x, 2.2, DOOR_Z]}>
         <boxGeometry args={[0.1, 0.08, DOOR_W]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
       {/* Lecteur de badge */}
       <mesh position={[x + 0.06, 1.2, DOOR_Z + DOOR_W / 2 + 0.2]}>
@@ -425,18 +425,18 @@ function InnerPartition({ x0, x1 }: { x0: number; x1: number }) {
           {[a, b].map((x) => (
             <mesh key={x} position={[x, WALL_H / 2, 0]}>
               <boxGeometry args={[0.08, WALL_H, 0.08]} />
-              <meshStandardMaterial color="#e2e8f0" />
+              <meshStandardMaterial color="#263b4e" />
             </mesh>
           ))}
         </group>
       ))}
       <mesh position={[(x0 + x1) / 2, WALL_H, 0]}>
         <boxGeometry args={[x1 - x0, 0.08, 0.1]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
       <mesh position={[doorX, 2.2, 0]}>
         <boxGeometry args={[DOOR_W, 0.08, 0.1]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
       {/* Lecteur de badge côté salle de repos */}
       <mesh position={[doorX + DOOR_W / 2 + 0.2, 1.2, 0.06]}>
@@ -525,10 +525,10 @@ function BreakRoom({ x0, x1, resting, selectedId, onSelect }: BreakRoomProps) {
       {seats.slice(0, 4).map(([x, z, rot], i) => (
         <group key={i} position={[x, 0, z]} rotation-y={rot}>
           <RoundedBox args={[0.45, 0.06, 0.45]} radius={0.02} position-y={0.47} castShadow>
-            <meshStandardMaterial color="#f1f5f9" />
+            <meshStandardMaterial color="#203448" />
           </RoundedBox>
           <RoundedBox args={[0.45, 0.45, 0.05]} radius={0.02} position={[0, 0.72, 0.2]} castShadow>
-            <meshStandardMaterial color="#f1f5f9" />
+            <meshStandardMaterial color="#203448" />
           </RoundedBox>
           {[[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]].map(([lx, lz], k) => (
             <mesh key={k} position={[lx, 0.22, lz]}>
@@ -635,7 +635,7 @@ function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
       {/* Sol carrelé gris-bleu */}
       <mesh rotation-x={-Math.PI / 2} position={[cx, 0.003, z0 + depth / 2]} receiveShadow>
         <planeGeometry args={[w, depth]} />
-        <meshStandardMaterial color="#dfe6ee" roughness={0.5} />
+        <meshStandardMaterial color="#17293a" roughness={0.5} />
       </mesh>
       {/* Cloisons vitrées : fond (le long de x) et côté accueil (le long de z), avec une porte */}
       <mesh position={[cx, WALL_H / 2, z0]}>
@@ -651,16 +651,16 @@ function LockerRoom({ x0, x1, absent, selectedId, onSelect }: LockerRoomProps) {
       {[[x0, z0], [x1, z0], [x0, DOOR_Z - DOOR_W / 2], [x0, DOOR_Z + DOOR_W / 2], [x0, D / 2]].map(([x, z], i) => (
         <mesh key={i} position={[x, WALL_H / 2, z]}>
           <boxGeometry args={[0.08, WALL_H, 0.08]} />
-          <meshStandardMaterial color="#e2e8f0" />
+          <meshStandardMaterial color="#263b4e" />
         </mesh>
       ))}
       <mesh position={[cx, WALL_H, z0]}>
         <boxGeometry args={[w, 0.08, 0.1]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
       <mesh position={[x0, WALL_H, z0 + depth / 2]}>
         <boxGeometry args={[0.1, 0.08, depth]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263b4e" />
       </mesh>
 
       {/* Casiers contre la cloison du fond : un par absent, avec sa couleur */}
@@ -871,7 +871,7 @@ function Reception({ x0, x1, workers, floors, seats, selectedId, onSelect, onOpe
       {/* Sol clair, chemin de bois vers l'entrée */}
       <mesh rotation-x={-Math.PI / 2} receiveShadow position={[cx, 0, 0]}>
         <planeGeometry args={[w, D]} />
-        <meshStandardMaterial color="#f1f2f4" roughness={0.35} />
+        <meshStandardMaterial color="#142333" roughness={0.35} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} receiveShadow position={[counterX, 0.004, counterZ + (D / 2 - counterZ) / 2 + 0.6]}>
         <planeGeometry args={[2.2, D / 2 - counterZ - 1.2]} />
@@ -1031,7 +1031,7 @@ function ElevatorDoors({ position }: { position: [number, number, number] }) {
         <group key={x} position={[x, 0, 0]}>
           <mesh position={[0, 1.1, 0.02]}>
             <boxGeometry args={[1.25, 2.2, 0.04]} />
-            <meshStandardMaterial color="#e2e8f0" />
+            <meshStandardMaterial color="#263b4e" />
           </mesh>
           {[-0.29, 0.29].map((dx) => (
             <mesh key={dx} position={[dx, 1.05, 0.045]}>
