@@ -10,9 +10,9 @@ import { makeCodeTexture, makeHillsTexture } from '../lib/textures';
 
 const DESK_DX = 3;
 const DESK_DZ = 3.2;
-/** Chaque étage compte toujours 6 bureaux (3 × 2) : 6 agents au plus. */
-const DESKS = 6;
-const COLS = 3;
+/** Chaque étage compte toujours 4 bureaux (2 × 2) : 4 agents au plus. */
+const DESKS = 4;
+const COLS = 2;
 const WALL_H = 2.8;
 /** Aile (autre projet de l'étage) : 2 × 2 bureaux derrière une cloison vitrée, à droite. */
 const WING_COLS = 2;

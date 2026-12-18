@@ -5,7 +5,7 @@ _Dossier, service et dépôt gardent leur nom technique : `NexusTower`, `nexus-t
 La tour de la société en 3D isométrique : **chaque étage est un projet** de `/srv/Projects`, et à chaque étage on voit **les agents Claude Code travailler à leur bureau**.
 
 - **Vue tour** : la tour est dessinée à sa taille réelle : un projet = un étage (le Hall au RDC, la Direction au sommet). Tour de verre fumé bleu pétrole, ossature anthracite, dalles sombres, éclairage cyan, bassin et campus nocturne. Une travée se teinte par agent présent, à la couleur de son état (cyan au travail, ambre attend ta réponse, violet en pause). L'enseigne « DEVSTREAM SOLUTIONS » en lettres pleines est fixée en haut de la façade avant. L'ascenseur vitré extérieur rejoint l'étage survolé. Autour du campus (pelouse carrée, bassin, totem), une ville compacte (48 îlots serrés autour du campus, quatre avenues : bureaux, tours de verre, campus bas, dômes, parcs), sans terrain vide, enseignes ni circulation. Pas d'ascenseur ni de panneau sur cette vue : la tour occupe tout l'écran.
-- **Vue étage** : la pièce est cadrée sous l'en-tête (nom, statut, boutons d'action), pour que les boutons ne la masquent pas.  un open space Midnight Glass (sol bleu nuit, postes anthracite et noyer, baie panoramique, écrans cyan et coin café) avec toujours 6 bureaux (3 × 2) : 6 agents au plus par étage, les plus actifs d'abord. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
+- **Vue étage** : la pièce est cadrée sous l'en-tête (nom, statut, boutons d'action), pour que les boutons ne la masquent pas. Un open space Midnight Glass (sol bleu nuit, postes anthracite et noyer, baie panoramique, écrans cyan et coin café) avec toujours 4 bureaux (2 × 2) : 4 agents au plus par étage, les plus actifs d'abord. L'écran de l'agent montre son état : code qui défile au travail, fond bleu en pause, noir s'il est absent.
 - **Fiche agent** : clic sur un agent → dernière demande, dernier message, branche, modèle, coût, et un champ **« Envoyer une demande »** : l'agent reprend sa session (il garde son contexte) au lieu de créer un nouvel agent. Indisponible s'il travaille déjà ou attend une réponse dans son terminal. Fonctionne aussi depuis la salle de repos et le vestiaire.
 - **Direction** (dernier étage, « DIR ») : un penthouse en verre fumé bronze au sommet de la tour. À l'intérieur, l'antichambre de l'assistant (bureau, fauteuils d'attente, « DIRECTION » en lettres dorées) et, derrière une cloison vitrée, le bureau du directeur : grand bureau en noyer, fauteuil en cuir, fauteuils visiteurs, bibliothèque, coin salon chesterfield, globe, baie panoramique, et un écran de pilotage (projets, agents au travail / en pause / au vestiaire, services en ligne, état du serveur). Directeur et assistant sont décoratifs ; l'étage n'est lié à aucun projet.
 - **Laboratoire Neron** (« LAB », sous la Direction) : un étage rattaché à `/srv/Neron` (hors de `/srv/Projects`), au design de laboratoire R&D : sol époxy et bandes de sécurité, noyau IA lumineux au centre, six paillasses pour les agents, bras robotisé, imprimante 3D, baie de calcul, tableau d'équations, et un grand écran listant les modules Neron (sous-dossiers, dernière modification) avec le coût du mois (clic → suivi des coûts). Façade en verre bleu pétrole avec une bande cyan. Les sessions lancées dans `/srv/Neron` ou ses modules y travaillent ; « + Nouvel agent » y lance un agent dans `/srv/Neron`. Configurable : `LAB_FLOORS={"Neron":"/srv/Neron"}`.
@@ -107,14 +107,14 @@ Limites : c'est une estimation au tarif API (avec un abonnement Claude, ce n'est
 | `PORT` | `8791` |
 | `HOST` | `127.0.0.1` |
 | `MAX_AGE_DAYS` | `30` (sessions plus anciennes masquées) |
-| `MAX_AGENTS_PER_FLOOR` | `6` (un étage = 6 bureaux, 6 au plus) |
+| `MAX_AGENTS_PER_FLOOR` | `4` (un étage = 4 bureaux, 4 au plus) |
 | `MAX_AGENTS_IN_LOBBY` | `12` |
 | `TOWER_NAME` | `Devstream Solutions` |
 | `LAB_FLOORS` | `{"Neron":"/srv/Neron"}` (étages laboratoire) |
 | `CLAUDE_BIN` | `~/.local/bin/claude` |
 | `AGENT_MAX_BUDGET_USD` | `2` |
 | `AGENT_MAX_MINUTES` | `30` |
-| `AGENT_MAX_PER_FLOOR` | `6` (6 au plus) |
+| `AGENT_MAX_PER_FLOOR` | `4` (4 au plus) |
 | `HOMEBOX_API` | `http://127.0.0.1:5199/api/v1` |
 | `HOMEBOX_ENV_FILE` | `/srv/.env` (pour lire `DASHBOARD_API_TOKEN`) |
 | `HOMEBOX_DASHBOARD_URL` | `http://<hôte de la page>:5199` (liens vers les fiches) |

@@ -15,7 +15,7 @@ if (apiPort !== '8791') console.log(`API de dev sur le port ${apiPort} (8791 occ
 
 const procs = [
   ['api', 'node', ['--watch', 'server/index.js']],
-  ['web', 'pnpm', ['exec', 'vite']],
+  ['web', 'pnpm', ['exec', 'vite', '--host', '0.0.0.0']],
 ].map(([name, cmd, args]) => {
   const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HOST: process.env.HOST, PORT: apiPort, API_PORT: apiPort } });
   const tag = name === 'api' ? '\x1b[36m[api]\x1b[0m' : '\x1b[35m[web]\x1b[0m';

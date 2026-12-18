@@ -62,8 +62,8 @@ export const config = {
   claudeDir: process.env.CLAUDE_PROJECTS_DIR ?? path.join(os.homedir(), '.claude', 'projects'),
   // Sessions plus anciennes que ça : on ne les affiche pas.
   maxAgeDays: Number(process.env.MAX_AGE_DAYS ?? 30),
-  // Un étage compte 6 bureaux : 6 agents affichés au plus (les plus actifs d'abord).
-  maxAgentsPerFloor: Math.min(6, Number(process.env.MAX_AGENTS_PER_FLOOR ?? 6)),
+  // Un étage compte 4 bureaux : 4 agents affichés au plus (les plus actifs d'abord).
+  maxAgentsPerFloor: Math.min(4, Number(process.env.MAX_AGENTS_PER_FLOOR ?? 4)),
   // Le Hall n'a pas de bureaux : il peut accueillir plus de monde.
   maxAgentsInLobby: Number(process.env.MAX_AGENTS_IN_LOBBY ?? 12),
 };
@@ -400,7 +400,7 @@ async function buildFloor({ id, name, dir, agents, isLobby = false, isLab = fals
   /** Autres dossiers qui partagent cet étage (ex. HomeboxServer avec NexusTower). */
   const sharedWith = [...new Set((FLOOR_EXTRA_DIRS[name] ?? []).map((d) => path.basename(d)))];
   agents.sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.lastActivity.localeCompare(a.lastActivity));
-  // Les ailes ont leurs propres bureaux : 6 pour l'étage, WING_DESKS par aile.
+  // Les ailes ont leurs propres bureaux : 4 pour l'étage, WING_DESKS par aile.
   const wingNames = new Set(wings.map((w) => w.name));
   const main = agents.filter((a) => !wingNames.has(a.wing));
   const shown = [

@@ -13,8 +13,8 @@ export const launcherConfig = {
   maxBudgetUsd: Number(process.env.AGENT_MAX_BUDGET_USD ?? 2),
   maxMinutes: Number(process.env.AGENT_MAX_MINUTES ?? 30),
   maxPromptChars: 4000,
-  /** Agents lancés depuis la tour qui peuvent travailler en même temps au même étage (un étage = 6 bureaux). */
-  maxPerFloor: Math.min(6, Number(process.env.AGENT_MAX_PER_FLOOR ?? 6)),
+  /** Agents lancés depuis la tour qui peuvent travailler en même temps au même étage (un étage = 4 bureaux). */
+  maxPerFloor: Math.min(4, Number(process.env.AGENT_MAX_PER_FLOOR ?? 4)),
   /** Lancements gardés par étage (en cours + derniers terminés). */
   historyPerFloor: 10,
 };
