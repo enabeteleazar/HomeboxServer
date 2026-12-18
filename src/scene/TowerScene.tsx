@@ -16,12 +16,12 @@ const MULLIONS = 8; // montants verticaux par façade
 const TOWER_CAM: [number, number, number] = [30, 24, 30];
 
 // Palette claire, façon campus tech
-const SLAB = '#f8fafc';
-const GLASS = '#bcd7ea';
-const GLASS_HOVER = '#60a5fa';
-const FRAME = '#e2e8f0';
-const LAWN = '#a3d9a5';
-const PLAZA = '#eef2f6';
+const SLAB = '#17283a';
+const GLASS = '#12384d';
+const GLASS_HOVER = '#22d3ee';
+const FRAME = '#30495d';
+const LAWN = '#183b3b';
+const PLAZA = '#101d2b';
 
 interface Props {
   tower: Tower;
@@ -81,11 +81,11 @@ export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
 function Lights({ height }: { height: number }) {
   return (
     <>
-      <hemisphereLight args={['#ffffff', '#cbd5e1', 1.4]} />
+      <hemisphereLight args={['#a8d7e8', '#08111d', 0.72]} />
       <directionalLight
         position={[16, height + 20, 8]}
         intensity={2.2}
-        color="#fffaf0"
+        color="#9bc9dc"
         castShadow
         shadow-mapSize={[4096, 4096]}
         shadow-bias={-0.0004}
@@ -96,7 +96,7 @@ function Lights({ height }: { height: number }) {
         shadow-camera-near={1}
         shadow-camera-far={120}
       />
-      <directionalLight position={[-12, 10, -6]} intensity={0.5} color="#dbeafe" />
+      <directionalLight position={[-12, 10, -6]} intensity={0.5} color="#16465d" />
     </>
   );
 }
