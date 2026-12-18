@@ -21,11 +21,11 @@ const WING_GAP = 1.6; // passage de part et d'autre de la cloison
 const ROOM_CAM: [number, number, number] = [14, 14, 14];
 
 // Palette claire, façon campus tech
-const WHITE = '#f8fafc';
-const OAK = '#d9b98f';
-const FLOOR = '#e8dcc8';
-const WALL = '#f1f5f9';
-const GREY = '#cbd5e1';
+const WHITE = '#26394b';
+const OAK = '#624b38';
+const FLOOR = '#101c2a';
+const WALL = '#182a3b';
+const GREY = '#50677b';
 
 interface Props {
   floor: Floor;
@@ -83,11 +83,11 @@ export function FloorScene({ floor, selectedId, onSelect, onOpenCost }: Props) {
         maxPolar={Math.PI / 2.4}
       />
       {/* Projet actif : lumières allumées ; en pause : pièce dans la pénombre, seul le jour de la baie éclaire */}
-      <hemisphereLight args={lit ? ['#ffffff', '#d6cfc2', 1.5] : ['#9fb3c8', '#3b4352', 0.45]} />
+      <hemisphereLight args={lit ? ['#8bc5dc', '#101a28', 0.82] : ['#58728a', '#080f18', 0.28]} />
       <directionalLight
         position={[6, 12, 9]}
-        intensity={lit ? 1.8 : 0.45}
-        color={lit ? '#fff8ec' : '#c7d6ea'}
+        intensity={lit ? 1.05 : 0.22}
+        color={lit ? '#9bcde0' : '#6b8296'}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0005}
@@ -144,7 +144,7 @@ function Room({ w, d, floor, onOpenCost }: { w: number; d: number; floor: Floor;
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.004} receiveShadow>
         <planeGeometry args={[w - 1.6, d - 1.8]} />
-        <meshStandardMaterial color="#e2e5ea" roughness={1} />
+        <meshStandardMaterial color="#1a2a3b" roughness={1} />
       </mesh>
 
       {/* Mur du fond (-z) : grande baie sur les collines */}
@@ -218,7 +218,7 @@ function WingPartition({ x, d, right, name, count }: { x: number; d: number; rig
       {/* Sol de l'aile : tapis bleuté, distinct de celui de l'étage */}
       <mesh rotation-x={-Math.PI / 2} position={[x + 0.4 + floorW / 2, 0.006, 0]} receiveShadow>
         <planeGeometry args={[floorW, d - 1.8]} />
-        <meshStandardMaterial color="#c9dcf2" roughness={1} />
+        <meshStandardMaterial color="#102b40" roughness={1} />
       </mesh>
       {/* Cloison : socle en chêne, vitre dépolie, montants blancs */}
       <mesh position={[x, 0.08, z0]} castShadow receiveShadow>
