@@ -12,9 +12,9 @@ const PITCH = 6; // écart entre deux îlots : 0,4 m de joint seulement, les imm
 const LOT_POS = [4.3, 4.3 + PITCH, 4.3 + 2 * PITCH, 4.3 + 3 * PITCH].flatMap((v) => [-v, v]);
 const EXTENT = 4.3 + 3 * PITCH + LOT / 2 + 1; // bord de la ville
 
-const ASPHALT = '#17283a';
-const GROUND = '#102b2b';
-const SIDEWALK = '#263849';
+const ASPHALT = '#0c1725';
+const GROUND = '#091d20';
+const SIDEWALK = '#1b2b3b';
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -55,10 +55,10 @@ function planLots(): Lot[] {
 /* ------------------------------------------------------------------ */
 
 const FACADES = [
-  { wall: '#f8fafc', win: '#7fb2d6' }, // bureaux blancs, vitres bleues
-  { wall: '#efe7dc', win: '#8fb8cf' }, // pierre claire
-  { wall: '#e5e7eb', win: '#5f8fb3' }, // gris
-  { wall: '#fdf6ec', win: '#9ec5dd' }, // crème
+  { wall: '#25384a', win: '#164b66' }, // bureaux blancs, vitres bleues
+  { wall: '#302f35', win: '#1c5269' }, // pierre claire
+  { wall: '#263443', win: '#17445c' }, // gris
+  { wall: '#34333a', win: '#20566b' }, // crème
 ];
 const GLASS_FACADES = ['#17445a', '#1b354d', '#155064', '#203e58'];
 const facadeCanvas = new Map<string, HTMLCanvasElement>();
@@ -171,7 +171,7 @@ function Park({ seed }: { seed: number }) {
           </mesh>
           <mesh position-y={1.05} castShadow>
             <sphereGeometry args={[0.5, 16, 12]} />
-            <meshStandardMaterial color={i % 2 ? '#5fae63' : '#73bf6f'} roughness={0.9} />
+            <meshStandardMaterial color={i % 2 ? '#1b5144' : '#24604d'} roughness={0.9} />
           </mesh>
         </group>
       ))}
