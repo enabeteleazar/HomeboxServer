@@ -137,3 +137,8 @@ Commandes utiles : `systemctl --user status nexus-tower`, `journalctl --user -u 
 ## Stack
 
 React 18 + Vite + TypeScript, Three.js via `@react-three/fiber` et `drei`, serveur Node sans dépendance. pnpm uniquement.
+
+
+## Design — Midnight Glass
+
+La branche `newDesign` introduit la direction artistique **Midnight Glass** : verre fumé bleu pétrole, fond bleu nuit, cyan électrique, matériaux architecturaux plus sombres et panneaux de supervision à contraste élevé. La tour, le Hall, les étages projets, la Direction et le laboratoire Neron conservent leurs rôles et leurs comportements. Le périmètre, les choix visuels et la procédure de validation sont documentés dans [`DESIGN-MIDNIGHT.md`](./DESIGN-MIDNIGHT.md).
