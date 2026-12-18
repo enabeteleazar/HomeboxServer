@@ -15,13 +15,13 @@ const D = 6;
 const MULLIONS = 8; // montants verticaux par façade
 const TOWER_CAM: [number, number, number] = [30, 24, 30];
 
-// Palette claire, façon campus tech
-const SLAB = '#17283a';
-const GLASS = '#12384d';
+// Palette Midnight Glass : verre fumé, métal anthracite et accents cyan
+const SLAB = '#172333';
+const GLASS = '#102b3d';
 const GLASS_HOVER = '#22d3ee';
-const FRAME = '#30495d';
-const LAWN = '#183b3b';
-const PLAZA = '#101d2b';
+const FRAME = '#263746';
+const LAWN = '#0b2528';
+const PLAZA = '#0a1421';
 
 interface Props {
   tower: Tower;
@@ -52,7 +52,7 @@ export function TowerScene({ tower, onEnterTower, hovered, onHover }: Props) {
         minPolar={Math.PI / 4}
         maxPolar={Math.PI / 2.6}
       />
-      <fog attach="fog" args={['#e3edf5', 70, 140]} />
+      <fog attach="fog" args={['#091522', 70, 140]} />
       <Lights height={height} />
       <City />
       <Campus />
@@ -114,7 +114,7 @@ function Campus() {
     <group>
       {/* Pelouse carrée du campus, bordée d'un trottoir */}
       <RoundedBox args={[CAMPUS_HALF * 2 + 0.6, 0.06, CAMPUS_HALF * 2 + 0.6]} radius={0.03} position-y={0.02} receiveShadow>
-        <meshStandardMaterial color="#e7e9ec" />
+        <meshStandardMaterial color="#182638" />
       </RoundedBox>
       <RoundedBox args={[CAMPUS_HALF * 2 - 0.4, 0.07, CAMPUS_HALF * 2 - 0.4]} radius={0.03} position-y={0.03} receiveShadow>
         <meshStandardMaterial color={LAWN} />
@@ -125,12 +125,12 @@ function Campus() {
       </RoundedBox>
       {/* Bassin devant l'entrée */}
       <RoundedBox args={[5, 0.06, 1.6]} radius={0.03} position={[0, 0.1, D / 2 + 1.5]} receiveShadow>
-        <meshStandardMaterial color="#7cc3e6" metalness={0.2} roughness={0.05} />
+        <meshStandardMaterial color="#17445a" emissive="#0b2738" emissiveIntensity={0.25} metalness={0.45} roughness={0.12} />
       </RoundedBox>
       {/* Allée vers le rond-point */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.095, (D / 2 + 2.5 + CAMPUS_HALF) / 2]} receiveShadow>
         <planeGeometry args={[1.4, CAMPUS_HALF - D / 2 - 2.5]} />
-        <meshStandardMaterial color="#e2e8f0" />
+        <meshStandardMaterial color="#263849" />
       </mesh>
       {trees.map(([x, z], i) => <Tree key={i} position={[x, 0.02, z]} scale={0.75 + (i % 3) * 0.12} />)}
     </group>
@@ -142,11 +142,11 @@ function Tree({ position, scale }: { position: [number, number, number]; scale: 
     <group position={position} scale={scale}>
       <mesh position-y={0.55} castShadow>
         <cylinderGeometry args={[0.05, 0.07, 1.1, 8]} />
-        <meshStandardMaterial color="#8b7765" />
+        <meshStandardMaterial color="#263746" />
       </mesh>
       <mesh position-y={1.45} castShadow>
         <sphereGeometry args={[0.6, 24, 16]} />
-        <meshStandardMaterial color="#6fbf73" roughness={0.9} />
+        <meshStandardMaterial color="#17443b" emissive="#09251f" emissiveIntensity={0.12} roughness={0.9} />
       </mesh>
     </group>
   );
@@ -209,7 +209,7 @@ function FloorBlock({ floor, index, hovered, onHover, onEnter }: FloorProps) {
           // Laboratoire R&D : verre bleu pétrole, plus sombre que les étages de bureaux
           <meshStandardMaterial color={hovered ? GLASS_HOVER : '#1f4e5f'} metalness={0.3} roughness={0.1} emissive={hovered ? '#1d4ed8' : '#0e7490'} emissiveIntensity={hovered ? 0.25 : 0.35} />
         ) : (
-          <meshStandardMaterial color={hovered ? GLASS_HOVER : lobby ? '#d3e5f1' : lit ? GLASS : '#5d6b7a'} metalness={0.15} roughness={0.12} emissive={hovered ? '#1d4ed8' : lit ? '#ffe7b0' : '#000000'} emissiveIntensity={hovered ? 0.25 : lit ? 0.22 : 0} />
+          <meshStandardMaterial color={hovered ? GLASS_HOVER : lobby ? '#173449' : lit ? GLASS : '#263746'} metalness={0.15} roughness={0.12} emissive={hovered ? '#1d4ed8' : lit ? '#ffe7b0' : '#000000'} emissiveIntensity={hovered ? 0.25 : lit ? 0.22 : 0} />
         )}
       </mesh>
       {/* Travées occupées : un voile coloré derrière le verre */}
@@ -248,7 +248,7 @@ function Penthouse({ y, onEnter }: { y: number; onEnter: () => void }) {
       </mesh>
       <mesh position-y={0.105}>
         <boxGeometry args={[W + 0.32, 0.02, D + 0.32]} />
-        <meshStandardMaterial color="#c9a24a" metalness={0.8} roughness={0.25} />
+        <meshStandardMaterial color="#b88b45" metalness={0.8} roughness={0.25} />
       </mesh>
       <mesh position-y={0.05 + glassH / 2} castShadow>
         <boxGeometry args={[W - 0.5, glassH, D - 0.5]} />
@@ -397,14 +397,14 @@ function GlassElevator({ height, target }: { height: number; target: number | nu
 /** Totem au nom de la société, devant l'entrée. */
 function Signage({ name }: { name: string }) {
   const tex = useMemo(
-    () => makeLabelTexture(name, { bg: '#ffffff', fg: '#0f172a', width: 1024, height: 256, font: '600 120px system-ui, -apple-system, sans-serif' }),
+    () => makeLabelTexture(name, { bg: '#102238', fg: '#c8f7ff', width: 1024, height: 256, font: '600 120px system-ui, -apple-system, sans-serif' }),
     [name],
   );
   return (
     <group position={[-3.6, 0.09, D / 2 + 2.6]}>
       <mesh position-y={0.45} castShadow>
         <boxGeometry args={[2.2, 0.8, 0.16]} />
-        <meshStandardMaterial color="#ffffff" roughness={0.5} />
+        <meshStandardMaterial color="#15283b" roughness={0.5} />
       </mesh>
       <mesh position={[0, 0.45, 0.091]}>
         <planeGeometry args={[2.05, 0.52]} />
@@ -425,13 +425,13 @@ function FacadeSign({ top }: { top: number }) {
       <Center position={[0, top - 0.95, 0]}>
         <Text3D font={fontBold as never} size={0.62} height={0.08} letterSpacing={0.06} curveSegments={3}>
           DEVSTREAM
-          <meshStandardMaterial color="#1e3a8a" metalness={0.3} roughness={0.3} />
+          <meshStandardMaterial color="#67e8f9" emissive="#0891b2" emissiveIntensity={0.45} metalness={0.3} roughness={0.3} />
         </Text3D>
       </Center>
       <Center position={[0, top - 1.75, 0]}>
         <Text3D font={fontBold as never} size={0.42} height={0.06} letterSpacing={0.14} curveSegments={3}>
           SOLUTIONS
-          <meshStandardMaterial color="#2563eb" metalness={0.3} roughness={0.3} />
+          <meshStandardMaterial color="#22d3ee" emissive="#0891b2" emissiveIntensity={0.4} metalness={0.3} roughness={0.3} />
         </Text3D>
       </Center>
     </group>
