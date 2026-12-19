@@ -60,6 +60,22 @@ class SessionCreate(BaseModel):
     runtime: str = Field(default="claude-code", max_length=80)
     pid: int | None = Field(default=None, gt=0)
 
+
+class RuntimeSessionSync(BaseModel):
+    agent_slug: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{1,63}$")
+    agent_name: str = Field(min_length=1, max_length=100)
+    agent_role: str = Field(min_length=1, max_length=100)
+    description: str = Field(default="", max_length=2000)
+    capabilities: list[str] = Field(default_factory=list, max_length=50)
+    runtime: Literal["claude-code", "neronos-local"] 
+    runtime_session_id: str = Field(min_length=1, max_length=200)
+    status: Literal["starting", "running", "waiting", "completed", "failed", "stopped"]
+    project_name: str | None = Field(default=None, max_length=120)
+    cwd: str | None = Field(default=None, max_length=1000)
+    branch: str | None = Field(default=None, max_length=200)
+    pid: int | None = Field(default=None, gt=0)
+    cost_usd: float | None = Field(default=None, ge=0)
+
 def _project_exists(name: str) -> bool:
     try:
         return any(p.get("name") == name for p in services.list_projects())
@@ -69,6 +85,22 @@ def _project_exists(name: str) -> bool:
 def _known_project(name: str | None) -> None:
     if name and not _project_exists(name):
         raise HTTPException(404, detail=f"Projet absent du registre HomeboxServer : {name}")
+
+
+@router.post("/runtime/sessions/sync")
+def sync_runtime_session(payload: RuntimeSessionSync):
+    """Point d'entrée idempotent des adaptateurs runtime internes."""
+    _known_project(payload.project_name)
+    try:
+        return registry.sync_runtime_session(
+            slug=payload.agent_slug, name=payload.agent_name, role=payload.agent_role,
+            description=payload.description, capabilities=payload.capabilities,
+            runtime=payload.runtime, runtime_session_id=payload.runtime_session_id,
+            status=payload.status, project_name=payload.project_name, cwd=payload.cwd,
+            branch=payload.branch, pid=payload.pid, cost_usd=payload.cost_usd,
+        )
+    except ValueError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
 
 @router.get("/agents")
 def list_agents():
