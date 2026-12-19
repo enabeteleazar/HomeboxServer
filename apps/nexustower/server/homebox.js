@@ -65,6 +65,95 @@ export async function loadHomebox() {
   return value;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Registre central des agents, missions et sessions                  */
+/* ------------------------------------------------------------------ */
+
+let agentRegistryCache = { at: 0, value: null };
+
+/** Lecture centralisée du registre HomeboxServer, sans exposer le jeton au navigateur. */
+export async function loadAgentRegistry({ force = false } = {}) {
+  if (!force && Date.now() - agentRegistryCache.at < 5000 && agentRegistryCache.value) {
+    return agentRegistryCache.value;
+  }
+  try {
+    const token = await readToken();
+    const headers = { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower' };
+    const paths = ['/agents', '/assignments', '/tasks', '/sessions', '/events?limit=100'];
+    const responses = await Promise.all(paths.map((endpoint) => fetch(
+      `${homeboxConfig.api}${endpoint}`,
+      { headers, signal: AbortSignal.timeout(5000) },
+    )));
+    const failed = responses.find((response) => !response.ok);
+    if (failed) throw new Error(`Registre Agents : HTTP ${failed.status}`);
+    const [agents, assignments, tasks, sessions, events] = await Promise.all(responses.map((response) => response.json()));
+    const value = {
+      connected: true, error: null, agents, assignments, tasks, sessions, events,
+      generatedAt: new Date().toISOString(),
+    };
+    agentRegistryCache = { at: Date.now(), value };
+    return value;
+  } catch (err) {
+    const value = {
+      connected: false, error: String(err.message ?? err),
+      agents: [], assignments: [], tasks: [], sessions: [], events: [],
+      generatedAt: new Date().toISOString(),
+    };
+    agentRegistryCache = { at: Date.now(), value };
+    return value;
+  }
+}
+
+/* Synchronisation runtime : évite de réécrire le même état à chaque rafraîchissement de la Tour. */
+const runtimeSyncCache = new Map();
+const RUNTIME_SYNC_TTL_MS = 15_000;
+
+/** Publie une session Claude Code dans le registre central. Le jeton reste côté serveur. */
+export async function syncClaudeRuntimeSession(agent, projectName = null) {
+  const id = agent?.id;
+  if (!id) return { ok: false, skipped: true };
+  const now = Date.now();
+  if (now - (runtimeSyncCache.get(id) ?? 0) < RUNTIME_SYNC_TTL_MS) return { ok: true, cached: true };
+  runtimeSyncCache.set(id, now); // limite aussi les tentatives répétées si le dashboard est indisponible
+  try {
+    const token = await readToken();
+    const status = agent.status === 'working' ? 'running'
+      : agent.status === 'waiting' ? 'waiting'
+        : agent.status === 'idle' ? 'completed' : 'stopped';
+    const payload = {
+      agent_slug: `claude-${id}`,
+      agent_name: agent.title || agent.name || `Claude ${id.slice(0, 8)}`,
+      agent_role: 'Agent Claude Code',
+      description: 'Session Claude Code découverte automatiquement par NexusTower.',
+      capabilities: ['code', 'terminal', 'project-work'],
+      runtime: 'claude-code',
+      runtime_session_id: id,
+      status,
+      project_name: projectName,
+      cwd: agent.cwds?.[0] ?? null,
+      branch: agent.branch ?? null,
+      cost_usd: typeof agent.costUSD === 'number' && Number.isFinite(agent.costUSD) ? agent.costUSD : null,
+    };
+    const res = await fetch(`${homeboxConfig.api}/runtime/sessions/sync`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower', 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    invalidateAgentRegistry();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: String(err.message ?? err) };
+  }
+}
+
+/** Force le prochain rafraîchissement du registre central. */
+export function invalidateAgentRegistry() {
+  agentRegistryCache.at = 0;
+}
+
 /** Ne garde des voyants que ce que le Hall affiche. */
 export function toHealth(o) {
   return {
