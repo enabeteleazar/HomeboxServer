@@ -1452,3 +1452,13 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
     margin-top: auto;
   }
 }
+
+/* Desktop: <details> is only a mobile dropdown; expose its content permanently. */
+@media (min-width: 861px) {
+  .sidebar .mobile-menu { display: contents; }
+  .sidebar .mobile-menu > .mobile-menu-toggle { display: none !important; }
+  .sidebar .mobile-menu:not([open]) > .nav,
+  .sidebar .mobile-menu:not([open]) > .sidebar-foot {
+    display: flex !important;
+  }
+}
