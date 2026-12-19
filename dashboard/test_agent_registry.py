@@ -66,6 +66,27 @@ class AgentRegistryTests(unittest.TestCase):
             status="waiting", project_name="HomeboxServer", cwd="/srv/Projects/HomeboxServer",
             branch="feature/integration",
         )
+        events_after_transition = len(agent_registry.recent_events())
+        repeated = agent_registry.sync_runtime_session(
+            slug="claude-donald", name="Donald", role="Développeur",
+            runtime="claude-code", runtime_session_id="session-abc",
+            status="waiting", project_name="HomeboxServer", cwd="/srv/Projects/HomeboxServer",
+            branch="feature/integration",
+        )
+        events_after_repeat = len(agent_registry.recent_events())
+        completed = agent_registry.sync_runtime_session(
+            slug="claude-donald", name="Donald", role="Développeur",
+            runtime="claude-code", runtime_session_id="session-abc",
+            status="completed", project_name="HomeboxServer", cwd="/srv/Projects/HomeboxServer",
+            branch="feature/integration",
+        )
+        finished_at = completed["session"]["finished_at"]
+        repeated_completed = agent_registry.sync_runtime_session(
+            slug="claude-donald", name="Donald", role="Développeur",
+            runtime="claude-code", runtime_session_id="session-abc",
+            status="completed", project_name="HomeboxServer", cwd="/srv/Projects/HomeboxServer",
+            branch="feature/integration",
+        )
         local = agent_registry.sync_runtime_session(
             slug="neron", name="Neron", role="Agent principal",
             runtime="neronos-local", runtime_session_id="neron-main",
@@ -73,6 +94,9 @@ class AgentRegistryTests(unittest.TestCase):
         )
         self.assertEqual(first["session"]["id"], again["session"]["id"])
         self.assertEqual(again["session"]["status"], "waiting")
+        self.assertEqual(repeated["session"]["id"], again["session"]["id"])
+        self.assertEqual(events_after_repeat, events_after_transition)
+        self.assertEqual(repeated_completed["session"]["finished_at"], finished_at)
         self.assertNotEqual(first["agent"]["id"], local["agent"]["id"])
         self.assertEqual(len(agent_registry.list_sessions()), 2)
 
