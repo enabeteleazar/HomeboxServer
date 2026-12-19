@@ -54,11 +54,11 @@
       <details class="nav-section nav-category" {% if nav in ['agents','assignments','tasks','sessions','tower'] %}open{% endif %}>
         <summary class="nav-category-title">{{ ui.icon("layers") }}<span>NexusTower</span>{{ ui.icon("chevron") }}</summary>
         <div class="nav-category-items">
-          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("grid") }}<span class="nav-label">Agents · interface à intégrer</span></span>
-          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("layers") }}<span class="nav-label">Affectations Agents ↔ Projets</span></span>
-          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("pulse") }}<span class="nav-label">Missions</span></span>
-          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("chart") }}<span class="nav-label">Sessions</span></span>
-          <span class="nav-item nav-item-disabled" aria-disabled="true" title="Tour disponible dans le service NexusTower séparé ; intégration à réaliser">{{ ui.icon("layers") }}<span class="nav-label">Tour · Campus 3D</span></span>
+          <a class="nav-item {{ 'is-active' if nav == 'agents' }}" href="/agents">{{ ui.icon("grid") }}<span class="nav-label">Agents</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'assignments' }}" href="/assignments">{{ ui.icon("layers") }}<span class="nav-label">Affectations Agents ↔ Projets</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'tasks' }}" href="/tasks">{{ ui.icon("pulse") }}<span class="nav-label">Missions</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'sessions' }}" href="/sessions">{{ ui.icon("chart") }}<span class="nav-label">Sessions</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'tower' }}" href="/tower">{{ ui.icon("layers") }}<span class="nav-label">Tour · Campus 3D</span></a>
         </div>
       </details>
 
@@ -78,7 +78,7 @@
 
       <section class="nav-section">
         <p class="nav-section-title">SUPERVISION</p>
-        <span class="nav-item nav-item-disabled" aria-disabled="true" title="Journal global à intégrer">{{ ui.icon("chart") }}<span class="nav-label">Journal central · à intégrer</span></span>
+        <a class="nav-item {{ 'is-active' if nav == 'journal' }}" href="/journal">{{ ui.icon("chart") }}<span class="nav-label">Journal central</span></a>
       </section>
     </nav>
     <div class="sidebar-foot">
