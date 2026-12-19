@@ -27,6 +27,8 @@ import monitor  # noqa: E402
 import services  # noqa: E402
 import webauth  # noqa: E402
 from api import API_VERSION, router as public_router, secured as secured_router  # noqa: E402
+from agents_api import router as agents_router  # noqa: E402
+import agent_registry  # noqa: E402
 from jarvis_page import router as jarvis_router  # noqa: E402
 from auth import ENV_KEY, is_configured  # noqa: E402
 from srvctl import journal  # noqa: E402
@@ -38,6 +40,7 @@ BASE_DIR = Path(__file__).resolve().parent
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     journal.init_db()
+    agent_registry.init_db()
     if not metrics.start_collector():
         print("[dashboard] un autre processus collecte déjà les mesures : historique non collecté ici.")
     stale = journal.recover_stale()
@@ -74,6 +77,7 @@ templates.env.globals["asset_v"] = _asset_version()
 
 app.include_router(public_router)
 app.include_router(secured_router)
+app.include_router(agents_router)
 app.include_router(jarvis_router)
 
 
