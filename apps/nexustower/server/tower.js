@@ -533,8 +533,11 @@ export async function buildTower() {
   // Synchronise les sessions découvertes (y compris celles lancées hors de NexusTower).
   // Les laboratoires comme /srv/Neron ne sont pas des projets Homebox : project_name reste null.
   const syncJobs = [];
+  const hbForSync = await loadHomebox();
   for (const [floor, agents] of placed) {
-    const projectName = projects.includes(floor) ? floor : null;
+    // L'API centrale n'accepte que les projets réellement présents dans son registre.
+    const projectPath = projects.includes(floor) ? path.join(root, floor) : null;
+    const projectName = projectPath && hbForSync.connected && hbForSync.byPath.has(projectPath) ? floor : null;
     for (const agent of agents) syncJobs.push(syncClaudeRuntimeSession(agent, projectName));
   }
   const syncResults = await Promise.all(syncJobs);
