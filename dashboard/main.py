@@ -27,6 +27,7 @@ import monitor  # noqa: E402
 import services  # noqa: E402
 import webauth  # noqa: E402
 from api import API_VERSION, router as public_router, secured as secured_router  # noqa: E402
+from jarvis_page import router as jarvis_router  # noqa: E402
 from auth import ENV_KEY, is_configured  # noqa: E402
 from srvctl import journal  # noqa: E402
 from srvctl.srvctl import load_registry  # noqa: E402
@@ -73,6 +74,7 @@ templates.env.globals["asset_v"] = _asset_version()
 
 app.include_router(public_router)
 app.include_router(secured_router)
+app.include_router(jarvis_router)
 
 
 # --- authentification de l'interface web ----------------------------------
