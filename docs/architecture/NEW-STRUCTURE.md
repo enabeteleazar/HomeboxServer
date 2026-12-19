@@ -1,45 +1,60 @@
 # Architecture unifiée HomeboxServer
 
-HomeboxServer devient le dépôt central. NexusTower y sera intégré sous `apps/nexustower/`, en conservant la Tour 3D et le Dashboard.
+La branche `newStructure` est la branche de référence. HomeboxServer est le
+dépôt central ; NexusTower est intégré sous `apps/nexustower/` avec son
+historique Git conservé.
 
-## Cible
+## Organisation
 
 - `infra/` : infrastructure, sauvegardes, sécurité et services système.
-- `dashboard/` : API centrale, registre des projets, historique et supervision serveur.
+- `dashboard/` : API centrale FastAPI, authentification, registre de projets,
+  actions autorisées, journal, métriques et registre Agents/Projets.
 - `apps/nexustower/` : Tour 3D, Dashboard visuel, interface des agents et PWA.
 - `docs/` : architecture, exploitation et procédures.
-- `packages/` : contrats et bibliothèques partagés, seulement si une extraction est justifiée.
 
 ## Principes
 
-1. Le registre HomeboxServer reste la source de vérité.
-2. La Tour 3D est préservée ; aucune simplification fonctionnelle n'est prévue.
-3. Les actions système restent côté serveur et passent par les listes blanches HomeboxServer.
+1. Le registre HomeboxServer reste la source de vérité des projets.
+2. La Tour 3D et la vue Dashboard restent deux vues distinctes et navigables.
+3. Les actions système restent côté serveur et passent par les listes blanches.
 4. Aucun secret dans le navigateur, les variables `VITE_*`, les assets ou les logs.
-5. Les données opérationnelles (`.env`, registres locaux, bases, journaux et sauvegardes) restent hors Git.
-6. Les dépôts et branches sources restent intacts jusqu'à validation complète.
+5. Les données opérationnelles restent hors Git.
+6. Les dépôts sources et les services actuels sont conservés jusqu'à validation.
+7. Une session d'agent représente une exécution réelle, jamais un statut simulé.
 
-## Import avec historique Git
+## Socle Agents / Projets
 
-Depuis un clone local de HomeboxServer, sur `newStructure` :
+Le modèle plusieurs-à-plusieurs entre profils agents et projets est implémenté
+dans `dashboard/agent_registry.py`. Il comprend les affectations, missions,
+sessions et événements persistants dans `.data/dashboard.db`. Les routes
+sécurisées sont exposées sous `/api/v1`.
+
+Voir [AGENTS-PROJECTS-SESSIONS.md](./AGENTS-PROJECTS-SESSIONS.md) pour le modèle,
+les états, les routes et les étapes de raccordement du runtime.
+
+## Migration applicative
+
+L'intégration de code NexusTower au dépôt est réalisée ; l'unification complète
+des runtimes ne l'est pas encore. Le frontend React/Three.js et le serveur Node
+continuent de fonctionner pendant la migration. Les étapes suivantes sont :
+
+1. Raccorder le launcher et le parsing des sessions au registre central.
+2. Afficher affectations et missions dans les fiches projet et agent.
+3. Migrer les données et appels redondants vers les API HomeboxServer.
+4. Unifier progressivement l'authentification et l'interface.
+5. Tester les fonctions et la procédure de retour arrière avant toute bascule.
+
+## Validation
+
+Sur Homebox, après récupération de la branche :
 
 ```bash
-git remote add nexustower git@github.com:enabeteleazar/NexusTower.git
-git fetch nexustower develop
-git subtree add --prefix=apps/nexustower nexustower/develop
+cd /srv/Projects/HomeboxServer
+git pull --ff-only origin newStructure
+cd dashboard
+../dashboard/.venv/bin/python -m unittest -v test_agent_registry
+python3 -m py_compile agent_registry.py agents_api.py main.py
 ```
 
-Cette importation conserve l'historique de NexusTower. Ne pas utiliser `--squash` si l'objectif est de garder les commits individuels.
-
-## Étapes
-
-1. Préparer le socle (cette branche).
-2. Importer NexusTower dans `apps/nexustower` avec `git subtree`.
-3. Unifier les commandes de développement, test, typecheck et build sans mélanger les runtimes Python et Node.
-4. Raccorder l'application aux services internes HomeboxServer et réduire les appels serveur-à-serveur redondants.
-5. Tester API, Tour, Dashboard, agents, logs, actions, PWA, authentification et mode dégradé.
-6. Préparer le déploiement après validation ; archiver le dépôt source seulement ensuite.
-
-## État
-
-Cette branche établit le cadrage et la destination. L'import effectif du code et l'unification des runtimes nécessitent une opération Git multi-dépôts depuis un clone local ; ils ne sont pas encore réalisés.
+Puis vérifier les routes avec un jeton API et les pages existantes. Aucun
+service de production ne doit être remplacé avant cette validation.
