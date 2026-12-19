@@ -5,6 +5,7 @@ L'API JSON pour Neron vit dans api.py, la logique commune dans services.py.
 """
 from __future__ import annotations
 
+import os
 import sys
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -793,13 +794,29 @@ def sessions_page(request: Request):
                   sessions=agent_registry.list_sessions(), agents=agent_registry.list_agents())
 
 
+def _nexus_tower_url() -> str | None:
+    value = os.getenv("NEXUS_TOWER_URL", "").strip()
+    if not value:
+        try:
+            for line in Path("/srv/.env").read_text(encoding="utf-8").splitlines():
+                if line.startswith("NEXUS_TOWER_URL="):
+                    value = line.split("=", 1)[1].strip().strip("\"'")
+                    break
+        except OSError:
+            pass
+    if value.startswith(("https://", "http://")):
+        return value.rstrip("/")
+    return None
+
+
 @app.get("/tower", response_class=HTMLResponse, include_in_schema=False)
 def tower_page(request: Request):
     agents = agent_registry.list_agents()
     sessions = agent_registry.list_sessions()
     active = [s for s in sessions if s.get("status") in {"starting", "running", "waiting"}]
     return render(request, "tower.html", nav="tower", agents=agents, sessions=active,
-                  assignments=agent_registry.list_assignments(), tasks=agent_registry.list_tasks())
+                  assignments=agent_registry.list_assignments(), tasks=agent_registry.list_tasks(),
+                  tower_url=_nexus_tower_url())
 
 
 @app.get("/journal", response_class=HTMLResponse, include_in_schema=False)
