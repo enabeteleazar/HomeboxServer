@@ -793,17 +793,6 @@ def sessions_page(request: Request):
                   sessions=agent_registry.list_sessions(), agents=agent_registry.list_agents())
 
 
-@app.post("/sessions/{session_id}/status", include_in_schema=False)
-def sessions_status(session_id: str, status: str = Form(...)):
-    if status not in {"running", "waiting", "completed", "failed", "stopped"}:
-        return back("/sessions", "Statut de session invalide.", "error")
-    try:
-        item = agent_registry.update_session(session_id, status)
-    except Exception as exc:
-        return back("/sessions", f"Mise à jour impossible : {str(exc)[:160]}", "error")
-    return back("/sessions", "Session mise à jour" if item else "Session inconnue", "ok" if item else "error")
-
-
 @app.get("/tower", response_class=HTMLResponse, include_in_schema=False)
 def tower_page(request: Request):
     agents = agent_registry.list_agents()
