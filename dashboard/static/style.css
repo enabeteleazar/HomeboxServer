@@ -1378,3 +1378,50 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
   .mobile-menu .nav-section-title { display:block; }
   .mobile-menu[open] { max-height: min(80vh,620px); overflow-y:auto; }
 }
+
+
+/* Pare-feu : mise en page mobile sans débordement horizontal. */
+@media (max-width: 860px) {
+  .page-actions:has(.fw-preview) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+  .page-actions:has(.fw-preview) .fw-preview,
+  .page-actions:has(.fw-preview) .fw-apply,
+  .page-actions:has(.fw-preview) .fw-apply .btn {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+  .page-actions:has(.fw-preview) .fw-preview,
+  .page-actions:has(.fw-preview) .fw-apply .btn {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.35;
+  }
+  .fw-exposure-head {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    min-width: 0;
+  }
+  .fw-exposure-head > div { min-width: 0; width: 100%; }
+  .fw-exposure-head h2,
+  .fw-exposure-head .card-sub { overflow-wrap: anywhere; }
+  .fw-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 7px 10px;
+    width: 100%;
+    min-width: 0;
+  }
+  .fw-legend .legend-item { max-width: 100%; }
+  .fw-exposure-head + .table-wrap { min-width: 0; }
+}
