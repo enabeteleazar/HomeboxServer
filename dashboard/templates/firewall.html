@@ -12,8 +12,8 @@
 
 {% block page_actions %}
 {% if fw.available %}
-<a class="btn" href="/firewall?preview=1#policy">{{ ui.icon("refresh") }}Prévisualiser la politique HOMEBOX</a>
-<form method="post" action="/firewall/policy"
+<a class="btn fw-preview" href="/firewall?preview=1#policy">{{ ui.icon("refresh") }}Prévisualiser la politique HOMEBOX</a>
+<form class="fw-apply" method="post" action="/firewall/policy"
       data-confirm="Réappliquer la politique HOMEBOX ? (SSH limité, 80/443, réseau local et Tailscale de confiance, le reste bloqué)">
   <button class="btn btn-primary" type="submit">{{ ui.icon("shield") }}Appliquer la politique HOMEBOX</button>
 </form>
@@ -98,11 +98,11 @@ sudo systemctl daemon-reload && sudo systemctl restart srv-dashboard</pre>
 {% endif %}
 
 <section class="card">
-  <header class="card-head"><div>
+  <header class="card-head fw-exposure-head"><div>
     <h2>Exposition des ports</h2>
     <p class="card-sub">Chaque service qui écoute, et qui peut l'atteindre compte tenu des règles (et de Docker, qui contourne UFW).</p>
   </div>
-  <div class="legend">
+  <div class="legend fw-legend">
     {% for key in ["internet", "trusted", "local", "blocked"] %}<span class="legend-item">{{ exposure_pill(key, exposure_labels[key]) }}</span>{% endfor %}
   </div></header>
   <div class="table-wrap">
