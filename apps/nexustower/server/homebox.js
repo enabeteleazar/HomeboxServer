@@ -65,6 +65,51 @@ export async function loadHomebox() {
   return value;
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Registre central des agents, missions et sessions                  */
+/* ------------------------------------------------------------------ */
+
+let agentRegistryCache = { at: 0, value: null };
+
+/** Lecture centralisée du registre HomeboxServer, sans exposer le jeton au navigateur. */
+export async function loadAgentRegistry({ force = false } = {}) {
+  if (!force && Date.now() - agentRegistryCache.at < 5000 && agentRegistryCache.value) {
+    return agentRegistryCache.value;
+  }
+  try {
+    const token = await readToken();
+    const headers = { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower' };
+    const paths = ['/agents', '/assignments', '/tasks', '/sessions', '/events?limit=100'];
+    const responses = await Promise.all(paths.map((endpoint) => fetch(
+      `${homeboxConfig.api}${endpoint}`,
+      { headers, signal: AbortSignal.timeout(5000) },
+    )));
+    const failed = responses.find((response) => !response.ok);
+    if (failed) throw new Error(`Registre Agents : HTTP ${failed.status}`);
+    const [agents, assignments, tasks, sessions, events] = await Promise.all(responses.map((response) => response.json()));
+    const value = {
+      connected: true, error: null, agents, assignments, tasks, sessions, events,
+      generatedAt: new Date().toISOString(),
+    };
+    agentRegistryCache = { at: Date.now(), value };
+    return value;
+  } catch (err) {
+    const value = {
+      connected: false, error: String(err.message ?? err),
+      agents: [], assignments: [], tasks: [], sessions: [], events: [],
+      generatedAt: new Date().toISOString(),
+    };
+    agentRegistryCache = { at: Date.now(), value };
+    return value;
+  }
+}
+
+/** Force le prochain rafraîchissement du registre central. */
+export function invalidateAgentRegistry() {
+  agentRegistryCache.at = 0;
+}
+
 /** Ne garde des voyants que ce que le Hall affiche. */
 export function toHealth(o) {
   return {
