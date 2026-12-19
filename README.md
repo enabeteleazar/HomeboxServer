@@ -87,3 +87,33 @@ NexusTower utilise l'API privée `/api/v1` de ce dashboard pour alimenter son es
 La connexion est faite de serveur à serveur. Le jeton `DASHBOARD_API_TOKEN` est configuré côté NexusTower (par défaut dans `/srv/.env`) et ne doit jamais être exposé au navigateur ni ajouté à une variable Vite `VITE_*`.
 
 Documentation du côté interface : [NexusTower — intégration HomeboxServer](https://github.com/enabeteleazar/NexusTower/blob/develop/docs/HOMEBOX-INTEGRATION.md).
+
+
+## Registre Agents / Projets / Missions
+
+Le backend central expose désormais un registre persistant des profils d'agents,
+de leurs affectations aux projets, de leurs missions, de leurs sessions runtime
+et de leur historique. Le registre de projets existant reste la source de vérité.
+
+Toutes les routes suivantes exigent `Authorization: Bearer DASHBOARD_API_TOKEN` :
+
+- `GET/POST /api/v1/agents` ; `GET /api/v1/agents/{id}`
+- `GET/POST /api/v1/assignments` ; `PATCH /api/v1/assignments/{id}`
+- `GET/POST /api/v1/tasks` ; `PATCH /api/v1/tasks/{id}`
+- `GET/POST /api/v1/sessions` ; `PATCH /api/v1/sessions/{id}`
+- `GET /api/v1/events`
+
+Les données sont stockées dans `.data/dashboard.db`, hors Git, avec le journal
+d'exploitation existant. Les sessions ne sont pas simulées : le runtime doit
+les enregistrer explicitement. Le raccordement automatique de NexusTower et
+l'affichage de ces relations dans la Tour font partie des étapes suivantes.
+
+Documentation : [architecture Agents–Projets–Missions–Sessions](docs/architecture/AGENTS-PROJECTS-SESSIONS.md).
+
+Test ciblé sur Homebox :
+
+```bash
+cd /srv/Projects/HomeboxServer/dashboard
+python3 -m unittest -v test_agent_registry
+python3 -m py_compile agent_registry.py agents_api.py main.py
+```
