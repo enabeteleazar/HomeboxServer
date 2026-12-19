@@ -1298,3 +1298,21 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
   .mobile-menu-toggle .menu-toggle-icon::before { top: 2px; box-shadow: 0 5px currentColor; }
   .mobile-menu-toggle .menu-toggle-icon::after { top: 12px; }
 }
+
+/* Mobile dropdown: keep section labels visible above icon groups. */
+@media (max-width: 860px) {
+  .mobile-menu .nav-section-title {
+    display: block;
+    grid-column: 1 / -1;
+    margin: 2px 2px 5px;
+    padding: 0 4px;
+    color: rgba(218,224,255,.62);
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .mobile-menu .nav-section {
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+}
