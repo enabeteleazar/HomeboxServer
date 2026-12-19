@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}JARVIS{% endblock %}
+{% block breadcrumb %}<span class="eyebrow">HOMEBOXSERVER / AGENTS</span>{% endblock %}
+{% block heading %}JARVIS{% endblock %}
+{% block subheading %}<p>Centre de supervision et d'administration prudente de l'infrastructure Homebox.</p>{% endblock %}
+{% block page_actions %}
+<a class="btn" href="/overview">Vue d'ensemble serveur</a>
+<a class="btn btn-primary" href="https://github.com/enabeteleazar/HomeboxServer/tree/newStructure/docs/jarvis" target="_blank" rel="noreferrer">Documentation JARVIS ↗</a>
+{% endblock %}
+{% block content %}
+<section class="stats-grid">
+  <article class="card"><span class="muted">Identité</span><strong>JARVIS</strong><small>Administrateur système Homebox</small></article>
+  <article class="card"><span class="muted">Mode d'intervention</span><strong>Lecture seule d'abord</strong><small>Accord explicite avant modification</small></article>
+  <article class="card"><span class="muted">Configuration agent</span><strong>Définie</strong><small>.claude/agents/jarvis.md</small></article>
+  <article class="card"><span class="muted">Agent résident</span><strong>Non déployé</strong><small>Cette page ne prétend pas exécuter un agent en arrière-plan</small></article>
+</section>
+
+<section class="panel">
+  <header class="panel-head"><div><h2>Modules de responsabilité</h2><p class="muted">Périmètre défini dans la branche feat/jarvis-system-agent.</p></div></header>
+  <div class="grid cards-grid">
+    <article class="card"><h3>HEALTH</h3><p>Santé matérielle, CPU, mémoire, disques, système, Docker, bases de données, réseau et disponibilité.</p><small class="muted">Sources : healthcheck, SMART, systemd, Docker et métriques.</small></article>
+    <article class="card"><h3>SECURITY</h3><p>Secrets, permissions, exposition réseau, SSH, pare-feu, certificats et sauvegardes.</p><small class="muted">Aucune lecture ou exposition de secrets.</small></article>
+    <article class="card"><h3>ORCHESTRATOR</h3><p>Décomposition des missions, délégation aux agents spécialisés, suivi et synthèse.</p><small class="muted">Pas de délégation automatique activée par cette page.</small></article>
+    <article class="card"><h3>MEMORY</h3><p>Décisions, incidents, procédures et connaissances opérationnelles durables.</p><small class="muted">Mémoire documentaire, sans identifiants ni secrets.</small></article>
+    <article class="card"><h3>STRATEGY</h3><p>Analyse des risques, capacité, dépendances, dette technique et arbitrages.</p><small class="muted">Constats séparés des hypothèses.</small></article>
+    <article class="card"><h3>RECOVERY</h3><p>Diagnostic, procédures de reprise, restauration et vérification après incident.</p><small class="muted">Aucune restauration réelle sans autorisation explicite.</small></article>
+  </div>
+</section>
+
+<section class="panel">
+  <header class="panel-head"><div><h2>Règles de sécurité opérationnelle</h2><p class="muted">Garde-fous obligatoires de l'agent.</p></div></header>
+  <ul class="list">
+    <li><strong>Observer avant d'agir.</strong> Diagnostic en lecture seule par défaut.</li>
+    <li><strong>Demander l'accord.</strong> Toute modification du serveur, redémarrage, déploiement ou action destructive nécessite une autorisation explicite.</li>
+    <li><strong>Protéger les données.</strong> Vérifier les sauvegardes et prévoir un retour arrière avant intervention.</li>
+    <li><strong>Ne jamais exposer les secrets.</strong> Les fichiers .env, clés, tokens et mots de passe restent hors affichage et hors Git.</li>
+    <li><strong>Vérifier après intervention.</strong> Rapporter les preuves, les actions réellement effectuées et les risques résiduels.</li>
+  </ul>
+</section>
+
+<section class="panel">
+  <header class="panel-head"><div><h2>Runbooks et documentation</h2><p class="muted">Référentiel opérationnel de JARVIS.</p></div></header>
+  <div class="actions">
+    <a class="btn" href="https://github.com/enabeteleazar/HomeboxServer/blob/newStructure/docs/jarvis/RUNBOOK.md" target="_blank" rel="noreferrer">Runbook diagnostic & reprise ↗</a>
+    <a class="btn" href="https://github.com/enabeteleazar/HomeboxServer/blob/newStructure/docs/jarvis/OPERATING-POLICY.md" target="_blank" rel="noreferrer">Politique opérationnelle ↗</a>
+    <a class="btn" href="https://github.com/enabeteleazar/HomeboxServer/blob/newStructure/docs/jarvis/AGENT-OPERATIONS.md" target="_blank" rel="noreferrer">Contrat multi-agents ↗</a>
+    <a class="btn" href="https://github.com/enabeteleazar/HomeboxServer/blob/feat/jarvis-system-agent/.claude/agents/jarvis.md" target="_blank" rel="noreferrer">Définition de l'agent ↗</a>
+  </div>
+</section>
+{% endblock %}
