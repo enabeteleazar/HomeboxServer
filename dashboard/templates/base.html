@@ -13,8 +13,8 @@
   <aside class="sidebar">
    <div class="sidebar-inner">
     <a class="brand" href="/">
-      <span class="brand-mark">/&gt;</span>
-      <span class="brand-text"><strong>srv</strong><small>homebox</small><small><i>v{{ api_version }}</i></small></span>
+      <span class="brand-mark">H</span>
+      <span class="brand-text"><strong>Homebox</strong><small>ADMIN <i>v{{ api_version }}</i></small></span><span class="brand-admin">Admin</span>
     </a>
 
     <details class="mobile-menu">
@@ -23,11 +23,15 @@
         <span class="menu-toggle-label">Navigation</span>
         <span class="menu-toggle-chevron">{{ ui.icon("chevron") }}</span>
       </summary>
+    <div class="sidebar-search"><span class="search-icon">{{{ ui.icon("grid") }}}</span><span>Rechercher</span><kbd>⌘ K</kbd></div>
     <nav class="nav">
-      <a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview" aria-label="Vue d'ensemble" title="Vue d'ensemble">{{ ui.icon("pulse") }}<span class="nav-label">Vue d'ensemble</span></a>
+      <div class="nav-section"><p class="nav-section-title">Overview</p>
+<a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview" aria-label="Vue d'ensemble" title="Vue d'ensemble">{{ ui.icon("pulse") }}<span class="nav-label">Vue d'ensemble</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'overview' }}" href="/" aria-label="Projets" title="Projets">{{ ui.icon("grid") }}<span class="nav-label">Projets</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'system' }}" href="/system" aria-label="Système" title="Système">{{ ui.icon("cpu") }}<span class="nav-label">Système</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'history' }}" href="/history" aria-label="Historique" title="Historique">{{ ui.icon("chart") }}<span class="nav-label">Historique</span></a>
+      </div>
+      <div class="nav-section"><p class="nav-section-title">Workspace</p>
       <a class="nav-item {{ 'is-active' if nav == 'docker' }}" href="/docker" aria-label="Docker" title="Docker">{{ ui.icon("box") }}<span class="nav-label">Docker</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'services' }}" href="/services" aria-label="Services" title="Services">{{ ui.icon("layers") }}<span class="nav-label">Services</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'backups' }}" href="/backups" aria-label="Sauvegardes" title="Sauvegardes">{{ ui.icon("folder") }}<span class="nav-label">Sauvegardes</span></a>
@@ -36,6 +40,7 @@
       <a class="nav-item {{ 'is-active' if nav == 'deployments' }}" href="/deployments" aria-label="Déploiements" title="Déploiements">{{ ui.icon("rocket") }}<span class="nav-label">Déploiements</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'api' }}" href="/api" aria-label="API & Neron" title="API & Neron">{{ ui.icon("plug") }}<span class="nav-label">API & Neron</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'jarvis' }}" href="/jarvis" aria-label="JARVIS" title="JARVIS">{{ ui.icon("shield") }}<span class="nav-label">JARVIS</span></a>
+      </div>
     </nav>
     <div class="sidebar-foot">
       <button type="button" class="btn btn-ghost btn-block" data-theme-toggle>
