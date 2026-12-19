@@ -18,18 +18,18 @@
     </a>
 
     <nav class="nav">
-      <a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview">{{ ui.icon("pulse") }}Vue d'ensemble</a>
-      <a class="nav-item {{ 'is-active' if nav == 'overview' }}" href="/">{{ ui.icon("grid") }}Projets</a>
-      <a class="nav-item {{ 'is-active' if nav == 'system' }}" href="/system">{{ ui.icon("cpu") }}Système</a>
-      <a class="nav-item {{ 'is-active' if nav == 'history' }}" href="/history">{{ ui.icon("chart") }}Historique</a>
-      <a class="nav-item {{ 'is-active' if nav == 'docker' }}" href="/docker">{{ ui.icon("box") }}Docker</a>
-      <a class="nav-item {{ 'is-active' if nav == 'services' }}" href="/services">{{ ui.icon("layers") }}Services</a>
-      <a class="nav-item {{ 'is-active' if nav == 'backups' }}" href="/backups">{{ ui.icon("folder") }}Sauvegardes</a>
-      <a class="nav-item {{ 'is-active' if nav == 'firewall' }}" href="/firewall">{{ ui.icon("shield") }}Pare-feu</a>
-      <a class="nav-item {{ 'is-active' if nav == 'activity' }}" href="/activity">{{ ui.icon("pulse") }}Activité</a>
-      <a class="nav-item {{ 'is-active' if nav == 'deployments' }}" href="/deployments">{{ ui.icon("rocket") }}Déploiements</a>
-      <a class="nav-item {{ 'is-active' if nav == 'api' }}" href="/api">{{ ui.icon("plug") }}API & Neron</a>
-      <a class="nav-item {{ 'is-active' if nav == 'jarvis' }}" href="/jarvis">{{ ui.icon("shield") }}JARVIS</a>
+      <a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview" aria-label="Vue d'ensemble" title="Vue d'ensemble">{{ ui.icon("pulse") }}<span class="nav-label">Vue d'ensemble</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'overview' }}" href="/" aria-label="Projets" title="Projets">{{ ui.icon("grid") }}<span class="nav-label">Projets</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'system' }}" href="/system" aria-label="Système" title="Système">{{ ui.icon("cpu") }}<span class="nav-label">Système</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'history' }}" href="/history" aria-label="Historique" title="Historique">{{ ui.icon("chart") }}<span class="nav-label">Historique</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'docker' }}" href="/docker" aria-label="Docker" title="Docker">{{ ui.icon("box") }}<span class="nav-label">Docker</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'services' }}" href="/services" aria-label="Services" title="Services">{{ ui.icon("layers") }}<span class="nav-label">Services</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'backups' }}" href="/backups" aria-label="Sauvegardes" title="Sauvegardes">{{ ui.icon("folder") }}<span class="nav-label">Sauvegardes</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'firewall' }}" href="/firewall" aria-label="Pare-feu" title="Pare-feu">{{ ui.icon("shield") }}<span class="nav-label">Pare-feu</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'activity' }}" href="/activity" aria-label="Activité" title="Activité">{{ ui.icon("pulse") }}<span class="nav-label">Activité</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'deployments' }}" href="/deployments" aria-label="Déploiements" title="Déploiements">{{ ui.icon("rocket") }}<span class="nav-label">Déploiements</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'api' }}" href="/api" aria-label="API & Neron" title="API & Neron">{{ ui.icon("plug") }}<span class="nav-label">API & Neron</span></a>
+      <a class="nav-item {{ 'is-active' if nav == 'jarvis' }}" href="/jarvis" aria-label="JARVIS" title="JARVIS">{{ ui.icon("shield") }}<span class="nav-label">JARVIS</span></a>
     </nav>
 
     <div class="sidebar-foot">
