@@ -53,6 +53,29 @@ class AgentRegistryTests(unittest.TestCase):
         event_types = [event["event_type"] for event in agent_registry.recent_events()]
         self.assertIn("agent.session.completed", event_types)
 
+    def test_runtime_sync_is_idempotent_and_keeps_runtimes_separate(self):
+        first = agent_registry.sync_runtime_session(
+            slug="claude-donald", name="Donald", role="Développeur",
+            runtime="claude-code", runtime_session_id="session-abc",
+            status="running", project_name="HomeboxServer", cwd="/srv/Projects/HomeboxServer",
+            branch="feature/integration",
+        )
+        again = agent_registry.sync_runtime_session(
+            slug="claude-donald", name="Donald", role="Développeur",
+            runtime="claude-code", runtime_session_id="session-abc",
+            status="waiting", project_name="HomeboxServer", cwd="/srv/Projects/HomeboxServer",
+            branch="feature/integration",
+        )
+        local = agent_registry.sync_runtime_session(
+            slug="neron", name="Neron", role="Agent principal",
+            runtime="neronos-local", runtime_session_id="neron-main",
+            status="running", project_name="NeronOS", cwd="/srv/Neron",
+        )
+        self.assertEqual(first["session"]["id"], again["session"]["id"])
+        self.assertEqual(again["session"]["status"], "waiting")
+        self.assertNotEqual(first["agent"]["id"], local["agent"]["id"])
+        self.assertEqual(len(agent_registry.list_sessions()), 2)
+
     def test_duplicate_assignment_updates_existing_relation(self):
         agent = agent_registry.create_agent("hugo", "Hugo", "Communication")
         first = agent_registry.assign_agent(agent["id"], "StackMonsters", "Growth")
