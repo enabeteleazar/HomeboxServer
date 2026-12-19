@@ -1404,8 +1404,8 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
   border-right: 1px solid rgba(255,255,255,.12);
   background:
     radial-gradient(ellipse at 10% 0%, rgba(124,108,255,.22), transparent 42%),
-    linear-gradient(155deg, rgba(20,24, sixty, .82), rgba(11,15,38,.78));
-  background: linear-gradient(155deg, rgba(25,28, sixty, .78), rgba(11,15,38,.82));
+    linear-gradient(155deg, rgba(20,24,60,.82), rgba(11,15,38,.78));
+  background: linear-gradient(155deg, rgba(25,28,60,.78), rgba(11,15,38,.82));
   -webkit-backdrop-filter: blur(26px) saturate(145%);
   backdrop-filter: blur(26px) saturate(145%);
   box-shadow: 12px 0 42px rgba(3,6,24,.16), inset -1px 0 rgba(255,255,255,.035);
