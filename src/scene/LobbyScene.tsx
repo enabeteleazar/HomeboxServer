@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Center, RoundedBox, Text3D } from '@react-three/drei';
 import * as THREE from 'three';
-import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
+import fontBold from '../assets/fonts/helvetiker_bold.typeface.json';
 import { IsoRig } from './IsoRig';
 import { Person, Plant, Workstation } from './FloorScene';
 import type { Agent, Floor, ServerHealth } from '../types';

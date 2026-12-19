@@ -104,7 +104,7 @@ export function ProjectActions({ floor, tower }: { floor: Floor; tower: Tower })
   const [activity, setActivity] = useState<Activity | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showOutput, setShowOutput] = useState(false);
-  const timer = useRef<number>();
+  const timer = useRef<number | undefined>(undefined);
 
   // Suit l'action en cours jusqu'à sa fin.
   useEffect(() => {

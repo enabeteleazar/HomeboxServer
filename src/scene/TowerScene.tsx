@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text3D, Center } from '@react-three/drei';
-import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
+import fontBold from '../assets/fonts/helvetiker_bold.typeface.json';
 import * as THREE from 'three';
 import { IsoRig } from './IsoRig';
 import { City, CAMPUS_HALF } from './City';

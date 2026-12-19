@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Center, RoundedBox, Text3D } from '@react-three/drei';
 import * as THREE from 'three';
-import fontBold from 'three/examples/fonts/helvetiker_bold.typeface.json';
+import fontBold from '../assets/fonts/helvetiker_bold.typeface.json';
 import { IsoRig } from './IsoRig';
 import { Person, Plant, Workstation } from './FloorScene';
 import type { Agent, Tower } from '../types';
