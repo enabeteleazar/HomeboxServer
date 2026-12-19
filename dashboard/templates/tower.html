@@ -1,23 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Tour · Campus{% endblock %}
-{% block heading %}Tour · Campus{% endblock %}
-{% block subheading %}<p class="sub">Vue opérationnelle du campus NexusTower, alimentée par les profils, affectations et sessions persistés.</p>{% endblock %}
-{% block page_actions %}<a class="btn" href="/agents">Agents</a><a class="btn" href="/sessions">Historique des sessions</a>{% endblock %}
+{% block title %}Tour · Campus 3D{% endblock %}
+{% block heading %}Tour · Campus 3D{% endblock %}
+{% block subheading %}<p class="sub">Vue immersive NexusTower et supervision des sessions réelles des agents.</p>{% endblock %}
+{% block page_actions %}<a class="btn" href="/agents">Agents</a><a class="btn" href="/sessions">Sessions</a>{% endblock %}
 {% block content %}
-<section class="stats"><article class="stat"><p class="stat-label">Agents</p><p class="stat-value">{{ agents|length }}</p><p class="stat-note">Profils enregistrés</p></article><article class="stat"><p class="stat-label">Affectations actives</p><p class="stat-value">{{ assignments|selectattr("status","equalto","active")|list|length }}</p><p class="stat-note">Présence dans les projets</p></article><article class="stat"><p class="stat-label">Sessions actives</p><p class="stat-value">{{ sessions|length }}</p><p class="stat-note">Starting · running · waiting</p></article><article class="stat"><p class="stat-label">Missions en cours</p><p class="stat-value">{{ tasks|selectattr("status","equalto","in_progress")|list|length }}</p><p class="stat-note">Statut in_progress</p></article></section>
-<section class="card"><header class="card-head"><div><h2>Campus · vue MVP</h2><p class="card-sub">La scène 3D interactive du service NexusTower sera raccordée séparément. Cette vue n'invente pas de positions ni d'activité.</p></div><span class="pill pill-neutral">Vue 2D provisoire</span></header>
-<div class="card-body">
-<div class="grid cards-grid">
-{% for agent in agents %}
-<article class="card"><header class="card-head"><div><h3>{{ agent.name }}</h3><p class="card-sub">{{ agent.role }}</p></div><span class="pill {{ 'pill-linked' if agent.enabled else 'pill-neutral' }}">{{ "Disponible" if agent.enabled else "Désactivé" }}</span></header>
-<div class="card-body"><p class="muted">{{ agent.description or "Aucune description." }}</p>
-<p><strong>Affectations</strong> · {{ assignments|selectattr("agent_id","equalto",agent.id)|selectattr("status","equalto","active")|list|length }}</p>
-<p><strong>Sessions actives</strong> · {{ sessions|selectattr("agent_id","equalto",agent.id)|list|length }}</p>
-<a class="link" href="/agents">Ouvrir le registre →</a></div></article>
-{% else %}<p class="empty">Le campus est vide : aucun profil d'agent n'est encore enregistré.</p>{% endfor %}
-</div>
-</div></section>
-<section class="card"><header class="card-head"><div><h2>Sessions en cours</h2><p class="card-sub">Seules les sessions réellement enregistrées sont affichées.</p></div></header><div class="table-wrap"><table class="table"><thead><tr><th>Agent</th><th>Projet</th><th>Runtime</th><th>Branche</th><th>État</th></tr></thead><tbody>
-{% for s in sessions %}<tr><td class="mono">{{ s.agent_id[:8] }}</td><td>{{ s.project_name or "Global" }}</td><td>{{ s.runtime }}</td><td class="mono">{{ s.branch or "—" }}</td><td>{{ s.status }}</td></tr>{% else %}<tr><td colspan="5"><p class="empty">Aucune session active pour le moment.</p></td></tr>{% endfor %}
-</tbody></table></div></section>
+<section class="stats">
+  <article class="stat"><p class="stat-label">Profils agents</p><p class="stat-value">{{ agents|length }}</p><p class="stat-note">Registre central</p></article>
+  <article class="stat"><p class="stat-label">Affectations actives</p><p class="stat-value">{{ assignments|selectattr("status","equalto","active")|list|length }}</p><p class="stat-note">Présence dans les projets</p></article>
+  <article class="stat"><p class="stat-label">Sessions actives</p><p class="stat-value">{{ sessions|length }}</p><p class="stat-note">Synchronisées depuis les runtimes</p></article>
+  <article class="stat"><p class="stat-label">Missions en cours</p><p class="stat-value">{{ tasks|selectattr("status","equalto","in_progress")|list|length }}</p><p class="stat-note">Statut in_progress</p></article>
+</section>
+<section class="card tower-embed-card">
+  <header class="card-head"><div><h2>Campus NexusTower</h2><p class="card-sub">La scène 3D existante est affichée dans HomeboxServer. Les données runtime sont synchronisées avec le registre central.</p></div><span class="pill {{ 'pill-linked' if tower_url else 'pill-neutral' }}">{{ "3D connectée" if tower_url else "URL à configurer" }}</span></header>
+  {% if tower_url %}
+    <iframe class="tower-embed" src="{{ tower_url }}" title="NexusTower — campus 3D" loading="eager" allow="fullscreen" referrerpolicy="same-origin"></iframe>
+    <div class="card-body"><a class="link" href="{{ tower_url }}" target="_blank" rel="noopener noreferrer">Ouvrir la Tour 3D dans un nouvel onglet ↗</a></div>
+  {% else %}
+    <div class="card-body">
+      <p class="empty">L'adresse de la Tour 3D n'est pas configurée. Ajoute <code>NEXUS_TOWER_URL=https://…</code> dans <code>/srv/.env</code>, puis redémarre <code>homeboxserver.service</code>.</p>
+      <p class="muted">L'interface HomeboxServer et le registre Agents / Projets restent disponibles pendant la configuration.</p>
+    </div>
+  {% endif %}
+</section>
+<section class="card">
+  <header class="card-head"><div><h2>Sessions en cours</h2><p class="card-sub">Sessions réelles détectées dans Claude Code, sans statut simulé.</p></div></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Agent</th><th>Projet</th><th>Runtime</th><th>Branche</th><th>État</th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr><td><strong>{{ s.agent_name }}</strong><span class="cell-sub mono">{{ s.agent_slug }}</span></td><td>{{ s.project_name or "Global / laboratoire" }}</td><td>{{ s.runtime }}</td><td class="mono">{{ s.branch or "—" }}</td><td>{{ s.status }}</td></tr>
+    {% else %}
+      <tr><td colspan="5"><p class="empty">Aucune session active synchronisée pour le moment.</p></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
 {% endblock %}
