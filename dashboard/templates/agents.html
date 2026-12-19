@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Agents{% endblock %}
+{% block heading %}Agents{% endblock %}
+{% block subheading %}<p class="sub">Registre des profils, rôles et compétences des agents.</p>{% endblock %}
+{% block page_actions %}<a class="btn" href="/assignments">Voir les affectations</a>{% endblock %}
+{% block content %}
+<section class="stats">
+  <article class="stat"><p class="stat-label">Profils enregistrés</p><p class="stat-value">{{ agents|length }}</p><p class="stat-note">Registre persistant HomeboxServer</p></article>
+  <article class="stat"><p class="stat-label">Source</p><p class="stat-value">SQLite</p><p class="stat-note">Base locale du dashboard</p></article>
+</section>
+<section class="grid-2">
+  <article class="card"><header class="card-head"><div><h2>Créer un profil</h2><p class="card-sub">Identité logique, indépendante des missions.</p></div></header>
+    <div class="card-body">
+      <form method="post" action="/agents/new" class="form-stack">
+        <div class="field"><label for="agent-slug">Identifiant technique</label><input id="agent-slug" name="slug" required pattern="[a-z0-9][a-z0-9_.-]{1,63}" placeholder="donald"></div>
+        <div class="field"><label for="agent-name">Nom affiché</label><input id="agent-name" name="name" required placeholder="Donald"></div>
+        <div class="field"><label for="agent-role">Rôle global</label><input id="agent-role" name="role" required placeholder="Développeur"></div>
+        <div class="field"><label for="agent-description">Description</label><textarea id="agent-description" name="description" rows="2"></textarea></div>
+        <div class="field"><label for="agent-capabilities">Compétences (séparées par des virgules)</label><input id="agent-capabilities" name="capabilities" placeholder="Python, React, tests"></div>
+        <button class="btn btn-primary" type="submit">Créer le profil</button>
+      </form>
+    </div>
+  </article>
+  <article class="card"><header class="card-head"><div><h2>Profils existants</h2><p class="card-sub">{{ agents|length }} agent(s) dans le registre.</p></div></header>
+    <div class="card-body">
+      {% if agents %}
+      <div class="stack-list">
+      {% for agent in agents %}
+        <article class="list-row"><div><strong>{{ agent.name }}</strong><span class="cell-sub mono">{{ agent.slug }} · {{ agent.role }}</span>
+          {% if agent.description %}<p class="muted">{{ agent.description }}</p>{% endif %}
+          {% if agent.capabilities %}<div class="tag-list">{% for cap in agent.capabilities %}<span class="tag">{{ cap }}</span>{% endfor %}</div>{% endif %}
+        </div><span class="pill {{ 'pill-linked' if agent.enabled else 'pill-neutral' }}">{{ "actif" if agent.enabled else "désactivé" }}</span></article>
+      {% endfor %}
+      </div>
+      {% else %}<p class="empty">Aucun profil enregistré. Crée le premier agent avec le formulaire.</p>{% endif %}
+    </div>
+  </article>
+</section>
+{% endblock %}
