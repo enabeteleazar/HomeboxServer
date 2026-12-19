@@ -17,6 +17,12 @@
       <span class="brand-text"><strong>srv</strong><small>homebox</small><small><i>v{{ api_version }}</i></small></span>
     </a>
 
+    <details class="mobile-menu">
+      <summary class="mobile-menu-toggle" aria-label="Ouvrir la navigation">
+        <span class="menu-toggle-icon">{{ ui.icon("grid") }}</span>
+        <span class="menu-toggle-label">Navigation</span>
+        <span class="menu-toggle-chevron">{{ ui.icon("chevron") }}</span>
+      </summary>
     <nav class="nav">
       <a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview" aria-label="Vue d'ensemble" title="Vue d'ensemble">{{ ui.icon("pulse") }}<span class="nav-label">Vue d'ensemble</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'overview' }}" href="/" aria-label="Projets" title="Projets">{{ ui.icon("grid") }}<span class="nav-label">Projets</span></a>
@@ -31,7 +37,6 @@
       <a class="nav-item {{ 'is-active' if nav == 'api' }}" href="/api" aria-label="API & Neron" title="API & Neron">{{ ui.icon("plug") }}<span class="nav-label">API & Neron</span></a>
       <a class="nav-item {{ 'is-active' if nav == 'jarvis' }}" href="/jarvis" aria-label="JARVIS" title="JARVIS">{{ ui.icon("shield") }}<span class="nav-label">JARVIS</span></a>
     </nav>
-
     <div class="sidebar-foot">
       <button type="button" class="btn btn-ghost btn-block" data-theme-toggle>
         <span class="theme-light">{{ ui.icon("moon") }}Thème sombre</span>
@@ -44,6 +49,7 @@
         <button type="submit" class="btn btn-ghost btn-block">{{ ui.icon("back") }}Se déconnecter</button>
       </form>
     </div>
+    </details>
    </div>
   </aside>
 
