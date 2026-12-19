@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { agentDetails, buildTower } from './tower.js';
-import { getActivity, runProjectAction, setProjectStatus } from './homebox.js';
+import { getActivity, loadAgentRegistry, runProjectAction, setProjectStatus } from './homebox.js';
 import { launchAgent, resumeAgent, stopAgent, stopAll } from './launcher.js';
 
 // PORT imposé (service systemd) : on s'y tient. Sinon, si 8791 est déjà pris (le service tourne),
@@ -67,6 +67,15 @@ const server = http.createServer(async (req, res) => {
     }
     return;
   }
+
+  // Vue de lecture du registre central : les secrets restent côté serveur.
+  if (req.url === '/api/registry' || req.url?.startsWith('/api/registry?')) {
+    const force = new URL(req.url, 'http://localhost').searchParams.get('refresh') === '1';
+    const registry = await loadAgentRegistry({ force });
+    sendJson(res, registry.connected ? 200 : 503, registry);
+    return;
+  }
+
   if (req.url === '/api/health') { res.writeHead(200).end('ok'); return; }
 
   // Actions sur un projet : relayées vers HomeboxServer (le jeton ne quitte pas le serveur).
