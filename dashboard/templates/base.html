@@ -28,8 +28,17 @@
       <section class="nav-section">
         <p class="nav-section-title">ACCÈS RAPIDE</p>
         <a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview" aria-label="Vue d'ensemble" title="Vue d'ensemble">{{ ui.icon("pulse") }}<span class="nav-label">Vue d'ensemble</span></a>
-        <a class="nav-item {{ 'is-active' if nav == 'overview' }}" href="/" aria-label="Projets" title="Projets">{{ ui.icon("grid") }}<span class="nav-label">Projets</span></a>
       </section>
+
+      <details class="nav-section nav-category" {% if nav == 'overview' %}open{% endif %}>
+        <summary class="nav-category-title">{{ ui.icon("grid") }}<span>Projets</span>{{ ui.icon("chevron") }}</summary>
+        <div class="nav-category-items">
+          <a class="nav-item {{ 'is-active' if nav == 'overview' }}" href="/" title="Registre des projets">{{ ui.icon("folder") }}<span class="nav-label">Registre des projets</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'activity' }}" href="/activity">{{ ui.icon("pulse") }}<span class="nav-label">Activité</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'deployments' }}" href="/deployments">{{ ui.icon("rocket") }}<span class="nav-label">Déploiements</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'history' }}" href="/history">{{ ui.icon("chart") }}<span class="nav-label">Historique système</span></a>
+        </div>
+      </details>
 
       <details class="nav-section nav-category" {% if nav in ['system','docker','services','backups','firewall'] %}open{% endif %}>
         <summary class="nav-category-title">{{ ui.icon("cpu") }}<span>Infrastructure</span>{{ ui.icon("chevron") }}</summary>
@@ -38,16 +47,18 @@
           <a class="nav-item {{ 'is-active' if nav == 'docker' }}" href="/docker">{{ ui.icon("box") }}<span class="nav-label">Docker</span></a>
           <a class="nav-item {{ 'is-active' if nav == 'services' }}" href="/services">{{ ui.icon("layers") }}<span class="nav-label">Services</span></a>
           <a class="nav-item {{ 'is-active' if nav == 'backups' }}" href="/backups">{{ ui.icon("folder") }}<span class="nav-label">Sauvegardes</span></a>
-          <a class="nav-item {{ 'is-active' if nav == 'firewall' }}" href="/firewall">{{ ui.icon("shield") }}<span class="nav-label">Pare-feu</span></a>
+          <a class="nav-item {{ 'is-active' if nav == 'firewall' }}" href="/firewall">{{ ui.icon("shield") }}<span class="nav-label">Réseau & pare-feu</span></a>
         </div>
       </details>
 
-      <details class="nav-section nav-category" {% if nav in ['activity','history','deployments'] %}open{% endif %}>
-        <summary class="nav-category-title">{{ ui.icon("chart") }}<span>Activité & déploiements</span>{{ ui.icon("chevron") }}</summary>
+      <details class="nav-section nav-category" {% if nav in ['agents','assignments','tasks','sessions','tower'] %}open{% endif %}>
+        <summary class="nav-category-title">{{ ui.icon("layers") }}<span>NexusTower</span>{{ ui.icon("chevron") }}</summary>
         <div class="nav-category-items">
-          <a class="nav-item {{ 'is-active' if nav == 'activity' }}" href="/activity">{{ ui.icon("pulse") }}<span class="nav-label">Activité</span></a>
-          <a class="nav-item {{ 'is-active' if nav == 'history' }}" href="/history">{{ ui.icon("chart") }}<span class="nav-label">Historique</span></a>
-          <a class="nav-item {{ 'is-active' if nav == 'deployments' }}" href="/deployments">{{ ui.icon("rocket") }}<span class="nav-label">Déploiements</span></a>
+          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("grid") }}<span class="nav-label">Agents · interface à intégrer</span></span>
+          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("layers") }}<span class="nav-label">Affectations Agents ↔ Projets</span></span>
+          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("pulse") }}<span class="nav-label">Missions</span></span>
+          <span class="nav-item nav-item-disabled" aria-disabled="true" title="API disponible ; interface de gestion à intégrer">{{ ui.icon("chart") }}<span class="nav-label">Sessions</span></span>
+          <span class="nav-item nav-item-disabled" aria-disabled="true" title="Tour disponible dans le service NexusTower séparé ; intégration à réaliser">{{ ui.icon("layers") }}<span class="nav-label">Tour · Campus 3D</span></span>
         </div>
       </details>
 
@@ -64,6 +75,11 @@
           <a class="nav-item {{ 'is-active' if nav == 'jarvis' }}" href="/jarvis">{{ ui.icon("shield") }}<span class="nav-label">JARVIS</span></a>
         </div>
       </details>
+
+      <section class="nav-section">
+        <p class="nav-section-title">SUPERVISION</p>
+        <span class="nav-item nav-item-disabled" aria-disabled="true" title="Journal global à intégrer">{{ ui.icon("chart") }}<span class="nav-label">Journal central · à intégrer</span></span>
+      </section>
     </nav>
     <div class="sidebar-foot">
       <button type="button" class="btn btn-ghost btn-block" data-theme-toggle>
