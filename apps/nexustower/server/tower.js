@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { loadHomebox, loadServerHealth } from './homebox.js';
+import { loadHomebox, loadServerHealth, syncClaudeRuntimeSession } from './homebox.js';
 import { loadCosts, monthKey } from './costs.js';
 import { launcherConfig, launchesOf } from './launcher.js';
 
@@ -529,6 +529,17 @@ export async function buildTower() {
       }
     }));
   }));
+
+  // Synchronise les sessions découvertes (y compris celles lancées hors de NexusTower).
+  // Les laboratoires comme /srv/Neron ne sont pas des projets Homebox : project_name reste null.
+  const syncJobs = [];
+  for (const [floor, agents] of placed) {
+    const projectName = projects.includes(floor) ? floor : null;
+    for (const agent of agents) syncJobs.push(syncClaudeRuntimeSession(agent, projectName));
+  }
+  const syncResults = await Promise.all(syncJobs);
+  const syncErrors = syncResults.filter((r) => !r.ok && r.error);
+  if (syncErrors.length) console.warn(`Synchronisation Claude Code : ${syncErrors.length} session(s) non synchronisée(s).`);
 
   // Coûts : chaque réponse du modèle est rattachée au projet de son dossier de travail,
   // sinon à l'étage où la session a été lancée. Le mois en cours repart de zéro chaque mois.
