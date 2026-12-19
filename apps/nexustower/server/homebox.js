@@ -119,7 +119,8 @@ export async function syncClaudeRuntimeSession(agent, projectName = null) {
   try {
     const token = await readToken();
     const status = agent.status === 'working' ? 'running'
-      : agent.status === 'waiting' ? 'waiting' : 'stopped';
+      : agent.status === 'waiting' ? 'waiting'
+        : agent.status === 'idle' ? 'completed' : 'stopped';
     const payload = {
       agent_slug: `claude-${id}`,
       agent_name: agent.title || agent.name || `Claude ${id.slice(0, 8)}`,
