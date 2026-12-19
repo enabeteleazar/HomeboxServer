@@ -1537,3 +1537,11 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
   .inline-form { min-width:0; flex-wrap:wrap; }
   .list-row { flex-direction:column; }
 }
+
+
+/* Intégration progressive de la scène NexusTower */
+.tower-embed-card { overflow:hidden; }
+.tower-embed { display:block; width:100%; height:min(78vh, 900px); min-height:560px; border:0; background:#071321; }
+@media (max-width:720px) {
+  .tower-embed { height:72vh; min-height:480px; }
+}
