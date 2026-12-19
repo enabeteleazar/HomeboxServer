@@ -1425,3 +1425,30 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
   .fw-legend .legend-item { max-width: 100%; }
   .fw-exposure-head + .table-wrap { min-width: 0; }
 }
+
+
+/* Navigation desktop : le contenu du <details> reste visible même fermé.
+   Le comportement déroulant est réservé aux écrans mobiles. */
+@media (min-width: 861px) {
+  .sidebar .mobile-menu {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .sidebar .mobile-menu > .mobile-menu-toggle {
+    display: none !important;
+  }
+  .sidebar .mobile-menu:not([open]) > .nav,
+  .sidebar .mobile-menu:not([open]) > .sidebar-foot {
+    display: flex !important;
+  }
+  .sidebar .mobile-menu > .nav {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .sidebar .mobile-menu > .sidebar-foot {
+    margin-top: auto;
+  }
+}
