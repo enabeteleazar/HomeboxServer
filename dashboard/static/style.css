@@ -1511,3 +1511,14 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
 @media (prefers-reduced-motion: reduce) {
   .nav-category, .nav-category-title, .nav-category-title > .icon:last-child { transition: none; }
 }
+
+
+/* Entrées visibles mais non navigables : modules dont l'interface reste à intégrer. */
+.nav-item-disabled {
+  display: flex; align-items: center; gap: .6rem;
+  min-height: 37px; padding: .48rem .6rem; border-radius: 9px;
+  color: rgba(190,196,220,.38); font-size: .8rem;
+  cursor: not-allowed; user-select: none;
+}
+.nav-item-disabled .icon { width: 15px; height: 15px; opacity: .42; }
+:root[data-theme="light"] .nav-item-disabled { color: rgba(55,61,92,.42); }
