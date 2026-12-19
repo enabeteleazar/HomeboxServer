@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Sessions{% endblock %}
+{% block heading %}Sessions agents{% endblock %}
+{% block subheading %}<p class="sub">Historique des exécutions enregistrées. Une affectation sans session reste inactive.</p>{% endblock %}
+{% block page_actions %}<a class="btn" href="/tower">Voir la Tour</a>{% endblock %}
+{% block content %}
+<section class="stats"><article class="stat"><p class="stat-label">Sessions connues</p><p class="stat-value">{{ sessions|length }}</p><p class="stat-note">Historique limité aux 200 dernières</p></article>
+<article class="stat"><p class="stat-label">Actives / en attente</p><p class="stat-value">{{ sessions|selectattr("status","in",["starting","running","waiting"])|list|length }}</p><p class="stat-note">D'après le registre de sessions</p></article></section>
+<section class="card"><header class="card-head"><div><h2>Journal des sessions</h2><p class="card-sub">Les sessions sont alimentées par les intégrations runtime ; aucune session fictive n'est créée ici.</p></div></header>
+<div class="table-wrap"><table class="table"><thead><tr><th>Démarrée</th><th>Agent</th><th>Projet</th><th>Runtime</th><th>Branche</th><th>Statut</th><th>Action</th></tr></thead><tbody>
+{% for s in sessions %}<tr><td data-label="Démarrée">{{ s.started_at|dt }}</td><td data-label="Agent" class="mono">{{ s.agent_id[:8] }}</td><td data-label="Projet">{{ s.project_name or "Global" }}</td><td data-label="Runtime">{{ s.runtime }}</td><td data-label="Branche" class="mono">{{ s.branch or "—" }}</td><td data-label="Statut">{{ s.status }}</td><td data-label="Action"><form method="post" action="/sessions/{{ s.id }}/status" class="inline-form"><select name="status" aria-label="Statut session">{% for st in ["running","waiting","completed","failed","stopped"] %}<option value="{{ st }}" {{ "selected" if s.status == st }}>{{ st }}</option>{% endfor %}</select><button class="btn" type="submit">OK</button></form></td></tr>
+{% else %}<tr><td colspan="7"><p class="empty">Aucune session enregistrée. Les sessions apparaîtront lorsque le runtime sera raccordé au registre.</p></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}
