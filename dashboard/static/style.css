@@ -988,3 +988,40 @@ a { text-underline-offset: 3px; }
   .mobile-menu .nav-item { width: 44px; height: 44px; min-height: 44px; }
   .card-body { padding: .95rem; }
 }
+
+/* Ajustement du panneau déroulant : un seul panneau contenant navigation + actions. */
+@media (max-width: 860px) {
+  .mobile-menu[open] {
+    position: absolute;
+    top: calc(100% + .45rem);
+    right: .75rem;
+    z-index: 70;
+    width: min(340px, calc(100vw - 1.5rem));
+    padding: .75rem;
+    border: 1px solid rgba(143,168,224,.22);
+    border-radius: 17px;
+    background: rgba(13,20,36,.97);
+    box-shadow: 0 22px 55px rgba(0,0,0,.5);
+    backdrop-filter: blur(24px);
+  }
+  .mobile-menu[open] .nav {
+    position: static;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .mobile-menu[open] .sidebar-foot {
+    display: flex;
+    position: static;
+    width: 100%;
+    margin-top: .65rem;
+    padding: .65rem 0 0;
+    border: 0;
+    border-top: 1px solid rgba(143,168,224,.16);
+    background: transparent;
+    box-shadow: none;
+  }
+}
