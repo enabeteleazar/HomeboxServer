@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 import agent_registry as registry
+import claude_runtime
 import services
 from auth import require_token
 
@@ -213,3 +214,66 @@ def update_session(session_id: str, payload: SessionUpdate):
     if not item:
         raise HTTPException(404, detail="Session inconnue.")
     return item
+
+
+@router.get("/runtime/claude/sessions")
+def discover_claude_sessions():
+    """Découverte en lecture seule des transcripts Claude Code locaux."""
+    sessions = claude_runtime.discover_sessions()
+    return {
+        "count": len(sessions),
+        "sessions": [
+            {
+                key: value for key, value in session.items()
+                if key not in ("lastPromptFull", "lastMessageFull", "mtimeMs", "claudeProjectDir")
+            }
+            for session in sessions
+        ],
+    }
+
+
+@router.post("/runtime/claude/sessions/sync")
+def sync_discovered_claude_sessions():
+    """Découvre les sessions locales puis synchronise leur état dans le registre central."""
+    sessions = claude_runtime.discover_sessions()
+    known_projects = {
+        project.get("name")
+        for project in services.list_projects()
+        if isinstance(project, dict) and project.get("name")
+    }
+    synced = 0
+    failures: list[dict[str, str]] = []
+    for session in sessions:
+        status = {
+            "working": "running",
+            "waiting": "waiting",
+            "idle": "completed",
+            "away": "stopped",
+        }[session["status"]]
+        project_name = session.get("projectName")
+        if project_name not in known_projects:
+            project_name = None
+        try:
+            registry.sync_runtime_session(
+                slug=f"claude-{session['id']}",
+                name=session.get("title") or session["name"],
+                role="Agent Claude Code",
+                description="Session Claude Code découverte automatiquement par HomeboxServer.",
+                capabilities=["code", "terminal", "project-work"],
+                runtime="claude-code",
+                runtime_session_id=session["id"],
+                status=status,
+                project_name=project_name,
+                cwd=session.get("cwd"),
+                branch=session.get("branch"),
+                cost_usd=session.get("costUSD"),
+            )
+            synced += 1
+        except (ValueError, LookupError) as exc:
+            failures.append({"session_id": session["id"], "error": str(exc)})
+    return {
+        "discovered": len(sessions),
+        "synced": synced,
+        "failed": len(failures),
+        "failures": failures[:50],
+    }
