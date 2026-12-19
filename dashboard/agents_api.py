@@ -1,17 +1,16 @@
 """API sécurisée du registre Agents / Projets / Missions / Sessions."""
 from __future__ import annotations
 
-import re
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 import agent_registry as registry
 import services
 from auth import require_token
 
-router = APIRouter(prefix="/api/v1", tags=["agents"], dependencies=[__import__("fastapi").Depends(require_token)])
+router = APIRouter(prefix="/api/v1", tags=["agents"], dependencies=[Depends(require_token)])
 
 Slug = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{1,63}$")
 Name = Field(min_length=1, max_length=100)
@@ -168,3 +167,17 @@ def record_session(payload: SessionCreate):
 @router.get("/events")
 def list_events(limit: int = 100):
     return registry.recent_events(limit)
+
+class SessionUpdate(BaseModel):
+    status: Literal["running", "waiting", "completed", "failed", "stopped"]
+    cost_usd: float | None = Field(default=None, ge=0)
+
+@router.patch("/sessions/{session_id}")
+def update_session(session_id: str, payload: SessionUpdate):
+    try:
+        item = registry.update_session(session_id, payload.status, payload.cost_usd)
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    if not item:
+        raise HTTPException(404, detail="Session inconnue.")
+    return item
