@@ -1245,8 +1245,8 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
   .menu-toggle-label { display: none; }
   .menu-toggle-chevron { display: none; }
   .mobile-menu[open] {
-    position: absolute; top: calc(100% + 7px); right: 12px; z-index: 90;
-    width: min(340px,calc(100vw - 24px)); padding: 12px;
+    position: absolute; top: calc(100% + 7px); right: 0; z-index: 90;
+    box-sizing: border-box; width: min(300px,calc(100vw - 28px)); padding: 12px;
     border: 1px solid rgba(255,255,255,.13); border-radius: 17px;
     background: rgba(13,16,43,.97); box-shadow: 0 22px 55px rgba(0,0,0,.52);
     backdrop-filter: blur(24px);
