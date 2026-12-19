@@ -29,6 +29,17 @@ export function App() {
   const [healthOpen, setHealthOpen] = useState(false);
   const [costOpen, setCostOpen] = useState(false);
   const [page, setPage] = useState<'tour' | 'dashboard'>(() => new URLSearchParams(location.search).get('page') === 'dashboard' ? 'dashboard' : 'tour');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try { return localStorage.getItem('nexustower-theme') === 'light' ? 'light' : 'dark'; }
+    catch { return 'dark'; }
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try { localStorage.setItem('nexustower-theme', theme); } catch { /* stockage indisponible : thème conservé pour cette session */ }
+  }, [theme]);
+
+  const themeToggle = <button className="theme-toggle" type="button" onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')} aria-label={theme === 'dark' ? 'Activer le thème clair' : 'Activer le thème nuit'} title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode nuit'}><span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span></button>;
 
   // Garde l'étage dans l'URL pour pouvoir partager un lien direct ou recharger.
   useEffect(() => {
@@ -92,6 +103,7 @@ export function App() {
       <nav className="page-nav" aria-label="Navigation principale">
         <button className="page-nav__brand" onClick={() => changePage('tour')}>NEXUSTOWER</button>
         <div className="page-nav__links"><button onClick={() => changePage('tour')}>Tour</button><button className="is-active" aria-current="page">Dashboard</button></div>
+        {themeToggle}
       </nav>
       <Dashboard tower={tower} error={error} onOpenFloor={(index) => { setFloorIndex(index); changePage('tour'); }} />
     </div>;
@@ -120,6 +132,7 @@ export function App() {
       <nav className="page-nav" aria-label="Navigation principale">
         <button className="page-nav__brand" onClick={() => { goTo(null); changePage('tour'); }}>NEXUSTOWER</button>
         <div className="page-nav__links"><button className="is-active" aria-current="page">Tour</button><button onClick={() => changePage('dashboard')}>Dashboard</button></div>
+        {themeToggle}
       </nav>
       <Canvas orthographic shadows camera={{ position: [30, 30, 30], zoom: 30, near: -200, far: 400 }} dpr={[1, 2]} gl={{ alpha: true }}>
         
