@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS agent_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_sessions_agent ON agent_sessions(agent_id, started_at DESC);
 CREATE INDEX IF NOT EXISTS idx_agent_sessions_project ON agent_sessions(project_name, started_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_agent_sessions_runtime_identity ON agent_sessions(runtime, runtime_session_id) WHERE runtime_session_id IS NOT NULL;
 CREATE TABLE IF NOT EXISTS agent_events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     event_type TEXT NOT NULL,
@@ -250,6 +251,68 @@ def record_session(agent_id: str, project_name: str | None, status: str, runtime
         _event(conn, "agent.session.started" if status in ("starting","running") else "agent.session.recorded",
                agent["id"], project_name, session_id, {"status": status, "task_id": task_id})
         return dict(conn.execute("SELECT * FROM agent_sessions WHERE id=?", (session_id,)).fetchone())
+
+
+def sync_runtime_session(*, slug: str, name: str, role: str, runtime: str,
+                         runtime_session_id: str, status: str, project_name: str | None = None,
+                         cwd: str | None = None, branch: str | None = None,
+                         pid: int | None = None, cost_usd: float | None = None,
+                         description: str = "", capabilities: list[str] | None = None) -> dict:
+    """Synchronise une identité runtime et sa session de façon idempotente.
+
+    Une même session runtime conserve son identifiant interne entre deux scans.
+    Les runtimes restent explicitement séparés (claude-code, neronos-local, etc.).
+    """
+    if not runtime_session_id:
+        raise ValueError("runtime_session_id est obligatoire.")
+    if status not in ("starting", "running", "waiting", "completed", "failed", "stopped"):
+        raise ValueError("Statut de session invalide.")
+    now = now_iso()
+    with journal.connect() as conn:
+        agent = conn.execute("SELECT * FROM agent_profiles WHERE slug=?", (slug,)).fetchone()
+        if agent:
+            agent_id = agent["id"]
+            conn.execute(
+                "UPDATE agent_profiles SET name=?,role=?,description=?,capabilities_json=?,updated_at=? WHERE id=?",
+                (name, role, description, json.dumps(capabilities or [], ensure_ascii=False), now, agent_id),
+            )
+        else:
+            agent_id = str(uuid.uuid4())
+            conn.execute(
+                "INSERT INTO agent_profiles(id,slug,name,role,description,capabilities_json,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)",
+                (agent_id, slug, name, role, description, json.dumps(capabilities or [], ensure_ascii=False), now, now),
+            )
+            _event(conn, "agent.profile.discovered", agent_id, project_name, agent_id,
+                   {"slug": slug, "runtime": runtime})
+        existing = conn.execute(
+            "SELECT * FROM agent_sessions WHERE runtime=? AND runtime_session_id=?",
+            (runtime, runtime_session_id),
+        ).fetchone()
+        finished = now if status in ("completed", "failed", "stopped") else None
+        if existing:
+            if existing["agent_id"] != agent_id:
+                raise ValueError("Cette session runtime est déjà associée à un autre profil.")
+            conn.execute(
+                "UPDATE agent_sessions SET project_name=?,cwd=?,branch=?,status=?,pid=?,"
+                "cost_usd=COALESCE(?,cost_usd),finished_at=? WHERE id=?",
+                (project_name, cwd, branch, status, pid, cost_usd, finished, existing["id"]),
+            )
+            session_id = existing["id"]
+            event_type = "agent.session.synced"
+        else:
+            session_id = str(uuid.uuid4())
+            conn.execute(
+                "INSERT INTO agent_sessions(id,agent_id,project_name,runtime,runtime_session_id,cwd,branch,status,cost_usd,pid,started_at,finished_at) "
+                "VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                (session_id, agent_id, project_name, runtime, runtime_session_id,
+                 cwd, branch, status, cost_usd, pid, now, finished),
+            )
+            event_type = "agent.session.discovered"
+        _event(conn, event_type, agent_id, project_name, session_id,
+               {"runtime": runtime, "runtime_session_id": runtime_session_id, "status": status})
+        session = dict(conn.execute("SELECT * FROM agent_sessions WHERE id=?", (session_id,)).fetchone())
+        profile = _dict(conn.execute("SELECT * FROM agent_profiles WHERE id=?", (agent_id,)).fetchone())
+    return {"agent": profile, "session": session}
 
 def recent_events(limit: int = 100) -> list[dict]:
     with journal.connect() as conn:
