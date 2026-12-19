@@ -23,6 +23,7 @@
         <span class="menu-toggle-label">Navigation</span>
         <span class="menu-toggle-chevron">{{ ui.icon("chevron") }}</span>
       </summary>
+    <div class="menu-panel">
     <nav class="nav">
       <div class="nav-section"><p class="nav-section-title">PILOTAGE</p>
 <a class="nav-item {{ 'is-active' if nav == 'server' }}" href="/overview" aria-label="Vue d'ensemble" title="Vue d'ensemble">{{ ui.icon("pulse") }}<span class="nav-label">Vue d'ensemble</span></a>
@@ -52,6 +53,7 @@
       <form method="post" action="/logout">
         <button type="submit" class="btn btn-ghost btn-block">{{ ui.icon("back") }}Se déconnecter</button>
       </form>
+    </div>
     </div>
     </details>
    </div>
