@@ -239,6 +239,12 @@ def record_session(agent_id: str, project_name: str | None, status: str, runtime
             if not assignment: raise ValueError("Affectation invalide pour cet agent.")
             if project_name and project_name != assignment["project_name"]: raise ValueError("Projet incohérent avec l'affectation.")
             project_name = assignment["project_name"]
+        if task_id:
+            task = conn.execute("SELECT * FROM agent_tasks WHERE id=? AND agent_id=?", (task_id, agent["id"])).fetchone()
+            if not task: raise ValueError("La mission ne correspond pas à cet agent.")
+            if project_name and task["project_name"] and project_name != task["project_name"]:
+                raise ValueError("Projet incohérent avec la mission.")
+            project_name = project_name or task["project_name"]
         conn.execute("INSERT INTO agent_sessions(id,agent_id,assignment_id,task_id,project_name,runtime,runtime_session_id,cwd,branch,status,pid,started_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                      (session_id, agent["id"], assignment_id, task_id, project_name, runtime, runtime_session_id, cwd, branch, status, pid, now))
         _event(conn, "agent.session.started" if status in ("starting","running") else "agent.session.recorded",
@@ -252,3 +258,24 @@ def recent_events(limit: int = 100) -> list[dict]:
     for row in rows:
         item = dict(row); item["payload"] = json.loads(item.pop("payload_json") or "{}"); out.append(item)
     return out
+
+
+def update_session(session_id: str, status: str, cost_usd: float | None = None) -> dict | None:
+    finished = now_iso() if status in ("completed", "failed", "stopped") else None
+    with journal.connect() as conn:
+        old = conn.execute("SELECT * FROM agent_sessions WHERE id=?", (session_id,)).fetchone()
+        if not old:
+            return None
+        conn.execute(
+            "UPDATE agent_sessions SET status=?,cost_usd=COALESCE(?,cost_usd),finished_at=? WHERE id=?",
+            (status, cost_usd, finished, session_id),
+        )
+        event = {
+            "running": "agent.session.started",
+            "waiting": "agent.session.waiting",
+            "completed": "agent.session.completed",
+            "failed": "agent.session.failed",
+            "stopped": "agent.session.stopped",
+        }[status]
+        _event(conn, event, old["agent_id"], old["project_name"], session_id, {"status": status, "cost_usd": cost_usd})
+        return dict(conn.execute("SELECT * FROM agent_sessions WHERE id=?", (session_id,)).fetchone())
