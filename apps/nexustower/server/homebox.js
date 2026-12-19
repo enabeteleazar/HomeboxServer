@@ -105,6 +105,49 @@ export async function loadAgentRegistry({ force = false } = {}) {
   }
 }
 
+/* Synchronisation runtime : évite de réécrire le même état à chaque rafraîchissement de la Tour. */
+const runtimeSyncCache = new Map();
+const RUNTIME_SYNC_TTL_MS = 15_000;
+
+/** Publie une session Claude Code dans le registre central. Le jeton reste côté serveur. */
+export async function syncClaudeRuntimeSession(agent, projectName = null) {
+  const id = agent?.id;
+  if (!id) return { ok: false, skipped: true };
+  const now = Date.now();
+  if (now - (runtimeSyncCache.get(id) ?? 0) < RUNTIME_SYNC_TTL_MS) return { ok: true, cached: true };
+  runtimeSyncCache.set(id, now); // limite aussi les tentatives répétées si le dashboard est indisponible
+  try {
+    const token = await readToken();
+    const status = agent.status === 'working' ? 'running'
+      : agent.status === 'waiting' ? 'waiting' : 'stopped';
+    const payload = {
+      agent_slug: `claude-${id}`,
+      agent_name: agent.title || agent.name || `Claude ${id.slice(0, 8)}`,
+      agent_role: 'Agent Claude Code',
+      description: 'Session Claude Code découverte automatiquement par NexusTower.',
+      capabilities: ['code', 'terminal', 'project-work'],
+      runtime: 'claude-code',
+      runtime_session_id: id,
+      status,
+      project_name: projectName,
+      cwd: agent.cwds?.[0] ?? null,
+      branch: agent.branch ?? null,
+      cost_usd: typeof agent.costUSD === 'number' && Number.isFinite(agent.costUSD) ? agent.costUSD : null,
+    };
+    const res = await fetch(`${homeboxConfig.api}/runtime/sessions/sync`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower', 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    invalidateAgentRegistry();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: String(err.message ?? err) };
+  }
+}
+
 /** Force le prochain rafraîchissement du registre central. */
 export function invalidateAgentRegistry() {
   agentRegistryCache.at = 0;
