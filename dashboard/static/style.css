@@ -1285,3 +1285,16 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* Hamburger icon drawn in CSS so the mobile trigger reads as a menu. */
+@media (max-width: 860px) {
+  .mobile-menu-toggle .menu-toggle-icon { display: block; width: 19px; height: 14px; position: relative; }
+  .mobile-menu-toggle .menu-toggle-icon .icon { display: none; }
+  .mobile-menu-toggle .menu-toggle-icon::before,
+  .mobile-menu-toggle .menu-toggle-icon::after {
+    content: ""; position: absolute; left: 0; width: 19px; height: 2px;
+    border-radius: 2px; background: currentColor;
+  }
+  .mobile-menu-toggle .menu-toggle-icon::before { top: 2px; box-shadow: 0 5px currentColor; }
+  .mobile-menu-toggle .menu-toggle-icon::after { top: 12px; }
+}
