@@ -207,3 +207,25 @@ srv.update_project("duoLingo", status="paused", notes="en attente des maquettes"
 Une régression est explicitement couverte : `make start` lance le serveur d'un projet en arrière-plan, et le sous-shell qui le porte garde le tube de sortie ouvert tant que le serveur tourne. La sortie des commandes passe donc par un fichier temporaire et jamais par un tube — sinon l'action resterait « en cours » indéfiniment et le projet verrouillé.
 
 En revanche, **aucun compte réel n'a été touché** : les vraies commandes `git init`, `gh repo create`, `vercel link` et `vercel deploy` n'ont jamais été exécutées depuis l'environnement de développement. C'est le premier `make sync` / premier deploy réel qui les éprouve ; le message affiché après chaque étape dit clairement si elle a réussi.
+
+
+## Découverte native des sessions Claude Code
+
+Le module `claude_runtime.py` découvre désormais les transcriptions locales de Claude Code directement depuis FastAPI. Il lit uniquement la fin de chaque fichier JSONL (512 Kio maximum), ignore les sessions anciennes (30 jours par défaut), analyse l'activité, les outils, la branche, les coûts, le dossier de travail et les sous-agents.
+
+Configuration facultative :
+
+- `CLAUDE_PROJECTS_DIR` : dossier des projets Claude Code (défaut : `~/.claude/projects`).
+- `PROJECTS_ROOT` : racine des projets (défaut : `/srv/Projects`).
+- `MAX_AGE_DAYS` : ancienneté maximale des sessions (défaut : `30`).
+
+Routes protégées par le jeton Bearer de l'API :
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| GET | `/api/v1/runtime/claude/sessions` | Découvrir et résumer les sessions, sans modifier le registre |
+| POST | `/api/v1/runtime/claude/sessions/sync` | Découvrir les sessions puis synchroniser leur état dans le registre Agents |
+
+La synchronisation réutilise `agent_registry.sync_runtime_session()` et reste idempotente. Les projets sont rattachés uniquement s'ils existent dans le registre HomeboxServer ; les sessions hors projet restent globales.
+
+Cette première étape ne remplace pas encore le moteur Node de NexusTower : elle fournit un scanner Python et des routes de validation indépendantes. Le basculement du frontend et la suppression du service Node attendent la parité fonctionnelle et les tests en conditions réelles.
