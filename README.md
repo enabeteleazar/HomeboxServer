@@ -74,3 +74,16 @@ Le dépôt inclut un agent Claude Code dédié à l'administration et à la fiab
 - `docs/jarvis/AGENT-OPERATIONS.md` : contrat de délégation multi-agents.
 
 Cette définition configure le comportement de l'agent dans Claude Code. Elle ne déploie pas à elle seule un service résident, une télémétrie temps réel ou un failover automatique ; ces automatisations doivent être implémentées et activées séparément.
+
+
+## Intégration NexusTower
+
+NexusTower utilise l'API privée `/api/v1` de ce dashboard pour alimenter son espace de supervision :
+
+- la **Tour** affiche la présence des projets et les voyants de santé du serveur ;
+- le **Dashboard NexusTower** présente une fiche par projet avec son état, son port, Git, les commits, les déploiements et l'activité récente ;
+- les actions d'exploitation restent exécutées par HomeboxServer, qui conserve le registre, les commandes autorisées et le journal.
+
+La connexion est faite de serveur à serveur. Le jeton `DASHBOARD_API_TOKEN` est configuré côté NexusTower (par défaut dans `/srv/.env`) et ne doit jamais être exposé au navigateur ni ajouté à une variable Vite `VITE_*`.
+
+Documentation du côté interface : [NexusTower — intégration HomeboxServer](https://github.com/enabeteleazar/NexusTower/blob/develop/docs/HOMEBOX-INTEGRATION.md).
