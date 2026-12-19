@@ -691,3 +691,129 @@ def logs_plain(name: str, lines: int = 300):
     except services.ServiceError as exc:
         return PlainTextResponse(exc.message, status_code=exc.status_code)
     return PlainTextResponse(content or f"Pas de log pour « {name} » — le projet n'a peut-être jamais été démarré.")
+
+
+# --- NexusTower : interfaces MVP du registre Agents / Projets ---------------
+
+@app.get("/agents", response_class=HTMLResponse, include_in_schema=False)
+def agents_page(request: Request):
+    return render(request, "agents.html", nav="agents", agents=agent_registry.list_agents())
+
+
+@app.post("/agents/new", include_in_schema=False)
+def agents_create(slug: str = Form(...), name: str = Form(...), role: str = Form(...),
+                  description: str = Form(""), capabilities: str = Form("")):
+    import re
+    slug = slug.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_.-]{1,63}", slug):
+        return back("/agents", "Identifiant invalide : 2 à 64 caractères, minuscules, chiffres, . _ -.", "error")
+    try:
+        agent_registry.create_agent(
+            slug=slug, name=name.strip(), role=role.strip(), description=description.strip(),
+            capabilities=[v.strip() for v in capabilities.split(",") if v.strip()],
+        )
+    except Exception as exc:
+        if "UNIQUE constraint failed" in str(exc):
+            return back("/agents", "Cet identifiant existe déjà.", "error")
+        return back("/agents", f"Création impossible : {str(exc)[:160]}", "error")
+    return back("/agents", f"Profil {name.strip()} créé")
+
+
+@app.get("/assignments", response_class=HTMLResponse, include_in_schema=False)
+def assignments_page(request: Request):
+    return render(request, "assignments.html", nav="assignments",
+                  assignments=agent_registry.list_assignments(),
+                  agents=agent_registry.list_agents(), projects=services.list_projects())
+
+
+@app.post("/assignments/new", include_in_schema=False)
+def assignments_create(agent_id: str = Form(...), project_name: str = Form(...),
+                       role: str = Form(...), responsibility: str = Form(""),
+                       status: str = Form("active")):
+    if status not in {"proposed", "active", "paused"}:
+        return back("/assignments", "Statut d'affectation invalide.", "error")
+    try:
+        if not any(p.get("name") == project_name for p in services.list_projects()):
+            return back("/assignments", "Projet absent du registre HomeboxServer.", "error")
+        agent_registry.assign_agent(agent_id=agent_id, project_name=project_name,
+                                    role=role.strip(), responsibility=responsibility.strip(), status=status)
+    except Exception as exc:
+        return back("/assignments", f"Affectation impossible : {str(exc)[:160]}", "error")
+    return back("/assignments", f"{agent_id} affecté à {project_name}")
+
+
+@app.post("/assignments/{assignment_id}/status", include_in_schema=False)
+def assignments_status(assignment_id: str, status: str = Form(...)):
+    if status not in {"proposed", "active", "paused", "ended"}:
+        return back("/assignments", "Statut invalide.", "error")
+    try:
+        item = agent_registry.update_assignment(assignment_id, status=status)
+    except Exception as exc:
+        return back("/assignments", f"Mise à jour impossible : {str(exc)[:160]}", "error")
+    return back("/assignments", "Affectation mise à jour" if item else "Affectation inconnue",
+                "ok" if item else "error")
+
+
+@app.get("/tasks", response_class=HTMLResponse, include_in_schema=False)
+def tasks_page(request: Request):
+    return render(request, "tasks.html", nav="tasks", tasks=agent_registry.list_tasks(),
+                  agents=agent_registry.list_agents(), assignments=agent_registry.list_assignments(),
+                  projects=services.list_projects())
+
+
+@app.post("/tasks/new", include_in_schema=False)
+def tasks_create(agent_id: str = Form(...), title: str = Form(...), description: str = Form(""),
+                 project_name: str = Form(""), assignment_id: str = Form(""),
+                 priority: str = Form("normal")):
+    if priority not in {"low", "normal", "high", "urgent"}:
+        return back("/tasks", "Priorité invalide.", "error")
+    try:
+        agent_registry.create_task(agent_id=agent_id, title=title.strip(), description=description.strip(),
+                                   project_name=project_name or None, assignment_id=assignment_id or None,
+                                   priority=priority)
+    except Exception as exc:
+        return back("/tasks", f"Création de mission impossible : {str(exc)[:160]}", "error")
+    return back("/tasks", "Mission créée")
+
+
+@app.post("/tasks/{task_id}/status", include_in_schema=False)
+def tasks_status(task_id: str, status: str = Form(...)):
+    if status not in {"backlog", "ready", "in_progress", "blocked", "review", "done", "cancelled"}:
+        return back("/tasks", "Statut de mission invalide.", "error")
+    try:
+        item = agent_registry.update_task(task_id, status=status)
+    except Exception as exc:
+        return back("/tasks", f"Mise à jour impossible : {str(exc)[:160]}", "error")
+    return back("/tasks", "Mission mise à jour" if item else "Mission inconnue", "ok" if item else "error")
+
+
+@app.get("/sessions", response_class=HTMLResponse, include_in_schema=False)
+def sessions_page(request: Request):
+    return render(request, "sessions.html", nav="sessions",
+                  sessions=agent_registry.list_sessions(), agents=agent_registry.list_agents())
+
+
+@app.post("/sessions/{session_id}/status", include_in_schema=False)
+def sessions_status(session_id: str, status: str = Form(...)):
+    if status not in {"running", "waiting", "completed", "failed", "stopped"}:
+        return back("/sessions", "Statut de session invalide.", "error")
+    try:
+        item = agent_registry.update_session(session_id, status)
+    except Exception as exc:
+        return back("/sessions", f"Mise à jour impossible : {str(exc)[:160]}", "error")
+    return back("/sessions", "Session mise à jour" if item else "Session inconnue", "ok" if item else "error")
+
+
+@app.get("/tower", response_class=HTMLResponse, include_in_schema=False)
+def tower_page(request: Request):
+    agents = agent_registry.list_agents()
+    sessions = agent_registry.list_sessions()
+    active = [s for s in sessions if s.get("status") in {"starting", "running", "waiting"}]
+    return render(request, "tower.html", nav="tower", agents=agents, sessions=active,
+                  assignments=agent_registry.list_assignments(), tasks=agent_registry.list_tasks())
+
+
+@app.get("/journal", response_class=HTMLResponse, include_in_schema=False)
+def central_journal_page(request: Request):
+    return render(request, "central_journal.html", nav="journal",
+                  entries=journal.list_activity(limit=200), events=agent_registry.recent_events(100))
