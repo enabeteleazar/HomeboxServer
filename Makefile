@@ -26,7 +26,7 @@ INFRA_TARGETS := install-node install tools upgrade firewall firewall-check hard
 # Cibles transmises à dashboard/Makefile
 DASH_TARGETS  := dashboard-password api-token sync list
 
-.PHONY: help setup dashboard-venv dashboard-unit dashboard-restart dashboard-logs lint \
+.PHONY: help setup dashboard-venv dashboard-unit dashboard-restart dashboard-logs lint agents-test \
         $(INFRA_TARGETS) $(DASH_TARGETS)
 
 help: ## Affiche cette aide
@@ -62,6 +62,9 @@ dashboard-restart: ## Redémarre le dashboard (après une mise à jour du code)
 
 dashboard-logs: ## Journal du dashboard en direct
 	journalctl -u $(UNIT) -f
+
+agents-test: ## Tests unitaires du registre Agents / Projets / Missions / Sessions
+	cd "$(DASH_DIR)" && python3 -m unittest -v test_agent_registry
 
 lint: ## Vérifie la syntaxe des scripts (infra) et du code Python (dashboard)
 	@$(MAKE) --no-print-directory -C infra lint
