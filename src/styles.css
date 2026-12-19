@@ -1071,3 +1071,20 @@ button { -webkit-tap-highlight-color: transparent; }
   .page-nav { gap:8px; }
   .page-nav__links { min-width:0; }
 }
+
+
+/* Mobile: navigation Tour / Dashboard toujours ancrée au bas de l'écran */
+@media (max-width: 760px) {
+  .page-nav {
+    position: fixed;
+    top: auto;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    left: 50%;
+    right: auto;
+    z-index: 1000;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
+  .page-nav__links { flex: 1 1 auto; }
+}
