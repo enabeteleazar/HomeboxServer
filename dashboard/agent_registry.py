@@ -225,7 +225,13 @@ def list_sessions(agent_id: str | None = None, project_name: str | None = None) 
     if project_name: clauses.append("project_name=?"); params.append(project_name)
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     with journal.connect() as conn:
-        rows = conn.execute("SELECT * FROM agent_sessions" + where + " ORDER BY started_at DESC LIMIT 200", params).fetchall()
+        rows = conn.execute(
+            "SELECT s.*, p.name AS agent_name, p.slug AS agent_slug "
+            "FROM agent_sessions s JOIN agent_profiles p ON p.id=s.agent_id"
+            + where.replace("agent_id=?", "s.agent_id=?").replace("project_name=?", "s.project_name=?")
+            + " ORDER BY s.started_at DESC LIMIT 200",
+            params,
+        ).fetchall()
     return [dict(r) for r in rows]
 
 def record_session(agent_id: str, project_name: str | None, status: str, runtime_session_id: str | None = None,
