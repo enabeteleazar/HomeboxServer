@@ -1025,3 +1025,8 @@ a { text-underline-offset: 3px; }
     box-shadow: none;
   }
 }
+
+@media (max-width: 860px) {
+  .menu-toggle-chevron { transform: rotate(90deg); transition: transform .18s ease; }
+  .mobile-menu[open] .menu-toggle-chevron { transform: rotate(-90deg); }
+}
