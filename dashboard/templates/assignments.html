@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Affectations{% endblock %}
+{% block heading %}Affectations Agents ↔ Projets{% endblock %}
+{% block subheading %}<p class="sub">Équipe projet et responsabilités. Une affectation ne lance pas une session.</p>{% endblock %}
+{% block content %}
+<section class="card"><header class="card-head"><div><h2>Nouvelle affectation</h2><p class="card-sub">Le projet est sélectionné depuis le registre officiel HomeboxServer.</p></div></header>
+<div class="card-body">
+{% if agents and projects %}
+<form method="post" action="/assignments/new" class="form-stack">
+  <div class="field-row">
+    <div class="field"><label for="as-agent">Agent</label><select id="as-agent" name="agent_id" required>{% for a in agents %}<option value="{{ a.id }}">{{ a.name }} · {{ a.role }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="as-project">Projet</label><select id="as-project" name="project_name" required>{% for p in projects %}<option value="{{ p.name }}">{{ p.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="as-role">Rôle dans ce projet</label><input id="as-role" name="role" required placeholder="Référent backend"></div>
+  </div>
+  <div class="field"><label for="as-responsibility">Responsabilité</label><textarea id="as-responsibility" name="responsibility" rows="2" placeholder="Périmètre confié…"></textarea></div>
+  <div class="field"><label for="as-status">État initial</label><select id="as-status" name="status"><option value="active">Active</option><option value="proposed">Proposée</option><option value="paused">En pause</option></select></div>
+  <button class="btn btn-primary" type="submit">Enregistrer l'affectation</button>
+</form>
+{% elif not agents %}<p class="empty">Crée d'abord un profil dans <a href="/agents">Agents</a>.</p>
+{% else %}<p class="empty">Aucun projet n'est enregistré. Ajoute ou synchronise un projet avant de l'affecter.</p>{% endif %}
+</div></section>
+<section class="card"><header class="card-head"><div><h2>Affectations enregistrées</h2><p class="card-sub">{{ assignments|length }} relation(s) agent-projet.</p></div></header>
+<div class="table-wrap"><table class="table"><thead><tr><th>Agent</th><th>Projet</th><th>Rôle projet</th><th>Responsabilité</th><th>Statut</th><th>Modifier</th></tr></thead><tbody>
+{% for a in assignments %}<tr>
+<td data-label="Agent"><strong>{{ a.agent_name }}</strong><span class="cell-sub mono">{{ a.agent_slug }}</span></td><td data-label="Projet">{{ a.project_name }}</td><td data-label="Rôle">{{ a.role }}</td><td data-label="Responsabilité">{{ a.responsibility or "—" }}</td>
+<td data-label="Statut">{{ a.status }}</td><td data-label="Modifier"><form method="post" action="/assignments/{{ a.id }}/status" class="inline-form"><select name="status" aria-label="Statut de l'affectation"><option value="proposed" {{ "selected" if a.status == "proposed" }}>Proposée</option><option value="active" {{ "selected" if a.status == "active" }}>Active</option><option value="paused" {{ "selected" if a.status == "paused" }}>En pause</option><option value="ended" {{ "selected" if a.status == "ended" }}>Terminée</option></select><button class="btn" type="submit">OK</button></form></td>
+</tr>{% else %}<tr><td colspan="6"><p class="empty">Aucune affectation enregistrée.</p></td></tr>{% endfor %}
+</tbody></table></div></section>
+{% endblock %}
