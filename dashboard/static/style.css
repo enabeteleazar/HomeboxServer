@@ -1522,3 +1522,18 @@ input::placeholder,textarea::placeholder { color: rgba(225,230,255,.36); }
 }
 .nav-item-disabled .icon { width: 15px; height: 15px; opacity: .42; }
 :root[data-theme="light"] .nav-item-disabled { color: rgba(55,61,92,.42); }
+
+
+/* NexusTower MVP — formulaires et listes */
+.form-stack { display:flex; flex-direction:column; gap:.85rem; }
+.inline-form { display:flex; align-items:center; gap:.4rem; min-width:12rem; }
+.inline-form select { min-width:7rem; }
+.stack-list { display:flex; flex-direction:column; gap:.65rem; }
+.list-row { display:flex; align-items:flex-start; justify-content:space-between; gap:1rem; padding:.85rem 0; border-bottom:1px solid var(--border); }
+.list-row:last-child { border-bottom:0; }
+.list-row > div { min-width:0; }
+.list-row .muted { margin:.35rem 0; }
+@media (max-width: 720px) {
+  .inline-form { min-width:0; flex-wrap:wrap; }
+  .list-row { flex-direction:column; }
+}
