@@ -7,7 +7,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { config, findSession, LAB_FLOORS } from './tower.js';
-import { loadAgentRegistry, syncLaunchedSession } from './homebox.js';
+import { syncLaunchedSession } from './homebox.js';
 
 export const launcherConfig = {
   claudeBin: process.env.CLAUDE_BIN ?? path.join(os.homedir(), '.local', 'bin', 'claude'),
@@ -91,10 +91,7 @@ export async function launchAgent(name, rawPrompt, agentSlug) {
   const prompt = String(rawPrompt ?? '').trim();
   if (!prompt) return { status: 422, body: { error: 'La consigne est vide.' } };
   if (prompt.length > launcherConfig.maxPromptChars) return { status: 422, body: { error: `Consigne trop longue (${launcherConfig.maxPromptChars} caractères au plus).` } };
-  if (!agentSlug) return { status: 422, body: { error: 'Choisis un agent permanent avant le lancement.' } };
-  const registry = await loadAgentRegistry({ force: true });
-  if (!registry.connected) return { status: 503, body: { error: 'Registre HomeboxServer indisponible : lancement refusé.' } };
-  if (!registry.agents.some((agent) => agent.slug === agentSlug)) return { status: 404, body: { error: 'Agent permanent inconnu.' } };
+  if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(String(agentSlug ?? ''))) return { status: 422, body: { error: 'Choisis un agent permanent valide.' } };
   const dir = await projectDir(name);
   if (!dir) return { status: 404, body: { error: `Projet inconnu : ${name}` } };
   if (runningCount(name) >= launcherConfig.maxPerFloor) {
@@ -113,9 +110,7 @@ export async function resumeAgent(sessionId, rawPrompt, agentSlug) {
   const prompt = String(rawPrompt ?? '').trim();
   if (!prompt) return { status: 422, body: { error: 'La consigne est vide.' } };
   if (prompt.length > launcherConfig.maxPromptChars) return { status: 422, body: { error: `Consigne trop longue (${launcherConfig.maxPromptChars} caractères au plus).` } };
-  if (!agentSlug) return { status: 422, body: { error: 'Cette session doit être affectée à un agent permanent avant reprise.' } };
-  const registry = await loadAgentRegistry({ force: true });
-  if (!registry.connected || !registry.agents.some((agent) => agent.slug === agentSlug)) return { status: 503, body: { error: 'Agent permanent indisponible dans le registre HomeboxServer.' } };
+  if (!/^[a-z0-9][a-z0-9_.-]{1,63}$/.test(String(agentSlug ?? ''))) return { status: 422, body: { error: 'Cette session doit être affectée à un agent permanent avant reprise.' } };
   const found = await findSession(sessionId);
   if (!found) return { status: 404, body: { error: 'Session introuvable.' } };
   const { agent, launchCwd, project } = found;
@@ -147,7 +142,7 @@ function run(name, dir, prompt, sessionId, resumed, agentSlug) {
     return { status: 500, body: { error: `Impossible de lancer Claude Code : ${err.message}` } };
   }
 
-  const launch = { id: randomUUID(), sessionId, resumed, prompt, agentSlug, startedAt: new Date().toISOString(), status: 'running', child };
+  const launch = { id: randomUUID(), sessionId, resumed, prompt, agentSlug, cwd: dir, startedAt: new Date().toISOString(), status: 'running', child };
   // Le nouveau lancement en tête ; on ne garde que les plus récents, sans jamais oublier un agent en cours.
   const list = [launch, ...(launches.get(name) ?? [])];
   launches.set(name, list.filter((l, i) => i < launcherConfig.historyPerFloor || l.status === 'running'));
@@ -203,14 +198,14 @@ export function stopAgent(name, sessionId) {
     const launch = list.find((l) => l.sessionId === sessionId && l.status === 'running');
     if (!launch) return { status: 404, body: { error: 'Cet agent ne travaille plus.' } };
     stop(launch, 'Arrêté depuis la tour');
-    void syncLaunchedSession({ agentSlug: launch.agentSlug, sessionId: launch.sessionId, status: 'stopped', projectName: name, cwd: null });
+    void syncLaunchedSession({ agentSlug: launch.agentSlug, sessionId: launch.sessionId, status: 'stopped', projectName: name, cwd: launch.cwd });
     return { status: 200, body: publicView(launch) };
   }
   const running = list.filter((l) => l.status === 'running');
   if (!running.length) return { status: 404, body: { error: 'Aucun agent en cours à cet étage.' } };
   for (const l of running) {
     stop(l, 'Arrêté depuis la tour');
-    void syncLaunchedSession({ agentSlug: l.agentSlug, sessionId: l.sessionId, status: 'stopped', projectName: name, cwd: null });
+    void syncLaunchedSession({ agentSlug: l.agentSlug, sessionId: l.sessionId, status: 'stopped', projectName: name, cwd: l.cwd });
   }
   return { status: 200, body: { launches: launchesOf(name) } };
 }
