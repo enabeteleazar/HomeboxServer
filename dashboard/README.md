@@ -246,6 +246,15 @@ La découverte Claude Code est en lecture seule par défaut :
 
 L'interface **Sessions** présente les transcriptions non liées et permet de choisir l'un des six agents permanents. Une session Claude n'est pas un agent : plusieurs sessions peuvent appartenir au même agent. Le scanner ne déduit pas l'identité d'un agent à partir du seul nom du projet ou d'un prompt.
 
+Pour rendre ces agents utilisables depuis tous les projets, installe leurs six définitions Claude Code en portée utilisateur. Le script copie les fichiers depuis StackMonsters vers `~/.claude/agents/` sans écraser une définition existante. Utilise `--force` uniquement pour remplacer une définition (une sauvegarde `.bak` est alors créée) :
+
+```bash
+cd /srv/Projects/HomeboxServer
+python3 dashboard/install_agent_definitions.py
+```
+
+NexusTower transmet ensuite le slug choisi à Claude Code avec `--agent <slug>` et synchronise le cycle de vie de la session sur le profil permanent. Le lancement est refusé si le registre HomeboxServer ne répond pas ou si aucun agent permanent n'est choisi.
+
 Validation locale après mise à jour :
 
 ```bash
@@ -258,6 +267,7 @@ sudo systemctl restart homeboxserver.service
 Puis vérifier les profils et la découverte avec le jeton API :
 
 ```bash
-curl -fsS -H "Authorization: Bearer $DASHBOARD_API_TOKEN" http://127.0.0.1:5199/api/v1/agents
-curl -fsS -H "Authorization: Bearer $DASHBOARD_API_TOKEN" http://127.0.0.1:5199/api/v1/runtime/claude/sessions
+TOKEN="$(grep '^DASHBOARD_API_TOKEN=' /srv/.env | cut -d= -f2- | tr -d \"'\\\"'\")"
+curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:5199/api/v1/agents
+curl -fsS -H "Authorization: Bearer $TOKEN" http://127.0.0.1:5199/api/v1/runtime/claude/sessions
 ```
