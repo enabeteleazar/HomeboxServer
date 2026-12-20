@@ -9,6 +9,34 @@
   <article class="stat"><p class="stat-label">Actives / en attente</p><p class="stat-value">{{ sessions|selectattr("status","in",["starting","running","waiting"])|list|length }}</p><p class="stat-note">État synchronisé depuis le runtime</p></article>
   <article class="stat"><p class="stat-label">Runtimes</p><p class="stat-value">{{ sessions|map(attribute="runtime")|unique|list|length }}</p><p class="stat-note">Claude Code et autres runtimes enregistrés</p></article>
 </section>
+{% if discovered_sessions %}
+<section class="card">
+  <header class="card-head"><div><h2>Sessions Claude à affecter</h2><p class="card-sub">Ces transcriptions existent sur le serveur mais ne sont pas encore reliées à une identité permanente. Une affectation manuelle évite toute attribution hasardeuse.</p></div></header>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>Session</th><th>Projet</th><th>Dernière activité</th><th>État détecté</th><th>Affecter à</th></tr></thead>
+    <tbody>
+    {% for s in discovered_sessions %}
+      <tr>
+        <td data-label="Session"><strong>{{ s.title or s.agentName or s.name }}</strong><span class="cell-sub mono">{{ s.id }}</span></td>
+        <td data-label="Projet">{{ s.projectName or "Projet non reconnu" }}<span class="cell-sub mono">{{ s.cwd or "cwd inconnu" }}</span></td>
+        <td data-label="Dernière activité">{{ s.lastActivity|dt }}</td>
+        <td data-label="État détecté"><span class="pill {{ 'pill-linked' if s.status in ['working','waiting'] else 'pill-neutral' }}">{{ s.status }}</span></td>
+        <td data-label="Affecter à">
+          <form method="post" action="/sessions/assign" class="inline-form">
+            <input type="hidden" name="session_id" value="{{ s.id }}">
+            <select name="agent_slug" required aria-label="Agent permanent">
+              <option value="">Choisir un agent</option>
+              {% for agent in agents %}<option value="{{ agent.slug }}">{{ agent.name }} — {{ agent.role }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-primary" type="submit">Lier</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endif %}
 <section class="card">
   <header class="card-head"><div><h2>Journal des sessions</h2><p class="card-sub">Les états sont pilotés par le runtime. Ils ne sont pas modifiables manuellement depuis cette page.</p></div></header>
   <div class="table-wrap"><table class="table">
