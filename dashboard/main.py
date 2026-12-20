@@ -30,6 +30,7 @@ import webauth  # noqa: E402
 from api import API_VERSION, router as public_router, secured as secured_router  # noqa: E402
 from agents_api import router as agents_router  # noqa: E402
 import agent_registry  # noqa: E402
+import claude_runtime  # noqa: E402
 from jarvis_page import router as jarvis_router  # noqa: E402
 from auth import ENV_KEY, is_configured  # noqa: E402
 from srvctl import journal  # noqa: E402
@@ -790,8 +791,54 @@ def tasks_status(task_id: str, status: str = Form(...)):
 
 @app.get("/sessions", response_class=HTMLResponse, include_in_schema=False)
 def sessions_page(request: Request):
+    sessions = agent_registry.list_sessions()
+    known_runtime_ids = {
+        item.get("runtime_session_id") for item in sessions
+        if item.get("runtime") == "claude-code" and item.get("runtime_session_id")
+    }
+    discovered = [
+        item for item in claude_runtime.discover_sessions()
+        if item["id"] not in known_runtime_ids
+    ]
     return render(request, "sessions.html", nav="sessions",
-                  sessions=agent_registry.list_sessions(), agents=agent_registry.list_agents())
+                  sessions=sessions, agents=agent_registry.list_agents(),
+                  discovered_sessions=discovered)
+
+
+@app.post("/sessions/assign", include_in_schema=False)
+def sessions_assign(session_id: str = Form(...), agent_slug: str = Form(...)):
+    session = next(
+        (item for item in claude_runtime.discover_sessions() if item["id"] == session_id),
+        None,
+    )
+    if session is None:
+        return back("/sessions", "Session Claude Code introuvable ou trop ancienne.", "error")
+    agent = next((item for item in agent_registry.list_agents() if item["slug"] == agent_slug), None)
+    if agent is None:
+        return back("/sessions", "Agent permanent inconnu.", "error")
+    known_projects = {
+        project.get("name") for project in services.list_projects()
+        if isinstance(project, dict) and project.get("name")
+    }
+    project_name = session.get("projectName")
+    if project_name not in known_projects:
+        project_name = None
+    status = {
+        "working": "running", "waiting": "waiting",
+        "idle": "completed", "away": "stopped",
+    }[session["status"]]
+    try:
+        agent_registry.sync_runtime_session(
+            slug=agent["slug"], name=agent["name"], role=agent["role"],
+            description=agent.get("description", ""),
+            capabilities=agent.get("capabilities", []),
+            runtime="claude-code", runtime_session_id=session["id"],
+            status=status, project_name=project_name, cwd=session.get("cwd"),
+            branch=session.get("branch"), cost_usd=session.get("costUSD"),
+        )
+    except (ValueError, LookupError) as exc:
+        return back("/sessions", f"Affectation impossible : {str(exc)[:180]}", "error")
+    return back("/sessions", f"Session affectée à {agent['name']}.")
 
 
 def _nexus_tower_url() -> str | None:
