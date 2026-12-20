@@ -211,7 +211,7 @@ export function stopAgent(name, sessionId) {
 
 /** À l'arrêt du serveur, on n'abandonne pas d'agent orphelin. */
 export function stopAll() {
-  for (const [name, list] of launches) for (const l of list) {
+  for (const list of launches.values()) for (const l of list) {
     stop(l, 'Arrêt du serveur de la tour');
   }
 }
