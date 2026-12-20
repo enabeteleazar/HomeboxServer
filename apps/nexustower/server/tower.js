@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { loadHomebox, loadServerHealth, syncClaudeRuntimeSession } from './homebox.js';
+import { loadHomebox, loadServerHealth, loadAgentRegistry } from './homebox.js';
 import { loadCosts, monthKey } from './costs.js';
 import { launcherConfig, launchesOf } from './launcher.js';
 
@@ -530,19 +530,8 @@ export async function buildTower() {
     }));
   }));
 
-  // Synchronise les sessions découvertes (y compris celles lancées hors de NexusTower).
-  // Les laboratoires comme /srv/Neron ne sont pas des projets Homebox : project_name reste null.
-  const syncJobs = [];
-  const hbForSync = await loadHomebox();
-  for (const [floor, agents] of placed) {
-    // L'API centrale n'accepte que les projets réellement présents dans son registre.
-    const projectPath = projects.includes(floor) ? path.join(root, floor) : null;
-    const projectName = projectPath && hbForSync.connected && hbForSync.byPath.has(projectPath) ? floor : null;
-    for (const agent of agents) syncJobs.push(syncClaudeRuntimeSession(agent, projectName));
-  }
-  const syncResults = await Promise.all(syncJobs);
-  const syncErrors = syncResults.filter((r) => !r.ok && r.error);
-  if (syncErrors.length) console.warn(`Synchronisation Claude Code : ${syncErrors.length} session(s) non synchronisée(s).`);
+  // La Tour découvre les transcriptions en lecture seule. Les identités et l'affectation
+  // des sessions sont gérées exclusivement par le registre HomeboxServer.
 
   // Coûts : chaque réponse du modèle est rattachée au projet de son dossier de travail,
   // sinon à l'étage où la session a été lancée. Le mois en cours repart de zéro chaque mois.
@@ -558,7 +547,18 @@ export async function buildTower() {
     }
   }
 
-  const [hb, health, costRows] = await Promise.all([loadHomebox(), loadServerHealth(), loadCosts(config.claudeDir)]);
+  const [hb, health, costRows, agentRegistry] = await Promise.all([loadHomebox(), loadServerHealth(), loadCosts(config.claudeDir), loadAgentRegistry()]);
+  if (agentRegistry.connected) {
+    const linked = new Map(agentRegistry.sessions.filter((s) => s.runtime === 'claude-code' && s.runtime_session_id).map((s) => [s.runtime_session_id, s]));
+    for (const list of placed.values()) for (const agent of list) {
+      const identity = linked.get(agent.id);
+      if (identity) {
+        agent.name = identity.agent_name;
+        agent.agentSlug = identity.agent_slug;
+        agent.permanentAgent = true;
+      }
+    }
+  }
   const thisMonth = monthKey(new Date());
   const costBy = new Map(); // étage -> Map(mois -> dollars)
   for (const r of costRows) {
