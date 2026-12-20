@@ -1,4 +1,4 @@
-"""Tests unitaires du registre Agents/Projets (sans service Homebox ni Claude requis)."""
+""""Tests unitaires du registre Agents/Projets (sans service Homebox ni Claude requis)."""
 import tempfile
 import unittest
 from pathlib import Path
@@ -19,6 +19,11 @@ class AgentRegistryTests(unittest.TestCase):
         self.path_patch.stop()
         self.temp.cleanup()
 
+    def permanent_agent(self, slug):
+        agent = agent_registry.get_agent(slug)
+        self.assertIsNotNone(agent, f"Profil permanent manquant : {slug}")
+        return agent
+
     def test_builtin_agent_seed_is_idempotent(self):
         agent_registry.init_db()
         first = {item["slug"]: item for item in agent_registry.list_agents()}
@@ -31,9 +36,7 @@ class AgentRegistryTests(unittest.TestCase):
         self.assertEqual(first["jarvis"]["role"], "Sécurité")
 
     def test_agent_project_assignment_and_task(self):
-        agent = agent_registry.create_agent(
-            "donald", "Donald", "Développeur", capabilities=["python", "typescript"]
-        )
+        agent = self.permanent_agent("donald")
         assignment = agent_registry.assign_agent(
             agent["id"], "HomeboxServer", "Développeur référent", "Backend et intégration"
         )
@@ -47,14 +50,14 @@ class AgentRegistryTests(unittest.TestCase):
         self.assertEqual(len(agent_registry.list_assignments(project_name="HomeboxServer")), 1)
 
     def test_task_and_session_must_match_agent(self):
-        first = agent_registry.create_agent("donald", "Donald", "Développeur")
-        second = agent_registry.create_agent("hedy", "Hedy", "DevOps")
+        first = self.permanent_agent("donald")
+        second = self.permanent_agent("hedy")
         task = agent_registry.create_task(first["id"], "Déployer")
         with self.assertRaises(ValueError):
             agent_registry.record_session(second["id"], None, "running", task_id=task["id"])
 
     def test_session_lifecycle_is_audited(self):
-        agent = agent_registry.create_agent("thomas", "Thomas", "Coordinateur")
+        agent = self.permanent_agent("thomas")
         session = agent_registry.record_session(
             agent["id"], "HomeboxServer", "running", runtime_session_id="claude-session-1"
         )
@@ -112,7 +115,7 @@ class AgentRegistryTests(unittest.TestCase):
         self.assertEqual(len(agent_registry.list_sessions()), 2)
 
     def test_duplicate_assignment_updates_existing_relation(self):
-        agent = agent_registry.create_agent("hugo", "Hugo", "Communication")
+        agent = self.permanent_agent("hugo")
         first = agent_registry.assign_agent(agent["id"], "StackMonsters", "Growth")
         second = agent_registry.assign_agent(agent["id"], "StackMonsters", "Référent communication")
         self.assertEqual(first["id"], second["id"])
