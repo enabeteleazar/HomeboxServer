@@ -85,9 +85,46 @@ CREATE INDEX IF NOT EXISTS idx_agent_events_created ON agent_events(created_at D
 def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
+BUILTIN_AGENTS = (
+    ("thomas", "Thomas", "Coordinateur", "Coordination des agents, priorisation et validation des travaux.", ["coordination", "planning", "review"]),
+    ("donald", "Donald", "Développeur", "Développement applicatif, architecture et intégration.", ["python", "typescript", "backend", "frontend", "tests"]),
+    ("hedy", "Hedy", "DevOps", "Déploiement, CI/CD, exploitation et fiabilité.", ["devops", "linux", "docker", "ci-cd", "monitoring"]),
+    ("hugo", "Hugo", "Communication & croissance", "Communication produit, documentation publique et croissance.", ["communication", "content", "growth", "documentation"]),
+    ("friday", "F.R.I.D.A.Y.", "Infrastructure & opérations", "Infrastructure, tests, automatisation et opérations.", ["infrastructure", "tests", "automation", "operations"]),
+    ("jarvis", "JARVIS", "Sécurité", "Surveillance et protection du serveur, avec permissions minimales.", ["security", "audit", "monitoring"]),
+)
+
+
+def ensure_builtin_agents() -> None:
+    """Crée les six identités canoniques sans écraser les profils déjà configurés."""
+    now = now_iso()
+    with journal.connect() as conn:
+        for slug, name, role, description, capabilities in BUILTIN_AGENTS:
+            agent_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"homeboxserver:agent:{slug}"))
+            conn.execute(
+                "INSERT OR IGNORE INTO agent_profiles(id,slug,name,role,description,capabilities_json,created_at,updated_at) "
+                "VALUES(?,?,?,?,?,?,?,?)",
+                (agent_id, slug, name, role, description, json.dumps(capabilities, ensure_ascii=False), now, now),
+            )
+        for slug, name, role, description, capabilities in BUILTIN_AGENTS:
+            row = conn.execute("SELECT id FROM agent_profiles WHERE slug=?", (slug,)).fetchone()
+            if row:
+                _event_if_missing(conn, row["id"], slug, role)
+
+
+def _event_if_missing(conn, agent_id: str, slug: str, role: str) -> None:
+    exists = conn.execute(
+        "SELECT 1 FROM agent_events WHERE event_type='agent.profile.seeded' AND entity_id=? LIMIT 1",
+        (agent_id,),
+    ).fetchone()
+    if not exists:
+        _event(conn, "agent.profile.seeded", agent_id, None, agent_id, {"slug": slug, "role": role})
+
+
 def init_db() -> None:
     with journal.connect() as conn:
         conn.executescript(SCHEMA)
+    ensure_builtin_agents()
 
 def _dict(row: Any) -> dict | None:
     if row is None:
