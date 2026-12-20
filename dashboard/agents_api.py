@@ -232,48 +232,117 @@ def discover_claude_sessions():
     }
 
 
+class RuntimeSessionAssign(BaseModel):
+    agent_slug: str = Field(pattern=r"^[a-z0-9][a-z0-9_.-]{1,63}$")
+
+
+def _runtime_status(status: str) -> str:
+    return {
+        "working": "running",
+        "waiting": "waiting",
+        "idle": "completed",
+        "away": "stopped",
+    }[status]
+
+
+def _sync_discovered_session(session: dict, agent: dict, known_projects: set[str]) -> dict:
+    project_name = session.get("projectName")
+    if project_name not in known_projects:
+        project_name = None
+    return registry.sync_runtime_session(
+        slug=agent["slug"],
+        name=agent["name"],
+        role=agent["role"],
+        description=agent.get("description", ""),
+        capabilities=agent.get("capabilities", []),
+        runtime="claude-code",
+        runtime_session_id=session["id"],
+        status=_runtime_status(session["status"]),
+        project_name=project_name,
+        cwd=session.get("cwd"),
+        branch=session.get("branch"),
+        cost_usd=session.get("costUSD"),
+    )
+
+
 @router.post("/runtime/claude/sessions/sync")
 def sync_discovered_claude_sessions():
-    """Découvre les sessions locales puis synchronise leur état dans le registre central."""
+    """Synchronise uniquement les sessions actives identifiées, ou déjà connues.
+
+    Les transcriptions anciennes/inactives ne créent jamais de profils Claude
+    artificiels. Une session non attribuable reste visible dans la découverte
+    en lecture seule et peut être affectée explicitement via l'endpoint assign.
+    """
     sessions = claude_runtime.discover_sessions()
     known_projects = {
         project.get("name")
         for project in services.list_projects()
         if isinstance(project, dict) and project.get("name")
     }
+    known_sessions = {
+        item.get("runtime_session_id"): item
+        for item in registry.list_sessions()
+        if item.get("runtime") == "claude-code" and item.get("runtime_session_id")
+    }
+    profiles = {item["slug"]: item for item in registry.list_agents()}
+    normalized = {
+        "".join(ch for ch in item["slug"].casefold() if ch.isalnum()): item
+        for item in profiles.values()
+    }
     synced = 0
+    skipped = 0
+    pending: list[dict[str, str]] = []
     failures: list[dict[str, str]] = []
     for session in sessions:
-        status = {
-            "working": "running",
-            "waiting": "waiting",
-            "idle": "completed",
-            "away": "stopped",
-        }[session["status"]]
-        project_name = session.get("projectName")
-        if project_name not in known_projects:
-            project_name = None
+        previous = known_sessions.get(session["id"])
+        raw_identity = session.get("agentName")
+        identity_key = "".join(ch for ch in str(raw_identity or "").casefold() if ch.isalnum())
+        agent = profiles.get(identity_key) or normalized.get(identity_key)
+        if previous:
+            agent = profiles.get(previous.get("agent_slug")) or agent
+        # Sans identité explicite, seules les sessions déjà liées sont actualisées.
+        # Les sessions away historiques ne sont jamais importées.
+        if not agent:
+            skipped += 1
+            if session["status"] in {"working", "waiting", "idle"}:
+                pending.append({"session_id": session["id"], "project": session.get("projectName") or "", "reason": "agent non identifié"})
+            continue
+        if session["status"] == "away" and not previous:
+            skipped += 1
+            continue
         try:
-            registry.sync_runtime_session(
-                slug=f"claude-{session['id']}",
-                name=session.get("title") or session["name"],
-                role="Agent Claude Code",
-                description="Session Claude Code découverte automatiquement par HomeboxServer.",
-                capabilities=["code", "terminal", "project-work"],
-                runtime="claude-code",
-                runtime_session_id=session["id"],
-                status=status,
-                project_name=project_name,
-                cwd=session.get("cwd"),
-                branch=session.get("branch"),
-                cost_usd=session.get("costUSD"),
-            )
+            _sync_discovered_session(session, agent, known_projects)
             synced += 1
         except (ValueError, LookupError) as exc:
             failures.append({"session_id": session["id"], "error": str(exc)})
     return {
         "discovered": len(sessions),
         "synced": synced,
+        "skipped": skipped,
+        "pending_assignment": pending[:100],
         "failed": len(failures),
         "failures": failures[:50],
     }
+
+
+@router.post("/runtime/claude/sessions/{session_id}/assign")
+def assign_discovered_claude_session(session_id: str, payload: RuntimeSessionAssign):
+    """Lie explicitement une transcription Claude à un agent permanent."""
+    session = next(
+        (item for item in claude_runtime.discover_sessions() if item["id"] == session_id),
+        None,
+    )
+    if session is None:
+        raise HTTPException(404, detail="Session Claude Code introuvable ou trop ancienne.")
+    agent = next((item for item in registry.list_agents() if item["slug"] == payload.agent_slug), None)
+    if agent is None:
+        raise HTTPException(404, detail="Agent permanent inconnu.")
+    known_projects = {
+        project.get("name")
+        for project in services.list_projects()
+        if isinstance(project, dict) and project.get("name")
+    }
+    try:
+        return _sync_discovered_session(session, agent, known_projects)
+    except ValueError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
