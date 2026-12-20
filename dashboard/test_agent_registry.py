@@ -19,6 +19,17 @@ class AgentRegistryTests(unittest.TestCase):
         self.path_patch.stop()
         self.temp.cleanup()
 
+    def test_builtin_agent_seed_is_idempotent(self):
+        agent_registry.init_db()
+        first = {item["slug"]: item for item in agent_registry.list_agents()}
+        agent_registry.init_db()
+        second = {item["slug"]: item for item in agent_registry.list_agents()}
+        expected = {"thomas", "donald", "hedy", "hugo", "friday", "jarvis"}
+        self.assertTrue(expected.issubset(first))
+        self.assertEqual(set(first), set(second))
+        self.assertEqual(first["friday"]["name"], "F.R.I.D.A.Y.")
+        self.assertEqual(first["jarvis"]["role"], "Sécurité")
+
     def test_agent_project_assignment_and_task(self):
         agent = agent_registry.create_agent(
             "donald", "Donald", "Développeur", capabilities=["python", "typescript"]
