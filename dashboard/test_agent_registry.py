@@ -1,4 +1,4 @@
-""""Tests unitaires du registre Agents/Projets (sans service Homebox ni Claude requis)."""
+"""Tests unitaires du registre Agents/Projets (sans service Homebox ni Claude requis)."""
 import tempfile
 import unittest
 from pathlib import Path
