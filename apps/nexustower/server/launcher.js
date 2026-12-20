@@ -38,10 +38,11 @@ export function agentEnv() {
 }
 
 /** Arguments de `claude` : nouvelle session, ou reprise d'une session existante (`resume`). */
-export function buildArgs(prompt, sessionId, { resume = false } = {}) {
+export function buildArgs(prompt, sessionId, { resume = false, agentSlug = null } = {}) {
   return [
     '-p', prompt,
     ...(resume ? ['--resume', sessionId] : ['--session-id', sessionId, '--name', 'Agent lancé depuis la tour']),
+    ...(agentSlug ? ['--agent', agentSlug] : []),
     '--permission-mode', 'dontAsk', // aucune question : tout ce qui n'est pas autorisé est refusé
     '--allowedTools', ...ALLOWED_TOOLS,
     ...(DISALLOWED_TOOLS.length ? ['--disallowedTools', ...DISALLOWED_TOOLS] : []),
@@ -132,7 +133,7 @@ export async function resumeAgent(sessionId, rawPrompt, agentSlug) {
 function run(name, dir, prompt, sessionId, resumed, agentSlug) {
   let child;
   try {
-    child = spawn(launcherConfig.claudeBin, buildArgs(prompt, sessionId, { resume: resumed }), {
+    child = spawn(launcherConfig.claudeBin, buildArgs(prompt, sessionId, { resume: resumed, agentSlug }), {
       cwd: dir,
       env: agentEnv(),
       stdio: ['ignore', 'pipe', 'pipe'],
