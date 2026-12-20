@@ -15,6 +15,9 @@ export interface Agent {
   lastActivity: string;
   /** Aile de l'étage où il travaille (autre projet installé derrière la cloison), sinon null. */
   wing?: string | null;
+  /** Identité permanente HomeboxServer si cette session a été affectée. */
+  agentSlug?: string | null;
+  permanentAgent?: boolean;
 }
 
 export type ProjectStatus = 'active' | 'paused' | 'done' | 'idea';
