@@ -122,7 +122,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const name = decodeURIComponent(agentMatch[1]);
       const body = JSON.parse((await readBody(req, 16_384)) || '{}');
-      const out = agentMatch[3] ? stopAgent(name, agentMatch[2]) : agentMatch[2] ? { status: 404, body: { error: 'Route inconnue' } } : await launchAgent(name, body.prompt);
+      const out = agentMatch[3] ? stopAgent(name, agentMatch[2]) : agentMatch[2] ? { status: 404, body: { error: 'Route inconnue' } } : await launchAgent(name, body.prompt, body.agent_slug);
       sendJson(res, out.status, out.body);
     } catch (err) {
       sendJson(res, 400, { error: String(err.message ?? err) });
@@ -145,7 +145,15 @@ const server = http.createServer(async (req, res) => {
     }
     try {
       const body = JSON.parse((await readBody(req, 16_384)) || '{}');
-      const out = await resumeAgent(resumeMatch[1], body.prompt);
+      const registry = await loadAgentRegistry({ force: true });
+      const linked = registry.sessions.find((item) =>
+        item.runtime === 'claude-code' && item.runtime_session_id === resumeMatch[1]
+      );
+      if (!linked) {
+        sendJson(res, 409, { error: 'Affecte d’abord cette session à un agent permanent depuis HomeboxServer > Sessions.' });
+        return;
+      }
+      const out = await resumeAgent(resumeMatch[1], body.prompt, linked.agent_slug);
       sendJson(res, out.status, out.body);
     } catch (err) {
       sendJson(res, 400, { error: String(err.message ?? err) });
