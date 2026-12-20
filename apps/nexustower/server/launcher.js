@@ -142,7 +142,7 @@ function run(name, dir, prompt, sessionId, resumed, agentSlug) {
     return { status: 500, body: { error: `Impossible de lancer Claude Code : ${err.message}` } };
   }
 
-  const launch = { id: randomUUID(), sessionId, resumed, prompt, agentSlug, cwd: dir, startedAt: new Date().toISOString(), status: 'running', child };
+  const launch = { id: randomUUID(), sessionId, resumed, prompt, agentSlug, cwd: dir, projectName: name, startedAt: new Date().toISOString(), status: 'running', child };
   // Le nouveau lancement en tête ; on ne garde que les plus récents, sans jamais oublier un agent en cours.
   const list = [launch, ...(launches.get(name) ?? [])];
   launches.set(name, list.filter((l, i) => i < launcherConfig.historyPerFloor || l.status === 'running'));
@@ -185,6 +185,7 @@ function stop(launch, reason) {
   launch.status = 'stopped';
   launch.error = reason;
   try { process.kill(-launch.child.pid, 'SIGTERM'); } catch { /* déjà terminé */ }
+  if (launch.agentSlug) void syncLaunchedSession({ agentSlug: launch.agentSlug, sessionId: launch.sessionId, status: 'stopped', projectName: launch.projectName, cwd: launch.cwd });
   return true;
 }
 
@@ -198,14 +199,12 @@ export function stopAgent(name, sessionId) {
     const launch = list.find((l) => l.sessionId === sessionId && l.status === 'running');
     if (!launch) return { status: 404, body: { error: 'Cet agent ne travaille plus.' } };
     stop(launch, 'Arrêté depuis la tour');
-    void syncLaunchedSession({ agentSlug: launch.agentSlug, sessionId: launch.sessionId, status: 'stopped', projectName: name, cwd: launch.cwd });
     return { status: 200, body: publicView(launch) };
   }
   const running = list.filter((l) => l.status === 'running');
   if (!running.length) return { status: 404, body: { error: 'Aucun agent en cours à cet étage.' } };
   for (const l of running) {
     stop(l, 'Arrêté depuis la tour');
-    void syncLaunchedSession({ agentSlug: l.agentSlug, sessionId: l.sessionId, status: 'stopped', projectName: name, cwd: l.cwd });
   }
   return { status: 200, body: { launches: launchesOf(name) } };
 }
@@ -214,6 +213,5 @@ export function stopAgent(name, sessionId) {
 export function stopAll() {
   for (const [name, list] of launches) for (const l of list) {
     stop(l, 'Arrêt du serveur de la tour');
-    if (l.agentSlug) void syncLaunchedSession({ agentSlug: l.agentSlug, sessionId: l.sessionId, status: 'stopped', projectName: name, cwd: l.cwd });
   }
 }
