@@ -59,6 +59,19 @@ class ClaudeRuntimeTests(unittest.TestCase):
         self.assertEqual(sessions[0]["activity"], "Lance les tests")
         self.assertEqual(sessions[0]["lastPrompt"], "Corrige le module Python")
 
+    def test_resolves_cwd_from_encoded_claude_directory(self):
+        self.write_session([
+            {
+                "type": "user",
+                "timestamp": "2026-12-19T22:00:00.000Z",
+                "message": {"content": "Travail sans cwd dans les événements"},
+            }
+        ])
+        sessions = claude_runtime.discover_sessions(self.claude, self.projects, max_age_days=30)
+        self.assertEqual(len(sessions), 1)
+        self.assertEqual(sessions[0]["cwd"], str(self.project.resolve()))
+        self.assertEqual(sessions[0]["projectName"], "HomeboxServer")
+
     def test_waiting_on_user_is_detected(self):
         agent = claude_runtime.summarize_session(
             [{
