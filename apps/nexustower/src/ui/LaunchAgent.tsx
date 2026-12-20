@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Agent, AgentLaunch, Floor } from '../types';
 import { timeAgo } from '../lib/useTower';
 
@@ -59,6 +59,16 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
   const resuming = target !== null && target !== 'new' ? target : null;
   const setOpen = (v: boolean) => { if (!v) setTarget(null); };
   const [prompt, setPrompt] = useState('');
+  const [agentSlug, setAgentSlug] = useState('');
+  const [profiles, setProfiles] = useState<{ slug: string; name: string; role: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/registry', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (alive && d?.connected && Array.isArray(d.agents)) setProfiles(d.agents); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [local, setLocal] = useState<Record<string, AgentLaunch>>({});
@@ -74,14 +84,14 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
 
   const remember = (l: AgentLaunch) => setLocal((prev) => ({ ...prev, [l.id]: l }));
   // Agents en pause (ou absents) de l'étage : on peut les remettre au travail sans créer de nouvel agent.
-  const paused = floor.agents.filter((a) => (a.status === 'idle' || a.status === 'away') && !running.some((l) => l.sessionId === a.id));
+  const paused = floor.agents.filter((a) => a.agentSlug && (a.status === 'idle' || a.status === 'away') && !running.some((l) => l.sessionId === a.id));
 
   const submit = async () => {
     if (!prompt.trim()) return;
     setBusy(true);
     setError(null);
     try {
-      remember(await post<AgentLaunch>(resuming ? `/api/agents/${resuming.id}/resume` : base, { prompt }));
+      remember(await post<AgentLaunch>(resuming ? `/api/agents/${resuming.id}/resume` : base, resuming ? { prompt } : { prompt, agent_slug: agentSlug }));
       setOpen(false);
       setPrompt('');
     } catch (e) {
@@ -107,7 +117,7 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
           className="btn btn--sm btn--primary"
           disabled={full}
           title={full ? `Déjà ${limit} agents au travail à cet étage (maximum)` : undefined}
-          onClick={() => { setError(null); setTarget('new'); }}
+          onClick={() => { setError(null); setAgentSlug(''); setTarget('new'); }}
         >
           + Nouvel agent
         </button>
@@ -124,7 +134,7 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
               className="btn btn--sm paused-agents__btn"
               disabled={full}
               title={full ? `Déjà ${limit} agents au travail à cet étage (maximum)` : `${a.title ?? a.name} — lui donner une nouvelle consigne (il garde le contexte de sa session)`}
-              onClick={() => { setError(null); setTarget(a); }}
+              onClick={() => { setError(null); setAgentSlug(a.agentSlug ?? ''); setTarget(a); }}
             >
               <i style={{ background: a.color }} />▶ {a.name}
             </button>
@@ -158,6 +168,16 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
                   {resuming.lastPrompt && <><br /><em>Dernière demande : « {resuming.lastPrompt.slice(0, 160)}{resuming.lastPrompt.length > 160 ? '…' : ''} »</em></>}
                 </p>
               )}
+              {!resuming && (
+                <div className="field">
+                  <label htmlFor="launch-agent">Agent permanent</label>
+                  <select id="launch-agent" value={agentSlug} onChange={(e) => setAgentSlug(e.target.value)}>
+                    <option value="">Choisir un agent…</option>
+                    {profiles.map((profile) => <option key={profile.slug} value={profile.slug}>{profile.name} — {profile.role}</option>)}
+                  </select>
+                  {!profiles.length && <p className="actions__error">Registre des agents indisponible. Vérifie HomeboxServer.</p>}
+                </div>
+              )}
               <label htmlFor="launch-prompt">{resuming ? 'Que doit-il faire maintenant ?' : "Que doit faire l'agent ?"}</label>
               <textarea
                 id="launch-prompt"
@@ -180,7 +200,7 @@ export function LaunchAgent({ floor }: { floor: Floor }) {
               {error && <p className="actions__error">{error}</p>}
               <div className="launch__foot">
                 <button className="btn" onClick={() => setOpen(false)} disabled={busy}>Annuler</button>
-                <button className="btn btn--primary" onClick={submit} disabled={busy || !prompt.trim()}>
+                <button className="btn btn--primary" onClick={submit} disabled={busy || !prompt.trim() || (!resuming && !agentSlug)}>
                   {busy ? 'Lancement…' : resuming ? 'Remettre au travail' : "Lancer l'agent"}
                 </button>
               </div>
