@@ -14,6 +14,64 @@ Le résultat utilisateur est une seule application et une seule navigation, avec
 
 Ce sont deux vues de la même plateforme, pas deux applications concurrentes.
 
+## Direction UX : minimaliste, simple et Glass
+
+Le style de référence est **Glass / Midnight Glass** déjà travaillé sur NexusTower. Il doit être conservé et harmonisé, sans réinventer une nouvelle identité visuelle.
+
+Principes obligatoires :
+- Une seule barre de navigation principale, compacte et persistante.
+- Deux entrées de premier niveau seulement : **Dashboard** et **Tour**.
+- Le passage Dashboard ↔ Tour doit être évident, sans menus concurrents ni navigation dupliquée.
+- Fond sombre sobre, surfaces translucides, flou maîtrisé, bordures fines, contrastes lisibles et accents lumineux limités.
+- Typographie, espacements, rayons, icônes, boutons, cartes, états et animations partagés via un seul système de design.
+- Animations discrètes et respectueuses de `prefers-reduced-motion`; pas d'effets décoratifs qui ralentissent l'administration.
+- Responsive mobile et desktop ; sur mobile, navigation compacte et actions principales accessibles.
+- Éviter les tableaux de bord surchargés : afficher d'abord l'état essentiel, puis révéler les détails à la demande.
+- Les états `loading`, `empty`, `error`, `offline` et `unknown` doivent être cohérents partout.
+- La Tour 3D est une vue de navigation/visualisation, pas un deuxième dashboard métier. Les opérations se font dans les vues métier du Dashboard.
+
+## Règles strictes anti-doublons
+
+Chaque fonctionnalité métier doit avoir **une seule page canonique, un seul composant propriétaire et une seule source de données**.
+
+Avant de créer une page, un menu, un composant, une route API ou un modèle :
+1. Rechercher si une fonction équivalente existe déjà dans HomeboxServer, NÉRONOS Dashboard ou NexusTower.
+2. Identifier la page et l'API qui font autorité.
+3. Étendre cette page ou ce composant au lieu de créer un second exemplaire.
+4. Si deux fonctions se recouvrent, les fusionner en conservant toutes les capacités utiles et leurs permissions.
+5. Supprimer l'ancien accès uniquement après migration, tests et vérification des liens entrants.
+
+Exemples de regroupements attendus :
+- **Vue d'ensemble** : santé du serveur, services, alertes et état des projets dans une seule page synthétique ; pas plusieurs pages de statut concurrentes.
+- **Projets** : une seule liste et une seule fiche projet regroupant dépôt, environnement, URL, état, commandes autorisées et liens vers les ressources.
+- **Agents** : un seul registre pour les profils, disponibilité, runtime, affectations et sessions ; différencier clairement les agents NÉRONOS et Claude Code sans créer deux annuaires.
+- **Missions et sessions** : les missions sont consultables depuis l'espace Agents/Activité ; ne pas créer plusieurs historiques parallèles.
+- **Infrastructure** : regrouper Docker, services système, ressources machine et réseau sous une entrée Infrastructure avec des onglets ou sections cohérents, plutôt que multiplier les entrées de menu.
+- **Protection** : regrouper pare-feu, sécurité, certificats et contrôles d'accès sous une entrée Sécurité.
+- **Sauvegardes** : une page dédiée réunissant état, historique, politique, exécution et restauration ; ne pas disperser ces fonctions dans plusieurs menus.
+- **Tour** : conserver la visualisation 3D, les étages et les points d'intérêt ; les détails opérationnels ouvrent la fiche canonique correspondante du Dashboard.
+
+Une information peut apparaître dans plusieurs contextes uniquement comme **résumé ou raccourci** vers sa page canonique. Ne jamais dupliquer ses formulaires, ses règles métier, son état local persistant ou ses appels d'écriture.
+
+## Navigation cible
+
+La navigation doit rester courte. Proposition de regroupement, à confirmer avec l'inventaire réel des routes avant implémentation :
+
+**Dashboard**
+- **Vue d'ensemble** — santé générale, alertes et raccourcis utiles.
+- **Projets** — liste, fiches, dépôts, environnements et publications.
+- **Agents** — registre, disponibilité, affectations, missions et sessions.
+- **Infrastructure** — système, Docker, services, ressources et réseau.
+- **Sécurité** — pare-feu, Caddy/TLS, accès et contrôles.
+- **Sauvegardes** — sauvegarde, historique et restauration.
+- **Activité** — événements et journaux transversaux, avec filtres.
+
+**Tour**
+- Campus 3D, bâtiments/étages, agents et points d'intérêt.
+- Une sélection d'agent ou de projet renvoie vers sa fiche canonique Dashboard ; elle ne crée pas une seconde fiche.
+
+Les entrées peuvent devenir des onglets internes lorsque cela réduit le nombre de pages sans rendre l'écran trop dense. Ne pas créer de sous-menu profond. La navigation définitive sera issue de la matrice de parité et de l'analyse des routes existantes, pas d'une simple copie des anciens menus.
+
 ## Responsabilités à préserver
 
 | Domaine | Autorité / responsabilité |
@@ -68,6 +126,8 @@ La structure exacte pourra être ajustée après comparaison des imports et des 
 8. Ne pas supprimer l'ancienne interface FastAPI/Jinja avant que toutes ses fonctions d'administration soient disponibles et validées dans la nouvelle interface.
 9. Chaque étape doit avoir des tests, une procédure de retour arrière et une validation mobile/desktop.
 10. Aucun changement de service systemd, port, Caddy ou pare-feu ne doit être appliqué automatiquement par cette migration.
+11. Pas de nouvelle page, route, table, composant ou endpoint sans justification démontrant qu'une fonction existante ne peut pas être étendue.
+12. Toute fonction regroupée doit garder ses contrôles d'accès, validations, confirmations et traces d'audit.
 
 ## Ordre de réalisation
 
@@ -75,7 +135,7 @@ La structure exacte pourra être ajustée après comparaison des imports et des 
 - Capturer les SHA des branches et comparer les changements spécifiques.
 - Vérifier les sauvegardes et l'état des services avant intervention locale.
 - Comparer les routes, les permissions et les modèles du backend.
-- Produire la matrice de parité des fonctions existantes.
+- Produire la matrice de parité des fonctions existantes et la matrice anti-doublons (fonction, implémentation actuelle, propriétaire cible, anciennes routes à retirer).
 
 ### Phase 1 — convergence Git
 - Réconcilier les cinq commits spécifiques de `HomeboxServer/develop` avec `newStructure`.
@@ -87,8 +147,10 @@ La structure exacte pourra être ajustée après comparaison des imports et des 
 - Établir une seule version de React, Vite, TypeScript, Three.js et React Three Fiber.
 - Unifier le shell, la navigation, le thème, les états de chargement/erreur et les contrats.
 - Créer deux destinations de premier niveau : **Dashboard** et **Tour**.
-- Conserver les pages infrastructure (Docker, pare-feu, sauvegardes, Caddy, services, système), projets, agents, missions, sessions et journal.
+- Regrouper les fonctions par domaine selon la navigation cible et la matrice anti-doublons.
+- Conserver les pages infrastructure (Docker, pare-feu, sauvegardes, Caddy, services, système), projets, agents, missions, sessions et journal, mais fusionner les vues redondantes.
 - Intégrer le rendu 3D comme module lazy-loaded afin qu'une erreur WebGL ne bloque pas le Dashboard.
+- Appliquer le système Glass commun sans multiplier les variantes de cartes, menus ou composants.
 
 ### Phase 3 — backend et données
 - Garder FastAPI comme façade centrale pour les données HomeboxServer.
@@ -112,6 +174,9 @@ La structure exacte pourra être ajustée après comparaison des imports et des 
 
 - Un seul dépôt canonique et un seul point d'entrée utilisateur.
 - Une navigation persistante entre **Dashboard** et **Tour**.
+- Une seule page canonique par fonction métier ; les résumés et raccourcis renvoient vers cette page.
+- Une seule source de vérité par donnée et aucun endpoint d'écriture concurrent.
+- Une interface minimaliste, responsive et cohérente basée sur Glass / Midnight Glass.
 - Toutes les fonctions d'administration HomeboxServer restent disponibles.
 - Les agents, projets, missions, sessions et événements affichent des données réelles.
 - La Tour 3D ne duplique pas la logique métier ni les autorisations du backend.
