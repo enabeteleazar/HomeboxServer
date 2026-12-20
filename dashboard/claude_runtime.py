@@ -351,6 +351,16 @@ def discover_sessions(
     projects_root = Path(projects_root) if projects_root is not None else PROJECTS_ROOT
     max_age_days = MAX_AGE_DAYS if max_age_days is None else max(1, max_age_days)
     project_dirs = _project_dirs(projects_root)
+    # Les racines de laboratoire hors de /srv/Projects sont aussi des contextes
+    # de travail connus (ex. /srv/Neron et /srv/Neron/neronOS).
+    configured_roots = os.environ.get("CLAUDE_PATH_ROOTS", "/srv/Neron:/srv/Neron/neronOS")
+    for raw_root in configured_roots.split(os.pathsep):
+        candidate = Path(raw_root).expanduser()
+        try:
+            if candidate.is_dir() and candidate.resolve() not in {p.resolve() for p in project_dirs}:
+                project_dirs.append(candidate)
+        except OSError:
+            continue
     cutoff = time.time() - max_age_days * 86400
     discovered: list[dict[str, Any]] = []
     try:
