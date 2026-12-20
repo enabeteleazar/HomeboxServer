@@ -105,6 +105,43 @@ export async function loadAgentRegistry({ force = false } = {}) {
   }
 }
 
+/** Synchronise le cycle de vie d'un lancement de Tour avec l'identité permanente HomeboxServer. */
+export async function syncLaunchedSession({ agentSlug, sessionId, status, projectName, cwd, pid = null, costUSD = null }) {
+  try {
+    const registry = await loadAgentRegistry({ force: true });
+    if (!registry.connected) return { ok: false, error: registry.error };
+    const agent = registry.agents.find((item) => item.slug === agentSlug);
+    if (!agent) return { ok: false, error: `Agent permanent inconnu : ${agentSlug}` };
+    const homebox = await loadHomebox();
+    const knownProject = [...homebox.byPath.values()].some((item) => item.name === projectName) ? projectName : null;
+    const token = await readToken();
+    const res = await fetch(`${homeboxConfig.api}/runtime/sessions/sync`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'X-Client': 'nexus-tower', 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        agent_slug: agent.slug,
+        agent_name: agent.name,
+        agent_role: agent.role,
+        description: agent.description ?? '',
+        capabilities: agent.capabilities ?? [],
+        runtime: 'claude-code',
+        runtime_session_id: sessionId,
+        status,
+        project_name: knownProject,
+        cwd,
+        pid,
+        cost_usd: costUSD,
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    invalidateAgentRegistry();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: String(err.message ?? err) };
+  }
+}
+
 /** Force le prochain rafraîchissement du registre central. */
 export function invalidateAgentRegistry() {
   agentRegistryCache.at = 0;
