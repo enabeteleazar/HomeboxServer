@@ -125,8 +125,8 @@ test('lanceur : tous les droits, budget plafonné', async () => {
   assert.ok(args.includes('--max-budget-usd'));
   assert.ok(agentEnv().PATH.includes('pnpm'));
   assert.equal((await launchAgent('Duolingo', '   ')).status, 422);
-  assert.equal((await launchAgent('../etc', 'x')).status, 404);
-  assert.equal((await launchAgent('Inexistant', 'x')).status, 404);
+  assert.equal((await launchAgent('../etc', 'x', 'donald')).status, 404);
+  assert.equal((await launchAgent('Inexistant', 'x', 'donald')).status, 404);
 });
 
 test('lanceur : plusieurs agents par étage, plafond, arrêt d’un agent précis', async () => {
