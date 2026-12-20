@@ -1,0 +1,57 @@
+name: Agent runtime integration
+
+on:
+  push:
+    branches: [newStructure]
+    paths:
+      - "dashboard/**"
+      - "apps/nexustower/**"
+      - ".github/workflows/agent-runtime.yml"
+  pull_request:
+    branches: [newStructure]
+    paths:
+      - "dashboard/**"
+      - "apps/nexustower/**"
+      - ".github/workflows/agent-runtime.yml"
+
+jobs:
+  python-runtime:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dashboard dependencies
+        run: python -m pip install -r dashboard/requirements.txt
+      - name: Compile Python modules
+        working-directory: dashboard
+        run: python -m compileall -q .
+      - name: Test agent registry and Claude discovery
+        working-directory: dashboard
+        run: python -m unittest -v test_claude_runtime test_agent_registry
+
+  nexustower:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: apps/nexustower/pnpm-lock.yaml
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.24.0
+      - name: Install dependencies
+        working-directory: apps/nexustower
+        run: pnpm install --frozen-lockfile
+      - name: Test
+        working-directory: apps/nexustower
+        run: pnpm test
+      - name: Typecheck
+        working-directory: apps/nexustower
+        run: pnpm typecheck
+      - name: Build
+        working-directory: apps/nexustower
+        run: pnpm build
