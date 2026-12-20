@@ -117,8 +117,9 @@ test('summarizeSession retient les dossiers de travail récents', () => {
 
 test('lanceur : tous les droits, budget plafonné', async () => {
   const { buildArgs, ALLOWED_TOOLS, DISALLOWED_TOOLS, launchAgent, agentEnv } = await import('./launcher.js');
-  const args = buildArgs('fais X', '00000000-0000-0000-0000-000000000000');
+  const args = buildArgs('fais X', '00000000-0000-0000-0000-000000000000', { agentSlug: 'donald' });
   assert.equal(args[args.indexOf('--permission-mode') + 1], 'dontAsk');
+  assert.equal(args[args.indexOf('--agent') + 1], 'donald');
   for (const t of ['Edit', 'Write', 'Bash', 'WebFetch', 'WebSearch', 'Agent']) assert.ok(ALLOWED_TOOLS.includes(t));
   assert.equal(DISALLOWED_TOOLS.length, 0);
   assert.equal(args.includes('--disallowedTools'), false);
