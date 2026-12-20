@@ -116,7 +116,7 @@ def read_tail_events(file: Path, size: int | None = None) -> list[dict[str, Any]
 def summarize_session(
     events: list[dict[str, Any]], *, session_id: str, mtime_ms: float, now_ms: float | None = None
 ) -> dict[str, Any]:
-    title = last_prompt = model = branch = None
+    title = last_prompt = model = branch = agent_name = None
     cost: float | None = None
     last_ts = 0.0
     last_assistant = last_conversational = last_tool = None
@@ -125,8 +125,10 @@ def summarize_session(
     for event in events:
         if event.get("type") == "custom-title" and event.get("customTitle"):
             title = event["customTitle"]
-        if event.get("type") == "agent-name" and event.get("agentName") and not title:
-            title = event["agentName"]
+        if event.get("type") == "agent-name" and event.get("agentName"):
+            agent_name = str(event["agentName"]).strip()
+            if not title:
+                title = agent_name
         if event.get("type") == "last-prompt" and event.get("lastPrompt"):
             last_prompt = event["lastPrompt"]
         if event.get("type") == "cost-state" and isinstance(event.get("totalCostUSD"), (int, float)):
@@ -209,6 +211,7 @@ def summarize_session(
         "id": session_id,
         "name": AGENT_NAMES[hashed % len(AGENT_NAMES)],
         "title": _clip(str(title) if title else None, 60),
+        "agentName": _clip(agent_name, 100),
         "status": status,
         "activity": _clip(activity, 70),
         "lastPrompt": _clip(prompt, 280),
@@ -305,6 +308,38 @@ def project_for_cwd(cwd: str | None, project_dirs: list[Path]) -> str | None:
     return max(matches, key=lambda item: len(str(item))).name if matches else None
 
 
+def resolve_claude_project_path(folder: Path, project_dirs: list[Path]) -> str | None:
+    """Retrouve le cwd depuis le nom encodé du dossier Claude, sans décoder les tirets à l'aveugle.
+
+    Claude remplace les caractères non alphanumériques par des tirets. Comme un
+    vrai nom de dossier peut lui-même contenir un tiret, on compare l'encodage
+    aux chemins réellement présents sur disque au lieu de remplacer '-' par '/'.
+    """
+    candidates: dict[str, Path] = {}
+    for item in project_dirs:
+        try:
+            resolved = item.resolve()
+            candidates[str(resolved)] = resolved
+        except OSError:
+            continue
+    configured = os.environ.get("CLAUDE_PATH_ROOTS", "/srv/Neron:/srv/Neron/neronOS")
+    for raw_root in configured.split(os.pathsep):
+        if not raw_root.strip():
+            continue
+        root = Path(raw_root).expanduser()
+        for item in (root, *_project_dirs(root)):
+            try:
+                resolved = item.resolve()
+                if resolved.is_dir():
+                    candidates[str(resolved)] = resolved
+            except OSError:
+                continue
+    for candidate in candidates.values():
+        if encode_path(str(candidate)) == folder.name:
+            return str(candidate)
+    return None
+
+
 def discover_sessions(
     claude_dir: Path | str | None = None,
     projects_root: Path | str | None = None,
@@ -339,6 +374,8 @@ def discover_sessions(
             except (OSError, ValueError):
                 continue
             cwd = next((item for item in agent["cwds"] if project_for_cwd(item, project_dirs)), None)
+            if cwd is None:
+                cwd = resolve_claude_project_path(folder, project_dirs)
             project_name = project_for_cwd(cwd, project_dirs)
             agent["cwd"] = cwd
             agent["projectName"] = project_name
