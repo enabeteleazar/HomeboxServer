@@ -226,7 +226,7 @@ Routes protégées par le jeton Bearer de l'API :
 | GET | `/api/v1/runtime/claude/sessions` | Découvrir et résumer les sessions, sans modifier le registre |
 | POST | `/api/v1/runtime/claude/sessions/sync` | Découvrir les sessions puis synchroniser leur état dans le registre Agents |
 
-La synchronisation réutilise `agent_registry.sync_runtime_session()` et reste idempotente. Les projets sont rattachés uniquement s'ils existent dans le registre HomeboxServer ; les sessions hors projet restent globales.
+La synchronisation réutilise `agent_registry.sync_runtime_session()` et reste idempotente. Elle ne crée pas de profil par transcription : seules les sessions explicitement identifiées ou déjà liées sont synchronisées. Les transcriptions anonymes restent à affecter dans la page Sessions.
 
 Cette première étape ne remplace pas encore le moteur Node de NexusTower : elle fournit un scanner Python et des routes de validation indépendantes. Le basculement du frontend et la suppression du service Node attendent la parité fonctionnelle et les tests en conditions réelles.
 
