@@ -214,6 +214,6 @@ export function stopAgent(name, sessionId) {
 export function stopAll() {
   for (const [name, list] of launches) for (const l of list) {
     stop(l, 'Arrêt du serveur de la tour');
-    if (l.agentSlug) void syncLaunchedSession({ agentSlug: l.agentSlug, sessionId: l.sessionId, status: 'stopped', projectName: name, cwd: null });
+    if (l.agentSlug) void syncLaunchedSession({ agentSlug: l.agentSlug, sessionId: l.sessionId, status: 'stopped', projectName: name, cwd: l.cwd });
   }
 }
