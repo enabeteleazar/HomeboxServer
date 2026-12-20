@@ -122,7 +122,15 @@ const server = http.createServer(async (req, res) => {
     try {
       const name = decodeURIComponent(agentMatch[1]);
       const body = JSON.parse((await readBody(req, 16_384)) || '{}');
-      const out = agentMatch[3] ? stopAgent(name, agentMatch[2]) : agentMatch[2] ? { status: 404, body: { error: 'Route inconnue' } } : await launchAgent(name, body.prompt, body.agent_slug);
+      let out;
+      if (agentMatch[3]) out = stopAgent(name, agentMatch[2]);
+      else if (agentMatch[2]) out = { status: 404, body: { error: 'Route inconnue' } };
+      else {
+        const registry = await loadAgentRegistry({ force: true });
+        if (!registry.connected) out = { status: 503, body: { error: 'Registre HomeboxServer indisponible : lancement refusé.' } };
+        else if (!registry.agents.some((agent) => agent.slug === body.agent_slug)) out = { status: 422, body: { error: 'Choisis un agent permanent valide.' } };
+        else out = await launchAgent(name, body.prompt, body.agent_slug);
+      }
       sendJson(res, out.status, out.body);
     } catch (err) {
       sendJson(res, 400, { error: String(err.message ?? err) });
