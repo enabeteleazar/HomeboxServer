@@ -143,10 +143,10 @@ test('lanceur : plusieurs agents par étage, plafond, arrêt d’un agent préci
   Object.assign(launcherConfig, { claudeBin: fake, maxPerFloor: 2 });
   try {
     const project = 'NexusTower';
-    const a = await launchAgent(project, 'tâche A');
-    const b = await launchAgent(project, 'tâche B');
+    const a = await launchAgent(project, 'tâche A', 'donald');
+    const b = await launchAgent(project, 'tâche B', 'donald');
     assert.deepEqual([a.status, b.status], [202, 202], 'deux agents en même temps');
-    const c = await launchAgent(project, 'tâche C');
+    const c = await launchAgent(project, 'tâche C', 'donald');
     assert.equal(c.status, 409, 'plafond atteint');
     assert.match(c.body.error, /maximum 2/);
     assert.deepEqual(launchesOf(project).map((l) => [l.prompt, l.status]), [['tâche B', 'running'], ['tâche A', 'running']]);
@@ -157,7 +157,7 @@ test('lanceur : plusieurs agents par étage, plafond, arrêt d’un agent préci
     assert.equal(launchesOf(project).find((l) => l.sessionId === b.body.sessionId).status, 'running', 'B continue');
     assert.equal(stopAgent(project, a.body.sessionId).status, 404, 'A ne travaille plus');
 
-    const d = await launchAgent(project, 'tâche D');
+    const d = await launchAgent(project, 'tâche D', 'donald');
     assert.equal(d.status, 202, 'une place s’est libérée');
 
     // B et D terminent normalement.
@@ -168,8 +168,8 @@ test('lanceur : plusieurs agents par étage, plafond, arrêt d’un agent préci
     assert.equal(done[0].costUSD, 0.01);
 
     // Arrêter tout l'étage.
-    await launchAgent(project, 'tâche E');
-    await launchAgent(project, 'tâche F');
+    await launchAgent(project, 'tâche E', 'donald');
+    await launchAgent(project, 'tâche F', 'donald');
     const all = stopAgent(project);
     assert.equal(all.status, 200);
     assert.equal(all.body.launches.filter((l) => l.status === 'running').length, 0);
