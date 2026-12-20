@@ -229,3 +229,35 @@ Routes protégées par le jeton Bearer de l'API :
 La synchronisation réutilise `agent_registry.sync_runtime_session()` et reste idempotente. Les projets sont rattachés uniquement s'ils existent dans le registre HomeboxServer ; les sessions hors projet restent globales.
 
 Cette première étape ne remplace pas encore le moteur Node de NexusTower : elle fournit un scanner Python et des routes de validation indépendantes. Le basculement du frontend et la suppression du service Node attendent la parité fonctionnelle et les tests en conditions réelles.
+
+
+## Registre permanent des agents et runtime Claude Code
+
+Au démarrage, le registre SQLite initialise de manière idempotente les six identités canoniques :
+Thomas (coordination), Donald (développement), Hedy (DevOps), Hugo (communication/croissance), F.R.I.D.A.Y. (infrastructure/opérations) et JARVIS (sécurité). Les profils existants ne sont pas écrasés. Les affectations projet, missions et sessions restent des entités distinctes.
+
+La découverte Claude Code est en lecture seule par défaut :
+
+- `GET /api/v1/runtime/claude/sessions` découvre les transcriptions JSONL récentes.
+- Le scanner récupère le répertoire de travail depuis les événements JSONL ou, à défaut, en comparant l'encodage du dossier Claude avec des chemins réellement présents sur le disque. Il ne remplace jamais aveuglément les tirets par des séparateurs.
+- `CLAUDE_PATH_ROOTS` permet d'ajouter des racines à examiner, séparées par le séparateur de chemins du système. La valeur par défaut inclut `/srv/Neron` et `/srv/Neron/neronOS`; `PROJECTS_ROOT` couvre les projets ordinaires.
+- `POST /api/v1/runtime/claude/sessions/sync` n'importe pas les anciennes transcriptions anonymes. Il actualise les sessions déjà liées et synchronise les sessions récentes dont l'identité permanente est explicitement présente dans les métadonnées Claude. Les autres restent en attente d'affectation.
+- `POST /api/v1/runtime/claude/sessions/{session_id}/assign` permet une affectation explicite avec un corps JSON `{"agent_slug":"donald"}`, par exemple.
+
+L'interface **Sessions** présente les transcriptions non liées et permet de choisir l'un des six agents permanents. Une session Claude n'est pas un agent : plusieurs sessions peuvent appartenir au même agent. Le scanner ne déduit pas l'identité d'un agent à partir du seul nom du projet ou d'un prompt.
+
+Validation locale après mise à jour :
+
+```bash
+cd /srv/Projects/HomeboxServer/dashboard
+python3 -m compileall -q .
+python3 -m unittest -v test_claude_runtime test_agent_registry
+sudo systemctl restart homeboxserver.service
+```
+
+Puis vérifier les profils et la découverte avec le jeton API :
+
+```bash
+curl -fsS -H "Authorization: Bearer $DASHBOARD_API_TOKEN" http://127.0.0.1:5199/api/v1/agents
+curl -fsS -H "Authorization: Bearer $DASHBOARD_API_TOKEN" http://127.0.0.1:5199/api/v1/runtime/claude/sessions
+```
